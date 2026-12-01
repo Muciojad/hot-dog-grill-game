@@ -157,6 +157,7 @@
 - **DoD:** komponenty tylko czytają stan i reagują na `GameEvent` (zero reguł gry); żar = 16 instancji `flame_glow` z `BlendMode.plus`, jasność wg ciepła komórki; telegraph mruga, active świeci; cross-fade opacity `sausage_raw` → `sausage_cooked` → `sausage_burnt` wg doneness; debug-tekst doneness/czas/ciepło (w trybie debug).
 - **Flame (D-019):** 16× `SpriteComponent` z `paint.blendMode = BlendMode.plus`; cross-fade przez `opacity` (`HasPaint`) liczone co klatkę, bez efektów-tweenów dla stanu ciągłego.
 - **Decyzje:** D-014
+- **Uwagi (z R-016, D-024):** usunąć `DifficultyCurve.paramsFor(1)` z `HotdogForgeGame.onLoad` — `linearDamping` parówki ustawiany z `session.params` przy każdej rundzie; `sausageX` = `body.position.x / (grillWidthM / 2)` (sprawdzić zakres oczekiwany przez `RunSession`); przy zmianie konstruktora gry rozważyć wąskie interfejsy `core` zamiast konkretnych `ActiveInputRouter`/`InputSourceSelector`.
 
 ### R-018 [ ] Push → bułka, spawn, porażki — Etap S5
 - **Cel:** kompletna pętla: pakowanie w złotym oknie, przelot do bułki, kolejna parówka, porażka kończy run.
@@ -176,6 +177,7 @@
 - **Zależy od:** R-009, R-010
 - **DoD:** niemutowalne UiState; menu pokazuje źródło configu (`LIVE • RuntimeDeck` / `CACHED` / `LOCAL`) i aktywne wejście; testy mapowania zdarzeń → UiState; zero importów Material/Flame (hook).
 
+- **Uwagi (z R-016, D-024):** rozważyć przeniesienie timeoutów bootstrapu (live config 3 s, sonda BLE 2 s, skan 30 s, connect 10 s) do `GameConfig.input` — wymaga decyzji (D-023 wybrał stałe bootstrapu); przycisk BLE woła `connect()` przed `selector.lock()`.
 ### R-020 [ ] Overlaye + kontrolki ekranowe — Etap S6
 - **Cel:** głupie widgety: menu, HUD (pasek wysmażenia ze złotym oknem, timer, streak), podsumowanie, przyciski dotykowe.
 - **Spec:** §2.6

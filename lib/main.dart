@@ -22,8 +22,24 @@ class HotdogApp extends StatefulWidget {
 }
 
 class _HotdogAppState extends State<HotdogApp> {
+  final FocusNode _gameFocus = FocusNode(debugLabel: 'game');
+
+  @override
+  void initState() {
+    super.initState();
+    _gameFocus.addListener(_onGameFocusChange);
+  }
+
+  void _onGameFocusChange() {
+    final game = widget.app.game;
+    _gameFocus.hasFocus ? game.onFocusGained() : game.onFocusLost();
+  }
+
   @override
   void dispose() {
+    _gameFocus
+      ..removeListener(_onGameFocusChange)
+      ..dispose();
     widget.app.dispose();
     super.dispose();
   }
@@ -34,7 +50,7 @@ class _HotdogAppState extends State<HotdogApp> {
       title: HotdogApp.title,
       debugShowCheckedModeBanner: false,
       theme: ThemeData.dark(),
-      home: GameWidget(game: widget.app.game),
+      home: GameWidget(game: widget.app.game, focusNode: _gameFocus),
     );
   }
 }

@@ -50,44 +50,71 @@ final class AppBootstrap {
   final List<ControllerInputSource> _sources;
   final StreamSubscription<BleLinkStatus>? _bleStatusSub;
 
+  /// Whatever was already created is released if startup fails.
   static Future<AppBootstrap> create(AppEnv env) async {
     final httpClient = http.Client();
-    final config = await _loadConfig(env, httpClient);
-    final capabilities = await probeInputCapabilities(
-      bleTimeout: _bleProbeTimeout,
-    );
-    final selector = InputSourceSelector(capabilities, config.input);
-    final keyboard = KeyboardTouchInput(config.input);
-    final ble = capabilities.bleAvailable ? _bleInput(config) : null;
-    final sources = <InputKind, ControllerInputSource>{
-      InputKind.virtual: keyboard,
-      if (capabilities.isMobile && capabilities.hasGyro)
-        InputKind.phoneGyro: PhoneGyroInput.fromDevice(config.input),
-      InputKind.bleController: ?ble,
-    };
-    final latch = InputLatch();
-    final router = ActiveInputRouter(
-      selector: selector,
-      latch: latch,
-      sources: sources,
-    );
-    // No start menu until R-019: the game starts at once.
-    selector.lock();
+    final sources = <InputKind, ControllerInputSource>{};
+    try {
+      final config = await _loadConfig(env, httpClient);
+      final capabilities = await probeInputCapabilities(
+        bleTimeout: _bleProbeTimeout,
+      );
+      final keyboard = KeyboardTouchInput(config.input);
+      sources[InputKind.virtual] = keyboard;
+      if (capabilities.isMobile && capabilities.hasGyro) {
+        sources[InputKind.phoneGyro] = PhoneGyroInput.fromDevice(config.input);
+      }
+      final ble = capabilities.bleAvailable ? _bleInput(config) : null;
+      if (ble != null) sources[InputKind.bleController] = ble;
 
-    return AppBootstrap._(
-      game: HotdogForgeGame(
-        config: config,
-        latch: latch,
+      final selector = InputSourceSelector(capabilities, config.input);
+      final router = ActiveInputRouter(
         selector: selector,
-        virtualInput: keyboard,
-        virtualClock: keyboard,
-      ),
-      httpClient: httpClient,
-      router: router,
-      sources: sources.values.toList(),
-      ble: ble,
-      selector: selector,
-    );
+        latch: InputLatch(),
+        sources: sources,
+      );
+      // No start menu until R-019: the game starts at once.
+      selector.lock();
+
+      return AppBootstrap._(
+        game: HotdogForgeGame(
+          config: config,
+          input: router,
+          selector: selector,
+          virtualInput: keyboard,
+          virtualClock: keyboard,
+        ),
+        httpClient: httpClient,
+        router: router,
+        sources: sources.values.toList(),
+        ble: ble,
+        selector: selector,
+      );
+    } on Object {
+      await _release(sources.values, httpClient);
+      rethrow;
+    }
+  }
+
+  /// One failing source must not keep the others or the client open.
+  static Future<void> _release(
+    Iterable<ControllerInputSource> sources,
+    http.Client httpClient,
+  ) async {
+    await Future.wait([
+      for (final source in sources) _guard('input source', source.dispose),
+    ]);
+    httpClient.close();
+  }
+
+  /// Runs a cleanup step; a failure (sync or async) is logged, not rethrown,
+  /// so the remaining steps still run.
+  static Future<void> _guard(String what, Future<void> Function() step) async {
+    try {
+      await step();
+    } on Object catch (e) {
+      debugPrint('Dispose of $what failed: $e');
+    }
   }
 
   static Future<GameConfig> _loadConfig(
@@ -135,9 +162,9 @@ final class AppBootstrap {
   }
 
   Future<void> dispose() async {
-    await _bleStatusSub?.cancel();
-    await _router.dispose();
-    await Future.wait([for (final source in _sources) source.dispose()]);
-    _httpClient.close();
+    final bleStatusSub = _bleStatusSub;
+    if (bleStatusSub != null) await _guard('BLE status', bleStatusSub.cancel);
+    await _guard('input router', _router.dispose);
+    await _release(_sources, _httpClient);
   }
 }

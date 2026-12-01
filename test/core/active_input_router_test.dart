@@ -21,8 +21,12 @@ const _config = InputConfig(
 );
 
 final class _FakeSource implements ControllerInputSource {
-  final StreamController<ControllerFrame> _frames =
-      StreamController<ControllerFrame>.broadcast(sync: true);
+  _FakeSource({bool sync = true})
+    : _frames = StreamController<ControllerFrame>.broadcast(sync: sync);
+
+  final StreamController<ControllerFrame> _frames;
+
+  void emitError() => _frames.addError(StateError('sensor failure'));
 
   void emit({double tilt = 0, bool push = false}) => _frames.add(
     ControllerFrame(
@@ -167,6 +171,99 @@ void main() {
     keyboard.emit(tilt: 1);
 
     expect(latch.take(), InputSnapshot.neutral);
+  });
+
+  group('take', () {
+    test('returns the active source state and consumes Push', () {
+      final r = router(_selector());
+
+      keyboard.emit(tilt: 0.5, push: true);
+
+      expect(r.take(), const InputSnapshot(tilt: 0.5, push: true));
+      expect(r.take(), const InputSnapshot(tilt: 0.5, push: false));
+    });
+
+    test('BLE Push latched before disconnect does not fire on fallback', () {
+      final selector = _selector()..onBleConnected();
+      final r = router(selector);
+
+      ble.emit(tilt: 0.9, push: true);
+      selector.onBleDisconnected();
+
+      expect(r.take(), InputSnapshot.neutral);
+    });
+
+    test('stale gyro state is dropped after watchdog fallback', () {
+      final selector = _selector(mobileWithGyro: true);
+      final r = router(selector);
+
+      gyro.emit(tilt: -0.8, push: true);
+      selector.advance(_timeoutMs / 1000 + 0.01);
+
+      expect(r.take(), InputSnapshot.neutral);
+    });
+
+    test('BLE → fallback → BLE again delivers Push of the new session', () {
+      final selector = _selector()..onBleConnected();
+      final r = router(selector);
+
+      ble.emit(tilt: 0.9, push: true);
+      selector.onBleDisconnected();
+      keyboard.emit(tilt: -0.3);
+      expect(r.take(), const InputSnapshot(tilt: -0.3, push: false));
+
+      selector.onBleConnected();
+      ble.emit(tilt: 0.6, push: true);
+
+      expect(r.take(), const InputSnapshot(tilt: 0.6, push: true));
+    });
+
+    test('first frame of a new source replaces the old source state', () {
+      final selector = _selector()..onBleConnected();
+      final r = router(selector);
+
+      ble.emit(tilt: 0.9, push: true);
+      selector.onBleDisconnected();
+      keyboard.emit(tilt: -0.1);
+
+      expect(r.take(), const InputSnapshot(tilt: -0.1, push: false));
+    });
+  });
+
+  test('gyro frame after watchdog fallback does not revert to gyro', () {
+    final selector = _selector(mobileWithGyro: true);
+    final r = router(selector);
+
+    selector.advance(_timeoutMs / 1000 + 0.01);
+    gyro.emit(tilt: 0.7, push: true);
+
+    expect(selector.active, InputKind.virtual);
+    expect(r.take(), InputSnapshot.neutral);
+  });
+
+  test('source stream error is contained and routing continues', () {
+    final r = router(_selector());
+
+    keyboard
+      ..emitError()
+      ..emit(tilt: 0.2);
+
+    expect(r.take(), const InputSnapshot(tilt: 0.2, push: false));
+  });
+
+  test('asynchronously delivered frames are routed', () async {
+    final asyncKeyboard = _FakeSource(sync: false);
+    final r = ActiveInputRouter(
+      selector: _selector(),
+      latch: latch,
+      sources: {InputKind.virtual: asyncKeyboard},
+    );
+
+    asyncKeyboard.emit(tilt: 0.4, push: true);
+    expect(r.take(), InputSnapshot.neutral);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(r.take(), const InputSnapshot(tilt: 0.4, push: true));
   });
 
   test('dispose cancels subscriptions and is idempotent', () async {

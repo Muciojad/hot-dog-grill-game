@@ -1,48 +1,41 @@
-import 'dart:math' as math;
-
 import 'package:flame/components.dart';
 import 'package:flame/events.dart';
 import 'package:flame_forge2d/flame_forge2d.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart' show KeyEventResult;
+import 'package:flutter/widgets.dart' show AppLifecycleState, KeyEventResult;
 
 import '../config/game_config.dart';
 import '../core/difficulty/difficulty_curve.dart';
-import '../core/input/input_latch.dart';
+import '../core/input/active_input_router.dart';
 import '../core/input/input_source_selector.dart';
 import '../core/input/virtual_input_sink.dart';
+import '../core/simulation/frame_dt.dart';
 import 'components/grill_background_component.dart';
 import 'components/grill_walls_component.dart';
 import 'components/sausage_body_component.dart';
 import 'game_assets.dart';
+import 'keyboard_controls.dart';
 
 /// Thin Forge2D coordinator and the single place that ticks the game (D-019).
 final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
   HotdogForgeGame({
     required this._config,
-    required this._latch,
+    required this._input,
     required this._selector,
-    required this._virtualInput,
+    required VirtualInputSink virtualInput,
     required this._virtualClock,
-  }) : super(gravity: Vector2.zero());
+  }) : _keyboard = KeyboardControls(virtualInput),
+       super(gravity: Vector2.zero());
 
   static const LogicalKeyboardKey _debugToggleKey = LogicalKeyboardKey.f3;
-  static final _leftKeys = {
-    LogicalKeyboardKey.arrowLeft,
-    LogicalKeyboardKey.keyA,
-  };
-  static final _rightKeys = {
-    LogicalKeyboardKey.arrowRight,
-    LogicalKeyboardKey.keyD,
-  };
 
   final GameConfig _config;
-  final InputLatch _latch;
+  final ActiveInputRouter _input;
   final InputSourceSelector _selector;
-  final VirtualInputSink _virtualInput;
   final FrameDrivenInput _virtualClock;
-  late final SausageBodyComponent _sausage;
+  final KeyboardControls _keyboard;
   final FpsTextComponent _fps = FpsTextComponent(position: Vector2.all(8));
+  SausageBodyComponent? _sausage;
 
   @override
   Future<void> onLoad() async {
@@ -58,24 +51,26 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
 
     // R-017 hands per-round damping over to RunSession.
     final firstRound = DifficultyCurve.fromGameConfig(_config).paramsFor(1);
-    _sausage = SausageBodyComponent(
+    final sausage = SausageBodyComponent(
       physics: _config.physics,
       linearDamping: firstRound.linearDamping,
     );
     await world.addAll([
       GrillBackgroundComponent(grillWidth: grillWidth),
       GrillWallsComponent(_config.physics),
-      _sausage,
+      sausage,
     ]);
+    _sausage = sausage;
   }
 
   @override
   void update(double dt) {
-    final dtc = math.min(dt, _config.physics.maxFrameDtSec);
+    final dtc = clampFrameDt(dt, _config.physics.maxFrameDtSec);
     _virtualClock.advance(dtc);
     _selector.advance(dtc);
-    final input = _latch.take();
-    if (_sausage.isLoaded) _sausage.applyTilt(input.tilt);
+    final input = _input.take();
+    final sausage = _sausage;
+    if (sausage != null && sausage.isLoaded) sausage.applyTilt(input.tilt);
     super.update(dtc);
   }
 
@@ -88,13 +83,20 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
       _toggleDebug();
       return KeyEventResult.handled;
     }
-    if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.space) {
-      _virtualInput.pressPush();
-    }
-    final left = keysPressed.any(_leftKeys.contains);
-    final right = keysPressed.any(_rightKeys.contains);
-    _virtualInput.setTiltTarget((right ? 1.0 : 0.0) - (left ? 1.0 : 0.0));
-    return KeyEventResult.handled;
+    return _keyboard.onKeyEvent(event, keysPressed);
+  }
+
+  /// The game widget lost keyboard focus.
+  void onFocusLost() => _keyboard.releaseAll();
+
+  /// Keys may already be held when focus returns.
+  void onFocusGained() =>
+      _keyboard.syncHeld(HardwareKeyboard.instance.logicalKeysPressed);
+
+  @override
+  void lifecycleStateChange(AppLifecycleState state) {
+    super.lifecycleStateChange(state);
+    if (state != AppLifecycleState.resumed) _keyboard.releaseAll();
   }
 
   // Flame copies debugMode to children only when they are added.

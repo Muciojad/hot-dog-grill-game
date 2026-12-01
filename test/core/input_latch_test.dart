@@ -44,6 +44,14 @@ void main() {
     expect(latch.take().push, isFalse);
   });
 
+  test('clear drops latched push and tilt', () {
+    final latch = InputLatch()..onFrame(_frame(tilt: 0.6, push: true));
+
+    latch.clear();
+
+    expect(latch.take(), InputSnapshot.neutral);
+  });
+
   test('tilt survives take (held until next frame)', () {
     final latch = InputLatch()..onFrame(_frame(tilt: 0.3));
     latch.take();

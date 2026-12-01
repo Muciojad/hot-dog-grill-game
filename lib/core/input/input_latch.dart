@@ -11,6 +11,12 @@ final class InputLatch {
     _push = _push || frame.isPushTriggered;
   }
 
+  /// Back to neutral, e.g. when the active input source changes.
+  void clear() {
+    _tilt = 0;
+    _push = false;
+  }
+
   /// Current state; consumes the latched Push.
   InputSnapshot take() {
     final snapshot = InputSnapshot(tilt: _tilt, push: _push);

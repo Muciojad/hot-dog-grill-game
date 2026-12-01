@@ -64,6 +64,12 @@ abstract interface class ControllerInputSource {
   Future<void> dispose();
 }
 
+/// What the game loop reads input through, once per tick.
+abstract interface class InputSnapshotReader {
+  /// Input for this tick; consumes the latched Push.
+  InputSnapshot take();
+}
+
 /// Input read by the game loop once per tick.
 final class InputSnapshot {
   const InputSnapshot({required this.tilt, required this.push});

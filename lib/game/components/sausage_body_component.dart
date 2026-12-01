@@ -5,6 +5,7 @@ import 'package:flame_forge2d/flame_forge2d.dart';
 
 import '../../config/game_config.dart';
 import '../game_assets.dart';
+import '../view_mapping.dart';
 import 'debug_paint.dart';
 
 /// The sausage: a dynamic capsule rolling along the X axis only (§2.1).
@@ -17,15 +18,22 @@ final class SausageBodyComponent extends BodyComponent {
     required PhysicsConfig physics,
     required this._linearDamping,
   }) : _halfWidth = physics.sausageHalfWidthNorm * physics.grillWidthM,
+       _halfGrill = physics.grillWidthM / 2,
        _tiltForce = physics.tiltForce,
        _restitution = physics.wallRestitution,
        super(renderBody: false, paint: debugBodyPaint());
 
   final double _halfWidth;
+  final double _halfGrill;
   final double _tiltForce;
   final double _restitution;
   final double _linearDamping;
   final Vector2 _force = Vector2.zero();
+  late final SpriteComponent _cooked;
+  late final SpriteComponent _burnt;
+
+  /// Body centre in the simulation's `x ∈ [-1, 1]` (grill edge = ±1).
+  double get normX => body.position.x / _halfGrill;
 
   /// The body keeps the proportions of the visible sausage in the art.
   double get _halfHeight => _halfWidth * ArtMetrics.sausageHeightToWidth;
@@ -64,18 +72,31 @@ final class SausageBodyComponent extends BodyComponent {
   @override
   Future<void> onLoad() async {
     await super.onLoad();
-    await add(
-      SpriteComponent(
-        sprite: Sprite(game.images.fromCache(GameAssets.sausageRaw)),
-        // Transparent margins stick out of the body; the opaque part fits it.
-        size: Vector2(
-          2 * _halfWidth / ArtMetrics.sausageOpaqueWidth,
-          2 * _halfHeight / ArtMetrics.sausageOpaqueHeight,
-        ),
-        anchor: Anchor.center,
-      ),
-    );
+    // Same silhouette in all three images: cooked and burnt fade in over raw.
+    _cooked = _layer(GameAssets.sausageCooked);
+    _burnt = _layer(GameAssets.sausageBurnt);
+    await addAll([_layer(GameAssets.sausageRaw), _cooked, _burnt]);
+    showLayers((cooked: 0, burnt: 0));
   }
+
+  SpriteComponent _layer(String image) => SpriteComponent(
+    sprite: Sprite(game.images.fromCache(image)),
+    // Transparent margins stick out of the body; the opaque part fits it.
+    size: Vector2(
+      2 * _halfWidth / ArtMetrics.sausageOpaqueWidth,
+      2 * _halfHeight / ArtMetrics.sausageOpaqueHeight,
+    ),
+    anchor: Anchor.center,
+  );
+
+  /// Call only once loaded.
+  void showLayers(SausageLayers layers) {
+    _cooked.opacity = layers.cooked;
+    _burnt.opacity = layers.burnt;
+  }
+
+  /// Per-round rolling resistance; call only once loaded.
+  void setDamping(double linearDamping) => body.linearDamping = linearDamping;
 
   /// Horizontal force for this frame; call before the world step.
   void applyTilt(double tilt) {

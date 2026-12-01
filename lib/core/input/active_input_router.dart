@@ -11,7 +11,7 @@ import 'input_source_selector.dart';
 /// always reset the selector's watchdog — it measures sensor silence, not
 /// whether the gyro is in use. The game reads input through [take], which
 /// drops state latched from a source that is no longer active.
-final class ActiveInputRouter {
+final class ActiveInputRouter implements InputSnapshotReader {
   ActiveInputRouter({
     required this._selector,
     required this._latch,
@@ -36,7 +36,7 @@ final class ActiveInputRouter {
   InputKind _latchedKind;
   bool _disposed = false;
 
-  /// Input for this tick; consumes the latched Push.
+  @override
   InputSnapshot take() {
     _dropStaleState(_selector.active);
     return _latch.take();

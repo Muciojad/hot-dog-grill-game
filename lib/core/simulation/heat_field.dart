@@ -59,7 +59,11 @@ final class HeatField {
   FlarePhase get flarePhase => _flare.phase;
 
   /// Center of cell [index] in `x ∈ [-1, 1]`.
-  double cellCenterX(int index) => -1 + (index + 0.5) * 2 / _cells.length;
+  double cellCenterX(int index) => cellCenterXOf(index, _cells.length);
+
+  /// Center of cell [index] of [count] equal cells spanning `x ∈ [-1, 1]`.
+  static double cellCenterXOf(int index, int count) =>
+      -1 + (index + 0.5) * 2 / count;
 
   /// New round: drift rate and flare schedule; noise continues without a jump.
   void startRound({required double noiseSpeed, required FlareSchedule flare}) {

@@ -328,6 +328,60 @@ void main() {
     });
   });
 
+  group('sausageHeat', () {
+    GameConfig noisyConfig() => switch (GameConfig.fromJson(
+      jsonDecode(File('assets/config/grill_config.json').readAsStringSync())
+          as Map<String, Object?>,
+    )) {
+      ConfigParsed(:final config) => config,
+      ConfigInvalid(:final error) => throw StateError('$error'),
+    };
+
+    test('is the heat that drove this tick\'s cooking', () {
+      final config = noisyConfig();
+      final s = _session(config);
+      _toGrilling(s);
+      final before = s.doneness;
+
+      s.tick(_step, sausageX: -0.7);
+
+      expect(s.sausageHeat, greaterThan(0));
+      expect(
+        s.doneness - before,
+        closeTo(s.sausageHeat * config.heat.baseCookRate * _step, 1e-12),
+      );
+    });
+
+    test('depends on where the sausage lies', () {
+      final left = _session(noisyConfig());
+      final right = _session(noisyConfig());
+      _toGrilling(left);
+      _toGrilling(right);
+
+      left.tick(_step, sausageX: -0.8);
+      right.tick(_step, sausageX: 0.8);
+
+      expect(left.sausageHeat, isNot(closeTo(right.sausageHeat, 1e-6)));
+    });
+
+    test('is 0 while Spawning and after failure', () {
+      final s = _session();
+      _tick(s, _step);
+      expect(s.roundState, const Spawning());
+      expect(s.sausageHeat, 0);
+
+      _toGrilling(s);
+      _tick(s, _step);
+      expect(s.sausageHeat, 1);
+
+      _tick(s, _step, push: true);
+      expect(s.roundState, const Failed(FailReason.undercooked));
+      expect(s.sausageHeat, 0);
+      _tick(s, _step);
+      expect(s.sausageHeat, 0);
+    });
+  });
+
   group('invalid input', () {
     test('non-finite sausageX or negative dt → ArgumentError', () {
       final s = _session();

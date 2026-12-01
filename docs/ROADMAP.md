@@ -149,7 +149,7 @@
 - **Uwagi (z R-005, D-011):** `LayeredConfigRepository(live: env.hasRuntimeDeck ? RuntimeDeckConfigReader(...) : null, …, liveTimeout: <stała bootstrapu>)`; bootstrap jest właścicielem `http.Client` i woła `close()` (timeout nie anuluje żądania); ręczny smoke live configu w Chrome (CORS dla `X-API-Key`).
 - **Uwagi (z R-015, D-023):** `BleTrikiSimulatorInput(config, central: const UniversalBleCentral(), scanTimeout:, connectTimeout:)` — stałe bootstrapu, `scanTimeout` hojny (~30 s, na Web obejmuje okno wyboru urządzenia); `statusChanges`: `BleConnected` → `selector.onBleConnected()`, `BleDisconnected` → `selector.onBleDisconnected()`; `dispose()` przy zamknięciu. Ręczny test z M5Stack/nRF Connect przy R-028.
 
-### R-017 [ ] RunSession w grze + wizualizacja żaru — Etap S5
+### R-017 [x] RunSession w grze + wizualizacja żaru — Etap S5
 - **Cel:** gra tyka `RunSession`; 16 komórek żaru i wygląd parówki pokazują stan symulacji.
 - **Spec:** §2.2, §2.3, docs/assets.txt
 - **Pliki:** lib/game/components/coal_bed_component.dart, lib/game/hotdog_forge_game.dart, lib/game/components/sausage_body_component.dart

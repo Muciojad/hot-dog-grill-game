@@ -5,13 +5,15 @@ import 'package:flame/components.dart';
 import '../game_assets.dart';
 import '../hotdog_forge_game.dart';
 
-/// Coal bed covering the whole visible world, with the grate on top whose
-/// inner opening spans exactly the walls (`±grillWidth / 2`).
+/// Coal bed covering the whole visible world, then [_coalGlow], with the
+/// grate on top whose inner opening spans exactly the walls (`±grillWidth / 2`).
 final class GrillBackgroundComponent extends Component
     with HasGameReference<HotdogForgeGame> {
-  GrillBackgroundComponent({required this._grillWidth}) : super(priority: -1);
+  GrillBackgroundComponent({required this._grillWidth, required this._coalGlow})
+    : super(priority: -1);
 
   final double _grillWidth;
+  final Component _coalGlow;
   late final SpriteComponent _coals;
   double _coalsSide = 0;
 
@@ -26,7 +28,7 @@ final class GrillBackgroundComponent extends Component
       size: Vector2.all(ArtMetrics.grateSideFor(_grillWidth)),
       anchor: Anchor.center,
     );
-    await addAll([_coals, grate]);
+    await addAll([_coals, _coalGlow, grate]);
   }
 
   // The camera zoom settles after resize events, so the visible rect is

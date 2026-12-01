@@ -1,4 +1,5 @@
 import '../../config/game_config.dart';
+import '../simulation/frame_dt.dart';
 
 enum InputKind { bleController, phoneGyro, virtual }
 
@@ -21,7 +22,7 @@ final class InputCapabilities {
 /// it, the source can still change, but only by a forced, one-way fallback
 /// (BLE disconnected, gyroscope silent) — never toward BLE. Time comes from
 /// [advance] called by the game loop (D-019).
-final class InputSourceSelector {
+final class InputSourceSelector implements LoopDriven {
   InputSourceSelector(InputCapabilities capabilities, InputConfig config)
     : _bleAvailable = capabilities.bleAvailable,
       _timeoutMs = config.gyroSampleTimeoutMs,
@@ -65,6 +66,7 @@ final class InputSourceSelector {
   /// from the accelerometer, so this tracks the sensor that drives tilt/Push.
   void onPhoneSensorFrame() => _gyroSilenceMs = 0;
 
+  @override
   void advance(double dtSec) {
     if (!dtSec.isFinite || dtSec <= 0 || active != InputKind.phoneGyro) return;
     _gyroSilenceMs += dtSec * _msPerSec;

@@ -3,9 +3,19 @@ abstract final class GameAssets {
   static const String grillCoals = 'grill_bg_coals.png';
   static const String grillGrate = 'grill_grate.png';
   static const String sausageRaw = 'sausage_raw.png';
+  static const String sausageCooked = 'sausage_cooked.png';
+  static const String sausageBurnt = 'sausage_burnt.png';
+  static const String flameGlow = 'flame_glow.png';
 
   /// Images loaded up front by the game, before any component needs them.
-  static const List<String> preload = [grillCoals, grillGrate, sausageRaw];
+  static const List<String> preload = [
+    grillCoals,
+    grillGrate,
+    sausageRaw,
+    sausageCooked,
+    sausageBurnt,
+    flameGlow,
+  ];
 }
 
 /// Opaque bounds measured in the PNGs, as fractions of the image size; all

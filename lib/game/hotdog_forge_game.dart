@@ -5,36 +5,42 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleState, KeyEventResult;
 
 import '../config/game_config.dart';
-import '../core/difficulty/difficulty_curve.dart';
-import '../core/input/active_input_router.dart';
-import '../core/input/input_source_selector.dart';
+import '../core/input/controller_input_source.dart';
 import '../core/input/virtual_input_sink.dart';
 import '../core/simulation/frame_dt.dart';
+import '../core/simulation/run_session.dart';
+import 'components/coal_bed_component.dart';
 import 'components/grill_background_component.dart';
 import 'components/grill_walls_component.dart';
+import 'components/run_debug_text_component.dart';
 import 'components/sausage_body_component.dart';
 import 'game_assets.dart';
 import 'keyboard_controls.dart';
+import 'view_mapping.dart';
 
 /// Thin Forge2D coordinator and the single place that ticks the game (D-019).
 final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
+  /// [inputClocks] are advanced in order before input is read.
   HotdogForgeGame({
     required this._config,
+    required this._session,
     required this._input,
-    required this._selector,
+    required this._inputClocks,
     required VirtualInputSink virtualInput,
-    required this._virtualClock,
   }) : _keyboard = KeyboardControls(virtualInput),
+       _runText = RunDebugTextComponent(_session, position: Vector2(8, 32)),
        super(gravity: Vector2.zero());
 
   static const LogicalKeyboardKey _debugToggleKey = LogicalKeyboardKey.f3;
+  static const SausageLook _sausageLook = SausageLook();
 
   final GameConfig _config;
-  final ActiveInputRouter _input;
-  final InputSourceSelector _selector;
-  final FrameDrivenInput _virtualClock;
+  final RunSession _session;
+  final InputSnapshotReader _input;
+  final List<LoopDriven> _inputClocks;
   final KeyboardControls _keyboard;
   final FpsTextComponent _fps = FpsTextComponent(position: Vector2.all(8));
+  final RunDebugTextComponent _runText;
   SausageBodyComponent? _sausage;
 
   @override
@@ -49,14 +55,20 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
     );
     await images.loadAll(GameAssets.preload);
 
-    // R-017 hands per-round damping over to RunSession.
-    final firstRound = DifficultyCurve.fromGameConfig(_config).paramsFor(1);
     final sausage = SausageBodyComponent(
       physics: _config.physics,
-      linearDamping: firstRound.linearDamping,
+      linearDamping: _session.params.linearDamping,
     );
     await world.addAll([
-      GrillBackgroundComponent(grillWidth: grillWidth),
+      GrillBackgroundComponent(
+        grillWidth: grillWidth,
+        coalGlow: CoalBedComponent(
+          session: _session,
+          heat: _config.heat,
+          grillWidth: grillWidth,
+          height: grateSide * ArtMetrics.grateOuterHeight,
+        ),
+      ),
       GrillWallsComponent(_config.physics),
       sausage,
     ]);
@@ -66,12 +78,38 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
   @override
   void update(double dt) {
     final dtc = clampFrameDt(dt, _config.physics.maxFrameDtSec);
-    _virtualClock.advance(dtc);
-    _selector.advance(dtc);
+    for (final clock in _inputClocks) {
+      clock.advance(dtc);
+    }
     final input = _input.take();
     final sausage = _sausage;
-    if (sausage != null && sausage.isLoaded) sausage.applyTilt(input.tilt);
+    if (sausage != null && sausage.isLoaded) {
+      sausage.applyTilt(input.tilt);
+      final events = _session.tick(
+        dtc,
+        sausageX: sausage.normX,
+        push: input.push,
+      );
+      for (final event in events) {
+        _onEvent(event, sausage);
+      }
+      final params = _session.params;
+      sausage.showLayers(
+        _sausageLook.layersFor(
+          _session.doneness,
+          targetMin: params.targetMin,
+          targetMax: params.targetMax,
+        ),
+      );
+    }
     super.update(dtc);
+  }
+
+  // Push → bun, spawn and failure reactions arrive in R-018, juice in R-023.
+  void _onEvent(GameEvent event, SausageBodyComponent sausage) {
+    if (event is SausageSpawned) {
+      sausage.setDamping(_session.params.linearDamping);
+    }
   }
 
   @override
@@ -106,9 +144,10 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
       component.debugMode = enabled;
     }
     if (enabled) {
-      camera.viewport.add(_fps);
+      camera.viewport.addAll([_fps, _runText]);
     } else {
       _fps.removeFromParent();
+      _runText.removeFromParent();
     }
   }
 }

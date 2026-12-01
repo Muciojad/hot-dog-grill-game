@@ -50,6 +50,7 @@ final class RunSession {
   int _streak = 0;
   double _phaseElapsedSec = 0;
   CookGrade _grade = CookGrade.raw;
+  double _sausageHeat = 0;
   late RoundParams _params;
   late RoundRules _rules;
 
@@ -61,6 +62,10 @@ final class RunSession {
   double get remainingSec => _rules.remainingSec;
   List<double> get heatCells => _heat.cells;
   FlarePhase get flarePhase => _heat.flarePhase;
+
+  /// Heat the sausage cooked with in the last [tick]; `0` when it did not
+  /// cook (not `Grilling`, or the round ended before cooking).
+  double get sausageHeat => _sausageHeat;
 
   /// New run from sausage #1 (also after a failure — retry).
   void restart() {
@@ -85,6 +90,7 @@ final class RunSession {
     }
     final events = <GameEvent>[];
     _drainPendingInto(events);
+    _sausageHeat = 0;
     if (_state is Failed) return events;
 
     final flareBefore = _heat.flarePhase;
@@ -119,7 +125,8 @@ final class RunSession {
   ) {
     if (push) _rules.push(_cook.doneness);
     if (_rules.outcome is RoundOngoing) {
-      _cook.cook(_heat.sampleSausage(sausageX, _sausageHalfWidth), dt);
+      _sausageHeat = _heat.sampleSausage(sausageX, _sausageHalfWidth);
+      _cook.cook(_sausageHeat, dt);
       _rules.tick(dt, _cook.doneness);
       _emitGradeChange(events);
     }

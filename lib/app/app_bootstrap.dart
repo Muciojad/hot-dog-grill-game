@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -11,6 +12,7 @@ import '../core/input/active_input_router.dart';
 import '../core/input/controller_input_source.dart';
 import '../core/input/input_latch.dart';
 import '../core/input/input_source_selector.dart';
+import '../core/simulation/run_session.dart';
 import '../game/hotdog_forge_game.dart';
 import '../infrastructure/config/asset_config_reader.dart';
 import '../infrastructure/config/prefs_config_cache.dart';
@@ -79,10 +81,10 @@ final class AppBootstrap {
       return AppBootstrap._(
         game: HotdogForgeGame(
           config: config,
+          session: RunSession.fromGameConfig(config, math.Random()),
           input: router,
-          selector: selector,
+          inputClocks: [keyboard, selector],
           virtualInput: keyboard,
-          virtualClock: keyboard,
         ),
         httpClient: httpClient,
         router: router,

@@ -21,6 +21,7 @@
 | D-011 | 2026-12-01 | [config] [arch] [gotcha] | Warstwowe repo configu: klucz `RUNTIMEDECK_CONFIG_KEY`, spóźniony live do cache, CORS/klucz na Web |
 | D-012 | 2026-12-01 | [spec-change] [sim] | `DifficultyCurve`: liniowy lerp zakresów, fala oddechu także po pełnej skali, flare od `flareUpStartRound` włącznie |
 | D-013 | 2026-12-01 | [config] [sim] [spec-change] | `HeatField`: 3 nowe pola `heat`, stały interwał flare z kolejkowaniem, miękka krawędź strefy |
+| D-014 | 2026-12-01 | [workflow] [ui] | Pętla S5 od razu na docelowych sprite'ach, bez greyboxów; R-022 wchłonięty |
 
 ## Wpisy
 
@@ -87,3 +88,9 @@
 - **Kontekst:** R-007 — §2.2 nie określał poziomu żaru, siły szumu ani szerokości strefy flare; zasada „zero hardkodu”.
 - **Decyzja:** nowe pola `heat.baseHeat` (>0), `heat.noiseAmplitude` (≥0, może > base → strefy 0.0), `heat.flareUpZoneHalfWidthNorm` (0,1] — dopisane do kontraktu §4.1, `schemaVersion` bez zmian. Kształt szumu (3 fale: liczba falowa/prędkość/waga) to stałe algorytmu w `heat_field.dart`. Flare: pierwszy Telegraph po `intervalSec`, potem stały interwał, losowa tylko strefa; gdy `telegraph + active > interval`, kolejny czeka (brak nakładania). Active: mnożnik `1 → flareUpHeatMultiplier` ze smoothstep od środka strefy; Telegraph nie zmienia ciepła. `FlareCycle` + sealed `FlarePhase` w `flare_cycle.dart`.
 - **Konsekwencje:** live config w RuntimeDeck i stary cache bez nowych pól są odrzucane (fallback do assetu) — trzeba dopisać pola w RuntimeDeck. Duże `dt` przeskakuje pełne cykle, zużywając po 1 losowaniu strefy, więc stan = wiele małych kroków; koszt O(dt/cykl) — pętla gry clampuje `dt`.
+
+### D-014 · 2026-12-01 · [workflow] [ui] Pętla S5 od razu na docelowych sprite'ach
+- **Kontekst:** assety z `assets/images/` (R-003) są gotowe i przetworzone przed startem S5; greyboxy byłyby wyrzucone w R-022.
+- **Decyzja:** R-016–R-018 rysują docelowe sprite'y (tło, ruszt, parówka z cross-fade raw → cooked → burnt, żar z `flame_glow` + `BlendMode.plus`, bułka); R-022 porzucony, jego DoD rozdzielone na R-016–R-018. Sprite'y efektów (`smoke_puff`, `spark_sheet`, `burst_star`) zostają w R-023.
+- **Zasady:** rozmiar sprite'a wynika z wymiarów bryły w `GameConfig` (nie odwrotnie) — regeneracja grafik nie zmienia fizyki; przełączalny tryb debug (hitboxy, ciepło, doneness); komponenty Flame tylko rysują stan z `core` (bez testów jednostkowych, więc bez logiki).
+- **Konsekwencje:** S5 nieco większy zakres na task; przy R-016 sprawdzić proporcje bryły parówki względem grafiki 256×512 (pionowa — leży w poprzek ruchu w osi X).

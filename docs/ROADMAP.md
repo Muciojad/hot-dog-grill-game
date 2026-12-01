@@ -135,29 +135,32 @@
 - **Zależy od:** R-013, R-014
 - **DoD:** skan z `withServices`; Notify → parser → `ControllerFrame`; Write Without Response dla LED; uprawnienia BLUETOOTH_SCAN/CONNECT; rozłączenie → powrót do domyślnego wejścia; przycisk ukryty bez BLE (Safari/Firefox); test ręczny z firmware (R-028) lub emulatorem nRF Connect.
 
-## Etap S5 — Grywalna pętla (placeholdery)
+## Etap S5 — Grywalna pętla (na docelowych sprite'ach, D-014)
 
 ### R-016 [ ] Composition root + Forge2DGame + ruch parówki — Etap S5
-- **Cel:** parówka (prostokąt) turla się między bandami rusztu sterowana Tiltem.
-- **Spec:** §2.1, §5 (`app/`, `game/`)
-- **Pliki:** lib/app/app_bootstrap.dart, lib/main.dart, lib/game/hotdog_forge_game.dart, lib/game/components/sausage_body_component.dart, lib/game/components/grill_background_component.dart
+- **Cel:** parówka (sprite `sausage_raw`) turla się po ruszcie (`grill_bg_coals` + `grill_grate`) między bandami, sterowana Tiltem.
+- **Spec:** §2.1, §5 (`app/`, `game/`), docs/assets.txt
+- **Pliki:** lib/app/app_bootstrap.dart, lib/main.dart, lib/game/hotdog_forge_game.dart, lib/game/components/sausage_body_component.dart, lib/game/components/grill_background_component.dart, pubspec.yaml (assets)
 - **Zależy od:** R-005, R-013
-- **DoD:** Constructor DI w `AppBootstrap` (config → input → game); siła = `tilt * tiltForce`; damping/restitution z configu; ruch tylko w osi X; działa w Chrome z klawiaturą.
+- **DoD:** Constructor DI w `AppBootstrap` (config → input → game); siła = `tilt * tiltForce`; damping/restitution z configu; ruch tylko w osi X; działa w Chrome z klawiaturą; sprite skalowany do wymiarów bryły z configu (nie odwrotnie), proporcje bryły zgodne z grafiką 256×512; ruszt nad węglami; poprawne skalowanie przy różnych proporcjach ekranu; przełączalny tryb debug (hitboxy Flame).
+- **Decyzje:** D-014
 - **Uwagi (z R-005, D-011):** `LayeredConfigRepository(live: env.hasRuntimeDeck ? RuntimeDeckConfigReader(...) : null, …, liveTimeout: <stała bootstrapu>)`; bootstrap jest właścicielem `http.Client` i woła `close()` (timeout nie anuluje żądania); ręczny smoke live configu w Chrome (CORS dla `X-API-Key`).
 
 ### R-017 [ ] RunSession w grze + wizualizacja żaru — Etap S5
-- **Cel:** gra tyka `RunSession`; 16 komórek żaru i kolor parówki pokazują stan symulacji.
-- **Spec:** §2.2, §2.3
+- **Cel:** gra tyka `RunSession`; 16 komórek żaru i wygląd parówki pokazują stan symulacji.
+- **Spec:** §2.2, §2.3, docs/assets.txt
 - **Pliki:** lib/game/components/coal_bed_component.dart, lib/game/hotdog_forge_game.dart, lib/game/components/sausage_body_component.dart
 - **Zależy od:** R-010, R-016
-- **DoD:** komponenty tylko czytają stan i reagują na `GameEvent` (zero reguł gry); telegraph mruga, active świeci; tint parówki raw → ideal → burnt; debug-tekst doneness/czas.
+- **DoD:** komponenty tylko czytają stan i reagują na `GameEvent` (zero reguł gry); żar = 16 instancji `flame_glow` z `BlendMode.plus`, jasność wg ciepła komórki; telegraph mruga, active świeci; cross-fade opacity `sausage_raw` → `sausage_cooked` → `sausage_burnt` wg doneness; debug-tekst doneness/czas/ciepło (w trybie debug).
+- **Decyzje:** D-014
 
 ### R-018 [ ] Push → bułka, spawn, porażki — Etap S5
 - **Cel:** kompletna pętla: pakowanie w złotym oknie, przelot do bułki, kolejna parówka, porażka kończy run.
 - **Spec:** §2.4, §2.3
 - **Pliki:** lib/game/components/bun_target_component.dart, lib/game/hotdog_forge_game.dart
 - **Zależy od:** R-017
-- **DoD:** przelot ~0.35 s (z configu), body wyłączone z fizyki na czas lotu; restart runu bez przeładowania gry (< 0.3 s); grywalne od początku do porażki na placeholderach.
+- **DoD:** bułka jako sprite `hotdog_bun_open`; przelot ~0.35 s (z configu), body wyłączone z fizyki na czas lotu; restart runu bez przeładowania gry (< 0.3 s); grywalne od początku do porażki.
+- **Decyzje:** D-014
 
 ## Etap S6 — UI (idiomatyczne MVP)
 
@@ -184,12 +187,10 @@
 
 ## Etap S7 — Juice, grafika, audio
 
-### R-022 [ ] Sprite'y zamiast placeholderów — Etap S7
+### R-022 [-] Sprite'y zamiast placeholderów — Etap S7
 - **Cel:** grafiki z `assets/images/` w grze.
-- **Spec:** docs/assets.txt, docs/ASSET_PROMPTS.md
-- **Pliki:** lib/game/components/*, pubspec.yaml (assets), assets/images/*
-- **Zależy od:** R-018, wygenerowane assety (R-003)
-- **DoD:** cross-fade opacity raw → cooked → burnt wg doneness; `flame_glow` z `BlendMode.plus` nad żarem; ruszt nad węglami; poprawne skalowanie przy różnych proporcjach ekranu.
+- **Uwagi:** porzucony — zakres wchłonięty przez R-016 (tło, ruszt, parówka, skalowanie), R-017 (żar `flame_glow`, cross-fade parówki) i R-018 (bułka). Sprite'y efektów (`smoke_puff`, `spark_sheet`, `burst_star`) zostają w R-023.
+- **Decyzje:** D-014
 
 ### R-023 [ ] VfxManager: cząsteczki, shake, hitstop — Etap S7
 - **Cel:** para, dym, iskry, burst przy pakowaniu, screen shake na flare, hitstop + squash & stretch przy sukcesie, złoty połysk w oknie, rotacja sprite'a od `vx`.

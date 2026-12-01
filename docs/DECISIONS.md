@@ -19,6 +19,7 @@
 | D-009 | 2026-12-01 | [ui] | Dodatkowe assety efektów: `spark_sheet` (6 klatek) i `burst_star`, animacja z configu |
 | D-010 | 2026-12-01 | [config] [anticheat] [gotcha] | Parser `GameConfig`: fail-fast, granice walidacji w kodzie, reguły krzyżowe, int ≤ 2^53 |
 | D-011 | 2026-12-01 | [config] [arch] [gotcha] | Warstwowe repo configu: klucz `RUNTIMEDECK_CONFIG_KEY`, spóźniony live do cache, CORS/klucz na Web |
+| D-012 | 2026-12-01 | [spec-change] [sim] | `DifficultyCurve`: liniowy lerp zakresów, fala oddechu także po pełnej skali, flare od `flareUpStartRound` włącznie |
 
 ## Wpisy
 
@@ -75,3 +76,8 @@
 - **Decyzja:** trzeci klucz env `RUNTIMEDECK_CONFIG_KEY`; `AppEnv.hasRuntimeDeck` wymaga wszystkich trzech. `LayeredConfigRepository` łapie każdy błąd (także `Error`) live i cache → fallback; niepoprawny asset → `StateError` (błąd builda). Live po timeoucie jest walidowany i zapisywany do cache (obowiązuje od następnego runu); uszkodzony cache jest pomijany, nie czyszczony; zapis cache nie blokuje startu. Czytnik assetu: `AssetConfigReader` (`asset_config_reader.dart`).
 - **Gotcha:** `X-API-Key` wymusza preflight CORS na Web — bez `Access-Control-Allow-Headers: x-api-key` live cicho spada do fallbacku (testy tego nie wykryją). Klucz z `--dart-define` jest jawny w buildzie Web — traktować jako publiczny (tylko odczyt configu).
 - **Konsekwencje:** bootstrap (R-016) jest właścicielem `http.Client` i woła `close()`; `env.json` / `env.example.json` mają trzy klucze.
+
+### D-012 · 2026-12-01 · [spec-change] [sim] Krzywa trudności
+- **Kontekst:** R-006 — tabela §2.5 dla `d=0.5` nie zgadzała się z liniowym lerpem zakresów §4.1.
+- **Decyzja:** parametry rundy = `Range.lerp(d)` zakresów z configu (tabela §2.5 orientacyjna, bez keyframe'ów). `base = (n−1)/(maxRoundForFullScale−1)` z clampem; `d = clamp(base + A·sin(2π·((n−1) mod period)/period), 0, 1)` — fala działa także od pełnej skali, więc #30+ oscyluje w `[1−A, 1]`. Flare-Upy dla `n ≥ flareUpStartRound`. `RoundParams` + sealed `FlareSchedule` (`FlaresDisabled | FlaresEnabled`) w `round_params.dart`.
+- **Konsekwencje:** po pełnej skali `RoundParams` powtarzają się bitowo co okres (faza modulo). Niezmienniki `targetMin < targetMax` i `telegraph < interval` wynikają z reguł krzyżowych parsera (D-010) — lerp ich nie łamie.

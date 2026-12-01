@@ -31,7 +31,7 @@
 
 ## Etap S1 — Fundament
 
-### R-002 [ ] Scaffold Fluttera + lint + szkic CI — Etap S1
+### R-002 [x] Scaffold Fluttera + lint + szkic CI — Etap S1
 - **Cel:** pusty, uruchamialny projekt (Web + Android) ze ścisłą analizą statyczną i CI uruchamiającym analyze + test.
 - **Spec:** §5 (struktura katalogów), §1 (stack)
 - **Pliki:** pubspec.yaml, analysis_options.yaml, lib/main.dart, lib/app/app_env.dart, env.example.json, test/smoke_test.dart, .github/workflows/ci.yml, web/, android/

@@ -15,6 +15,7 @@
 | D-005 | 2026-12-01 | [ble] [arch] [ui] | Automatyczny wybór wejścia; BLE tylko dla własnego firmware, jeden build |
 | D-006 | 2026-12-01 | [arch] [sim] [ui] | Sealed `GameEvent` z `RunSession` jako jedyny wyzwalacz juice |
 | D-007 | 2026-12-01 | [spec-change] [ci] | Scope: Web + Android, audio SFX, firmware w `firmware/` |
+| D-008 | 2026-12-01 | [config] [ci] [gotcha] | Klucze env RuntimeDeck, dokładne wersje zależności, `material_ui` zamiast `flutter/material` |
 
 ## Wpisy
 
@@ -48,3 +49,9 @@
 ### D-007 · 2026-12-01 · [spec-change] [ci] Zakres projektu
 - **Decyzja:** platformy: Web (główny deploy, GitHub Pages) + Android (APK jako artefakt CI); iOS poza zakresem. Dodane do zakresu ponad spec: audio SFX (R-025, `flame_audio`, sekcja `audio` w configu) oraz firmware M5Stack w `firmware/` (R-028, PlatformIO). Lista assetów graficznych: `docs/assets.txt`, prompty: `docs/ASSET_PROMPTS.md` (R-003).
 - **Konsekwencje:** nowe zależności (`flame_audio`) tylko w `game`/`infrastructure`; hooki Dart nie obejmują `firmware/`.
+
+### D-008 · 2026-12-01 · [config] [ci] [gotcha] Env, wersje zależności, Material
+- **Kontekst:** scaffold R-002 na Flutter 3.50.1 / Dart 3.14; spec nie nazywał kluczy RuntimeDeck.
+- **Decyzja:** klucze `RUNTIMEDECK_BASE_URL` i `RUNTIMEDECK_API_KEY` (`lib/app/app_env.dart`, czytane tylko tam, `AppEnv` wstrzykiwane przez konstruktor); `hasRuntimeDeck` wymaga obu niepustych po `trim()`. Zależności przypięte dokładnie (bez `^`), CI na tej samej wersji Fluttera. `--org com.codebusters`, bez iOS (`cupertino_icons` usunięte).
+- **Gotcha:** od Fluttera 3.50 Material to osobny pakiet `material_ui` (`package:material_ui/material_ui.dart`), nie `package:flutter/material.dart`. Test `AppEnv.fromEnvironment()` zakłada `flutter test` bez `env.json`.
+- **Konsekwencje:** podbicie wersji = świadoma zmiana `pubspec.yaml` + `flutter-version` w `ci.yml`; wartości z env trimować w miejscu użycia.

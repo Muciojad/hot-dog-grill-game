@@ -1,0 +1,22 @@
+https://runtimedeck.mikrus.dev/docs
+
+overview:
+The Runtime API uses environment-specific API keys. You must include your API key in the headers of every request.
+
+Header: X-API-Key
+
+Get Configuration
+GET
+/runtime/configuration/{configKey}
+Resolves the target environment associated with the provided API key and returns the latest active configuration's raw JSON payload.
+
+Parameters
+configKey - Unique key (name) of the configuration
+Responses
+200 OK - Returns the raw JSON payload
+401 Auth - Missing or invalid API key
+404 Not Found - Config not found or key revoked
+
+curl -X GET "https://runtimedeck.mikrus.dev/runtime/configuration/my-feature-flags" \
+  -H "X-API-Key: YOUR_ENVIRONMENT_API_KEY" \
+  -H "Accept: application/json"

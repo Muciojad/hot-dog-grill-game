@@ -78,7 +78,7 @@
 - **Zależy od:** R-006
 - **DoD:** wstrzykiwany `Random`; `tick(dt)`, `heatAt(x)` z interpolacją, `sampleSausage(x, halfWidth)`; read-only widok komórek do renderu; fazy flare jako sealed; testy: zakresy wartości, determinizm dla seeda, clamp na krańcach, pełny cykl flare, brak flare gdy wyłączone.
 
-### R-008 [ ] SausageCookModel + RoundRules — Etap S3
+### R-008 [x] SausageCookModel + RoundRules — Etap S3
 - **Cel:** wysmażanie, ocena raw/ideal/burnt, timer i powody porażki.
 - **Spec:** §2.2 (próbkowanie), §2.3, §2.4
 - **Pliki:** lib/core/simulation/sausage_cook_model.dart, lib/core/simulation/round_rules.dart, test/core/sausage_cook_model_test.dart

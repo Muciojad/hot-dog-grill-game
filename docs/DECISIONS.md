@@ -22,6 +22,7 @@
 | D-012 | 2026-12-01 | [spec-change] [sim] | `DifficultyCurve`: liniowy lerp zakresów, fala oddechu także po pełnej skali, flare od `flareUpStartRound` włącznie |
 | D-013 | 2026-12-01 | [config] [sim] [spec-change] | `HeatField`: 3 nowe pola `heat`, stały interwał flare z kolejkowaniem, miękka krawędź strefy |
 | D-014 | 2026-12-01 | [workflow] [ui] | Pętla S5 od razu na docelowych sprite'ach, bez greyboxów; R-022 wchłonięty |
+| D-015 | 2026-12-01 | [sim] [gotcha] | Reguły rundy: kolejność push → tick, burnt > timeout, wynik końcowy idempotentny |
 
 ## Wpisy
 
@@ -94,3 +95,8 @@
 - **Decyzja:** R-016–R-018 rysują docelowe sprite'y (tło, ruszt, parówka z cross-fade raw → cooked → burnt, żar z `flame_glow` + `BlendMode.plus`, bułka); R-022 porzucony, jego DoD rozdzielone na R-016–R-018. Sprite'y efektów (`smoke_puff`, `spark_sheet`, `burst_star`) zostają w R-023.
 - **Zasady:** rozmiar sprite'a wynika z wymiarów bryły w `GameConfig` (nie odwrotnie) — regeneracja grafik nie zmienia fizyki; przełączalny tryb debug (hitboxy, ciepło, doneness); komponenty Flame tylko rysują stan z `core` (bez testów jednostkowych, więc bez logiki).
 - **Konsekwencje:** S5 nieco większy zakres na task; przy R-016 sprawdzić proporcje bryły parówki względem grafiki 256×512 (pionowa — leży w poprzek ruchu w osi X).
+
+### D-015 · 2026-12-01 · [sim] [gotcha] Reguły rundy i wysmażanie
+- **Kontekst:** R-008 — §2.3/§2.4 nie określały remisów w jednej klatce ani granicy timera.
+- **Decyzja:** okno `[targetMin, targetMax]` domknięte (wspólne `SausageCookModel.gradeOf`); `doneness` bez górnego limitu. `RoundRules.tick`: spalenie przed timeoutem, timeout przy `elapsed >= timeLimit`. `RunSession` woła w klatce najpierw `push`, potem `tick` — remis z timeoutem wygrywa gracz. Wynik `Packed`/`Failed` jest końcowy (kolejne wywołania go zwracają). Ujemne `dt`/`heat` → tylko `assert` (pętla gry ich nie podaje).
+- **Konsekwencje:** R-010 musi trzymać kolejkę push → tick (test) i zdecydować: nowe `RoundRules` na rundę vs `reset()` (model ma `reset()`). Gotcha: NaN `doneness` przechodzi `gradeOf` jako `ideal` (obie nierówności fałszywe) — w release łapie to tylko źródło ciepła/`dt`; rozważyć guard przy R-010.

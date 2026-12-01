@@ -8,3 +8,5 @@ sausage_burnt.png (256x512, PNG transparent) — identyczna sylwetka, zwęglona 
 hotdog_bun_open.png (512x512, PNG transparent) — otwarta puszysta bułka widziana z góry (cel przelotu u góry ekranu).
 flame_glow.png (256x256, PNG transparent) — miękka radialna poświata ognia/żaru (renderowana z BlendMode.plus).
 smoke_puff.png (128x128, PNG transparent) — biała chmurka dymu (tintowana w kodzie: biała para / złoty błysk / czarny dym).
+spark_sheet.png (384x64, PNG transparent) — sprite sheet iskry: 6 klatek 64x64 w jednym poziomym rzędzie (Flame SpriteAnimation, tintowana w kodzie przy Flare-Upie).
+burst_star.png (128x128, PNG transparent) — biała gwiazdka rozbłysku przy udanym Push do bułki (skala/obrót/fade i tint w kodzie).

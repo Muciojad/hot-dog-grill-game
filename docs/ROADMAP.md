@@ -38,7 +38,7 @@
 - **DoD:** `flutter create --platforms=web,android`; zależności: flame, flame_forge2d, universal_ble, sensors_plus, shared_preferences, http (wersje przypięte); `analysis_options` ścisły (strict-casts/inference/raw-types + lints); `dart analyze --fatal-infos` = 0; `flutter test` zielony; `flutter run -d chrome` pokazuje placeholder; CI: analyze + test na push/PR; hook Stop zaczyna działać (usunąć pułapkę ze STATUS).
 - **Decyzje:** D-007
 
-### R-003 [ ] Prompty do generowania assetów AI — Etap S1
+### R-003 [x] Prompty do generowania assetów AI — Etap S1
 - **Cel:** `docs/ASSET_PROMPTS.md` z gotowymi promptami do każdego pliku z `docs/assets.txt` (spójny styl, top-down, łatwe wycięcie tła).
 - **Spec:** docs/assets.txt, §2.1 (perspektywa), §5 (`assets/images/`)
 - **Pliki:** docs/ASSET_PROMPTS.md
@@ -190,10 +190,10 @@
 
 ### R-023 [ ] VfxManager: cząsteczki, shake, hitstop — Etap S7
 - **Cel:** para, dym, iskry, burst przy pakowaniu, screen shake na flare, hitstop + squash & stretch przy sukcesie, złoty połysk w oknie, rotacja sprite'a od `vx`.
-- **Spec:** §2.2, §2.3, §2.4; D-006
+- **Spec:** §2.2, §2.3, §2.4; D-006, D-009
 - **Pliki:** lib/game/components/vfx_manager.dart, lib/game/components/sausage_body_component.dart, lib/config/game_config.dart (sekcja `juice`)
 - **Zależy od:** R-022
-- **DoD:** efekty wyzwalane wyłącznie przez `GameEvent`; intensywności w `GameConfig.juice`; pule cząsteczek, stabilne FPS na web mobile.
+- **DoD:** efekty wyzwalane wyłącznie przez `GameEvent`; intensywności w `GameConfig.juice` (w tym `stepTime` animacji `spark_sheet` i parametry `burst_star` — D-009); pule cząsteczek, stabilne FPS na web mobile.
 
 ### R-024 [ ] Juice UI + haptyka + LED — Etap S7
 - **Cel:** pop licznika, pulsowanie złotego okna i strefy zagrożenia, animacje podsumowania, wibracje i LED kontrolera.

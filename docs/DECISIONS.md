@@ -16,6 +16,7 @@
 | D-006 | 2026-12-01 | [arch] [sim] [ui] | Sealed `GameEvent` z `RunSession` jako jedyny wyzwalacz juice |
 | D-007 | 2026-12-01 | [spec-change] [ci] | Scope: Web + Android, audio SFX, firmware w `firmware/` |
 | D-008 | 2026-12-01 | [config] [ci] [gotcha] | Klucze env RuntimeDeck, dokładne wersje zależności, `material_ui` zamiast `flutter/material` |
+| D-009 | 2026-12-01 | [ui] | Dodatkowe assety efektów: `spark_sheet` (6 klatek) i `burst_star`, animacja z configu |
 
 ## Wpisy
 
@@ -55,3 +56,8 @@
 - **Decyzja:** klucze `RUNTIMEDECK_BASE_URL` i `RUNTIMEDECK_API_KEY` (`lib/app/app_env.dart`, czytane tylko tam, `AppEnv` wstrzykiwane przez konstruktor); `hasRuntimeDeck` wymaga obu niepustych po `trim()`. Zależności przypięte dokładnie (bez `^`), CI na tej samej wersji Fluttera. `--org com.codebusters`, bez iOS (`cupertino_icons` usunięte).
 - **Gotcha:** od Fluttera 3.50 Material to osobny pakiet `material_ui` (`package:material_ui/material_ui.dart`), nie `package:flutter/material.dart`. Test `AppEnv.fromEnvironment()` zakłada `flutter test` bez `env.json`.
 - **Konsekwencje:** podbicie wersji = świadoma zmiana `pubspec.yaml` + `flutter-version` w `ci.yml`; wartości z env trimować w miejscu użycia.
+
+### D-009 · 2026-12-01 · [ui] Assety efektów: iskra jako sprite sheet, rozbłysk jako pojedynczy sprite
+- **Kontekst:** R-003 — lista assetów nie miała iskier (Flare-Up, §2.2) ani rozbłysku przy udanym `Push`; użytkownik zgodził się je dodać.
+- **Decyzja:** `spark_sheet.png` 384×64 = 6 klatek 64×64 w rzędzie (`SpriteAnimationData.sequenced`, emitowane przez `ParticleSystemComponent`); `burst_star.png` 128×128, jedna klatka, animacja (skala/obrót/fade/tint) w kodzie. Oba białe, tintowane w kodzie.
+- **Konsekwencje:** liczba klatek = 6 zapisana w `docs/assets.txt` (zmiana = aktualizacja listy); `stepTime`, liczba iskier i parametry rozbłysku w `GameConfig.juice` (R-023), nie w kodzie.

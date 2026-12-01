@@ -3,7 +3,7 @@ import 'package:hot_dog_grill/config/game_config.dart';
 import 'package:hot_dog_grill/core/input/controller_input_source.dart';
 import 'package:hot_dog_grill/infrastructure/input/keyboard_touch_input.dart';
 
-const _ramp = 6.0; // pełne wychylenie w ~167 ms
+const _ramp = 6.0; // full tilt in ~167 ms
 const _cooldownMs = 250;
 const _frame = 0.02;
 
@@ -16,8 +16,8 @@ InputConfig _config({int pushCooldownMs = _cooldownMs}) => InputConfig(
   virtualTiltRampPerSec: _ramp,
 );
 
-/// Zbiera ramki; broadcast dostarcza je asynchronicznie, więc każdy krok
-/// kończy się oddaniem pętli zdarzeń.
+/// Collects frames; the broadcast stream delivers them asynchronously, so
+/// each step ends by yielding to the event loop.
 final class _Harness {
   _Harness([InputConfig? config])
     : input = KeyboardTouchInput(config ?? _config()) {
@@ -125,16 +125,16 @@ void main() {
     test('press during cooldown is dropped, not buffered', () async {
       final h = _Harness()..input.pressPush();
       await h.step(0.1);
-      h.input.pressPush(); // 100 ms po poprzednim < 250 ms
+      h.input.pressPush(); // 100 ms after the previous one < 250 ms
       expect((await h.step(0.1)).isPushTriggered, isFalse);
       expect((await h.step(0.1)).isPushTriggered, isFalse);
     });
 
     test('press accepted exactly when cooldown elapses (boundary)', () async {
       final h = _Harness()..input.pressPush();
-      await h.step(_frame); // ramka z Pushem — start cooldownu
+      await h.step(_frame); // frame with Push — cooldown starts
       await h.step(0.125);
-      await h.step(0.125); // dokładnie 250 ms od ramki z Pushem
+      await h.step(0.125); // exactly 250 ms since the Push frame
       h.input.pressPush();
       expect((await h.step(_frame)).isPushTriggered, isTrue);
     });
@@ -205,8 +205,8 @@ void main() {
 
     test('cooldown counts from the emitted push frame, not the press', () async {
       final h = _Harness()..input.pressPush();
-      await h.step(0.1); // naciśnięcie 100 ms przed ramką z Pushem
-      await h.step(0.2); // 200 ms od ramki z Pushem
+      await h.step(0.1); // press 100 ms before the Push frame
+      await h.step(0.2); // 200 ms since the Push frame
       h.input.pressPush();
       expect((await h.step(_frame)).isPushTriggered, isFalse);
     });
@@ -215,11 +215,11 @@ void main() {
       final h = _Harness()..input.pressPush();
       await h.step(_frame);
       for (var i = 0; i < 25; i++) {
-        await h.step(0.01); // 25 × 10 ms ≈ 250 ms (z błędem binarnym)
+        await h.step(0.01); // 25 × 10 ms ≈ 250 ms (with binary rounding error)
       }
       h.input.pressPush();
       final pushed = (await h.step(_frame)).isPushTriggered;
-      // 0.01 * 1000 to dokładnie 10.0, więc suma trafia w granicę.
+      // 0.01 * 1000 is exactly 10.0, so the sum lands on the boundary.
       expect(pushed, isTrue);
     });
   });
@@ -276,7 +276,7 @@ void main() {
         ..setTiltTarget(1)
         ..pressPush()
         ..advance(_frame);
-      await input.dispose(); // idempotentne
+      await input.dispose(); // idempotent
       expect(received, isEmpty);
     });
 

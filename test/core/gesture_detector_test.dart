@@ -6,7 +6,7 @@ import 'package:hot_dog_grill/core/input/controller_input_source.dart';
 import 'package:hot_dog_grill/core/input/gesture_detector.dart';
 import 'package:hot_dog_grill/core/input/imu_sample.dart';
 
-const _frameMs = 20; // ~50 Hz jak w BLE Notify
+const _frameMs = 20; // ~50 Hz, as in BLE Notify
 
 InputConfig _config({
   double tiltFullScaleG = 0.5,
@@ -23,7 +23,7 @@ InputConfig _config({
   virtualTiltRampPerSec: 6,
 );
 
-/// Spoczynek = grawitacja na osi z (`az = 1 g`).
+/// Rest = gravity on the z axis (`az = 1 g`).
 ImuSample _s(
   int t, {
   double ax = 0,
@@ -33,7 +33,7 @@ ImuSample _s(
   int seq = 0,
 }) => ImuSample(timestampMs: t, seqNum: seq, ax: ax, ay: ay, az: az, gx: gx);
 
-/// Próbki co [_frameMs] od [fromMs] do [toMs] (bez końca) z danym `az`.
+/// Samples every [_frameMs] from [fromMs] to [toMs] (exclusive) with given `az`.
 List<ImuSample> _span(int fromMs, int toMs, {double az = 1, double ax = 0}) => [
   for (var t = fromMs; t < toMs; t += _frameMs) _s(t, az: az, ax: ax),
 ];
@@ -45,7 +45,7 @@ List<ControllerFrame> _feed(ImuGestureDetector d, List<ImuSample> samples) => [
 int _pushCount(List<ControllerFrame> frames) =>
     frames.where((f) => f.isPushTriggered).length;
 
-/// Impuls 2 g ponad spoczynek — wyraźnie nad progiem 1.2 g.
+/// Impulse 2 g above rest — well over the 1.2 g threshold.
 const _impulseAz = 3.0;
 
 void main() {
@@ -83,7 +83,7 @@ void main() {
         ..._span(0, 100),
         ..._span(100, 140, az: _impulseAz),
         ..._span(140, 200),
-        ..._span(200, 240, az: _impulseAz), // 100 ms po Pushu < 250 ms
+        ..._span(200, 240, az: _impulseAz), // 100 ms after Push < 250 ms
         ..._span(240, 600),
       ]);
 
@@ -97,7 +97,7 @@ void main() {
         ..._span(0, 100),
         ..._span(100, 140, az: _impulseAz),
         ..._span(140, 360),
-        ..._span(360, 400, az: _impulseAz), // 260 ms po Pushu
+        ..._span(360, 400, az: _impulseAz), // 260 ms after Push
         ..._span(400, 500),
       ]);
 
@@ -105,7 +105,7 @@ void main() {
     });
 
     test('cooldown boundary: impulse exactly cooldown after Push fires', () {
-      // Push przy t=100, cooldown 250 ms → granica t=350.
+      // Push at t=100, cooldown 250 ms → boundary at t=350.
       List<ControllerFrame> run(int impulseAt) {
         final d = ImuGestureDetector(_config());
         return _feed(d, [
@@ -127,7 +127,7 @@ void main() {
         ..._span(0, 100),
         ..._span(100, 140, az: _impulseAz),
         ..._span(140, 200),
-        ..._span(200, 600, az: _impulseAz), // trwa długo po końcu cooldownu
+        ..._span(200, 600, az: _impulseAz), // lasts well past cooldown end
         ..._span(600, 700),
       ]);
 
@@ -157,7 +157,7 @@ void main() {
       final d = ImuGestureDetector(_config());
 
       final frames = _feed(d, [
-        ..._span(0, 200, az: _impulseAz), // kontroler w ruchu przy podłączeniu
+        ..._span(0, 200, az: _impulseAz), // controller moving on connect
         ..._span(200, 260),
         ..._span(260, 300, az: _impulseAz),
       ]);
@@ -181,9 +181,9 @@ void main() {
 
       expect(tiltAt(0.5), 1.0);
       expect(tiltAt(-0.5), -1.0);
-      expect(tiltAt(0.02), 0.0); // 0.04 skali < 0.05 martwej strefy
-      expect(tiltAt(-0.025), 0.0); // dokładnie na krawędzi strefy
-      expect(tiltAt(0.026), closeTo(0, 0.01)); // bez skoku za krawędzią
+      expect(tiltAt(0.02), 0.0); // 0.04 of scale < 0.05 dead zone
+      expect(tiltAt(-0.025), 0.0); // exactly on the zone edge
+      expect(tiltAt(0.026), closeTo(0, 0.01)); // no jump past the edge
       expect(tiltAt(0.25), closeTo((0.5 - 0.05) / 0.95, 1e-9));
     });
 
@@ -199,7 +199,7 @@ void main() {
         for (var i = 1; i < tilts.length; i++) {
           expect(tilts[i], greaterThan(tilts[i - 1]));
         }
-        expect(tilts.first, lessThan(0.5)); // filtr faktycznie tłumi
+        expect(tilts.first, lessThan(0.5)); // filter actually smooths
         expect(tilts.last, greaterThanOrEqualTo(0.99));
         expect(tilts.last, lessThanOrEqualTo(1.0));
       },
@@ -244,7 +244,7 @@ void main() {
         ..._span(100000, 100040, az: _impulseAz),
       ]);
 
-      // Zegar urządzenia zresetowany (restart firmware / zawinięcie uint32).
+      // Device clock reset (firmware restart / uint32 wrap).
       final after = _feed(d, [
         ..._span(0, 300),
         ..._span(300, 340, az: _impulseAz),
@@ -275,7 +275,7 @@ void main() {
       final frames = [
         ..._feed(d, [..._span(0, 100), ..._span(100, 400, az: _impulseAz)]),
         ?d.process(_s(400, az: double.nan)),
-        ..._feed(d, _span(420, 500, az: _impulseAz)), // ten sam impuls trwa
+        ..._feed(d, _span(420, 500, az: _impulseAz)), // same impulse continues
       ];
 
       expect(_pushCount(frames), 1);
@@ -289,7 +289,7 @@ void main() {
         _s(beforeWrap - 40),
         _s(beforeWrap - 20),
         _s(beforeWrap, az: _impulseAz),
-        _s(5), // zawinięcie licznika
+        _s(5), // counter wrap
         ..._span(25, 300),
         _s(300, az: _impulseAz),
         _s(320, ax: 0.5),
@@ -306,8 +306,8 @@ void main() {
       d.reset();
       final first = d.process(_s(50, ax: 0.5, az: _impulseAz))!; // reconnect
 
-      expect(first.tiltX, 1.0); // bez rampy od starego tiltu
-      expect(first.isPushTriggered, isFalse); // brak fantomowego Push
+      expect(first.tiltX, 1.0); // no ramp from the old tilt
+      expect(first.isPushTriggered, isFalse); // no phantom Push
       expect(d.process(_s(70))!.isPushTriggered, isFalse);
       expect(d.process(_s(90, az: _impulseAz))!.isPushTriggered, isTrue);
     });
@@ -319,7 +319,7 @@ void main() {
       d.reset();
       final frames = _feed(d, [_s(120), _s(140, az: _impulseAz)]);
 
-      expect(_pushCount(frames), 1); // 40 ms po Pushu, a jednak odpala
+      expect(_pushCount(frames), 1); // 40 ms after Push, still fires
     });
 
     test('frame carries raw sample fields unchanged', () {

@@ -4,8 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hot_dog_grill/config/game_config.dart';
 import 'package:hot_dog_grill/core/simulation/heat_field.dart';
 
-/// Wartości z kontraktu §4.1 — niezależne od assetu (zmiana balansu w JSON
-/// nie psuje testów logiki pola).
+/// Values from the §4.1 contract — independent of the asset (balance changes
+/// in JSON do not break field logic tests).
 HeatConfig _config({
   double baseHeat = 1.0,
   double noiseAmplitude = 0.45,
@@ -25,8 +25,8 @@ HeatConfig _config({
 HeatField _field({HeatConfig? config, int seed = 7}) =>
     HeatField(config: config ?? _config(), random: math.Random(seed));
 
-/// interval 2 s, telegraph 0.5 s; z active 1 s: Idle [0,2) → Telegraph
-/// [2,2.5) → Active [2.5,3.5) → Idle [3.5,4) → Telegraph od 4.0.
+/// interval 2 s, telegraph 0.5 s; with active 1 s: Idle [0,2) → Telegraph
+/// [2,2.5) → Active [2.5,3.5) → Idle [3.5,4) → Telegraph from 4.0.
 const _flares = FlaresEnabled(intervalSec: 2, telegraphSec: 0.5);
 
 void _tickFor(HeatField field, double seconds, {double step = 0.25}) {
@@ -102,7 +102,7 @@ void main() {
     });
 
     test('dt spanning many full cycles matches small steps', () {
-      // 101.3 s ≈ 50 cykli po 2 s — ścieżka przeskakiwania pełnych cykli.
+      // 101.3 s ≈ 50 cycles of 2 s — exercises the full-cycle skip path.
       final big = _field()..startRound(noiseSpeed: 1.0, flare: _flares);
       final small = _field()..startRound(noiseSpeed: 1.0, flare: _flares);
 
@@ -210,7 +210,7 @@ void main() {
   });
 
   group('flare cycle', () {
-    // Bez szumu ciepło = baseHeat, więc wpływ flare jest czytelny.
+    // Without noise heat = baseHeat, so the flare effect is easy to read.
     HeatField flat() =>
         _field(config: _config(noiseAmplitude: 0))
           ..startRound(noiseSpeed: 1, flare: _flares);
@@ -284,7 +284,7 @@ void main() {
 
     test('telegraph + active longer than interval → no overlap, queued', () {
       // interval 1, telegraph 0.5, active 1 → Idle [0,1) T [1,1.5)
-      // A [1.5,2.5) T od 2.5 (nie od 2.0).
+      // A [1.5,2.5) T from 2.5 (not from 2.0).
       final field = _field(config: _config(noiseAmplitude: 0))
         ..startRound(
           noiseSpeed: 0,
@@ -312,14 +312,14 @@ void main() {
       final watch = Stopwatch()..start();
       field.tick(1e6);
       expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
-      // Faza nie „przelana”: 0 <= elapsed < duration.
+      // Phase did not overflow: 0 <= elapsed < duration.
       expect(field.flarePhase.elapsedSec, greaterThanOrEqualTo(0));
       expect(field.flarePhase.remainingSec, greaterThan(0));
     });
 
     test('telegraph longer than interval chains flares without overlap', () {
       // interval 0.5 < telegraph 1 → Idle [0,0.5) T [0.5,1.5) A [1.5,2.5)
-      // T od 2.5 (przerwa 0).
+      // T from 2.5 (zero gap).
       final field = _field(config: _config(noiseAmplitude: 0))
         ..startRound(
           noiseSpeed: 0,

@@ -4,13 +4,13 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hot_dog_grill/config/game_config.dart';
 
-// Testy czytają asset z dysku (dart:io), więc działają na VM, nie na
-// `--platform chrome`; parytet z Webem symulujemy wartościami typu 3.0.
+// These tests read the asset from disk (dart:io), so they run on the VM, not
+// on `--platform chrome`; Web parity is simulated with values like 3.0.
 const _assetPath = 'assets/config/grill_config.json';
 
 String _assetText() => File(_assetPath).readAsStringSync();
 
-/// Świeża, głęboka kopia assetu — każdy test może ją dowolnie psuć.
+/// Fresh deep copy of the asset — each test may corrupt it freely.
 Map<String, Object?> _validJson() =>
     jsonDecode(_assetText()) as Map<String, Object?>;
 
@@ -36,7 +36,7 @@ Map<String, Object?> _jsonWith(String section, String key, Object? value) {
 ConfigError _errorWith(String section, String key, Object? value) =>
     _errorOf(GameConfig.fromJson(_jsonWith(section, key, value)));
 
-/// Błąd danego rodzaju wskazujący dokładnie [path].
+/// Error of the given type pointing exactly at [path].
 TypeMatcher<T> _errorAt<T extends ConfigError>(String path) =>
     isA<T>().having((e) => e.path, 'path', path);
 
@@ -329,7 +329,7 @@ void main() {
   });
 
   group('domain boundaries', () {
-    // (sekcja, klucz, wartość na granicy dziedziny) — musi przejść.
+    // (section, key, value at the domain boundary) — must pass.
     const accepted = <(String, String, Object)>[
       ('heat', 'cellCount', 2),
       ('heat', 'flareUpHeatMultiplier', 1.0),
@@ -361,7 +361,7 @@ void main() {
       });
     }
 
-    // (sekcja, klucz, wartość tuż za granicą, oczekiwany path).
+    // (section, key, value just past the boundary, expected path).
     const rejected = <(String, String, Object, String)>[
       ('heat', 'cellCount', 1, 'heat.cellCount'),
       ('heat', 'baseCookRate', 0, 'heat.baseCookRate'),
@@ -529,7 +529,7 @@ void main() {
     test(
       'minRoundDurationMs just below the shortest round limit is accepted',
       () {
-        // Najkrótszy limit w assecie: 5.5 s (d=1).
+        // Shortest limit in the asset: 5.5 s (d=1).
         expect(
           GameConfig.fromJson(
             _jsonWith('antiCheat', 'minRoundDurationMs', 5499),
@@ -540,7 +540,7 @@ void main() {
     );
 
     test('pushCooldownMs equal to anti-cheat min interval is accepted', () {
-      // maxPushCadenceHz = 8 → minimalny odstęp 125 ms.
+      // maxPushCadenceHz = 8 → minimum interval 125 ms.
       expect(
         GameConfig.fromJson(_jsonWith('input', 'pushCooldownMs', 125)),
         isA<ConfigParsed>(),
@@ -557,7 +557,7 @@ void main() {
     test(
       'cadence limit lowered below cooldown rate → OutOfDomain on input',
       () {
-        // 3 Hz → 333 ms > 250 ms cooldownu z assetu.
+        // 3 Hz → 333 ms > the asset's 250 ms cooldown.
         expect(
           _errorWith('antiCheat', 'maxPushCadenceHz', 3),
           _errorAt<OutOfDomain>('input.pushCooldownMs'),

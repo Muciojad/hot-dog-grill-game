@@ -3,8 +3,8 @@ import 'package:hot_dog_grill/core/difficulty/round_params.dart';
 import 'package:hot_dog_grill/core/simulation/round_rules.dart';
 import 'package:hot_dog_grill/core/simulation/sausage_cook_model.dart';
 
-// Wartości dobrane tak, by granice były dokładnie reprezentowalne w double
-// (0.5 * 1.5 == 0.75, 0.5 * 1.75 == 0.875) — testy `==` granic są uczciwe.
+// Values chosen so boundaries are exactly representable as doubles
+// (0.5 * 1.5 == 0.75, 0.5 * 1.75 == 0.875) — `==` boundary tests are fair.
 const _rate = 0.5;
 const _min = 0.75;
 const _max = 0.875;

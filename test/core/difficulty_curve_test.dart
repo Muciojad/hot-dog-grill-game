@@ -4,8 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hot_dog_grill/config/game_config.dart';
 import 'package:hot_dog_grill/core/difficulty/difficulty_curve.dart';
 
-/// Wartości z kontraktu §4.1 — niezależne od assetu, żeby zmiana balansu
-/// w JSON nie psuła testów logiki krzywej.
+/// Values from the §4.1 contract — independent of the asset, so balance
+/// changes in JSON do not break curve logic tests.
 DifficultyConfig _config({
   int maxRoundForFullScale = 30,
   int breathWavePeriod = 5,
@@ -40,8 +40,8 @@ DifficultyCurve _curve({
 FlaresEnabled _flares(RoundParams p) => p.flare as FlaresEnabled;
 
 void main() {
-  group('punkty kontrolne skali', () {
-    test('parówka #1 → d = 0 i parametry z początku zakresów', () {
+  group('scale checkpoints', () {
+    test('sausage #1 → d = 0 and params at range starts', () {
       final curve = _curve();
       final p = curve.paramsFor(1);
 
@@ -54,13 +54,13 @@ void main() {
       expect(p.flare, isA<FlaresDisabled>());
     });
 
-    test('parówka #15 → d w okolicy środka skali (lerp, ± amplituda fali)', () {
+    test('sausage #15 → d near mid-scale (lerp ± wave amplitude)', () {
       final d = _curve().difficultyFor(15);
 
       expect(d, inInclusiveRange(14 / 29 - 0.08, 14 / 29 + 0.08));
     });
 
-    test('bez fali #15 to czysty lerp zakresów z configu', () {
+    test('without wave #15 is a pure lerp of config ranges', () {
       final p = _curve(breathWaveAmplitude: 0).paramsFor(15);
       const t = 14 / 29;
 
@@ -69,22 +69,22 @@ void main() {
       expect(_flares(p).intervalSec, closeTo(4.2 + (1.6 - 4.2) * t, 1e-9));
     });
 
-    test('parówka #30 → trudność bazowa pełna, fala tylko obniża d', () {
+    test('sausage #30 → full base difficulty, wave only lowers d', () {
       final d = _curve().difficultyFor(30);
 
-      // Policzone ręcznie: faza 4/5 → 0.08·sin(1.6π) ≈ −0.0760845.
+      // Computed by hand: phase 4/5 → 0.08·sin(1.6π) ≈ −0.0760845.
       expect(d, closeTo(0.9239155, 1e-6));
       expect(d, inInclusiveRange(1 - 0.08, 1.0));
     });
 
-    test('bez fali #30 → d dokładnie 1, a #29 jeszcze poniżej 1', () {
+    test('without wave #30 → d exactly 1, #29 still below 1', () {
       final curve = _curve(breathWaveAmplitude: 0);
 
       expect(curve.difficultyFor(30), 1.0);
       expect(curve.difficultyFor(29), lessThan(1.0));
     });
 
-    test('po pełnej skali parametry powtarzają się co okres fali', () {
+    test('past full scale params repeat every wave period', () {
       final curve = _curve();
 
       expect(curve.paramsFor(100), curve.paramsFor(30));
@@ -92,9 +92,9 @@ void main() {
       expect(curve.paramsFor(31 + 5 * 40), curve.paramsFor(31));
     });
 
-    test('szczyt fali po pełnej skali jest przycięty do d = 1 (koniec zakresów)', () {
+    test('wave peak past full scale is clamped to d = 1 (range ends)', () {
       final curve = _curve();
-      // (round-1) % 5 == 1 → sin(2π/5) > 0.
+      // (round - 1) % 5 == 1 → sin(2π/5) > 0.
       final p = curve.paramsFor(32);
 
       expect(curve.difficultyFor(32), 1.0);
@@ -106,28 +106,28 @@ void main() {
     });
   });
 
-  group('trend i fala oddechu', () {
-    test('średnia d w kolejnych okresach rośnie ściśle do pełnej skali', () {
+  group('trend and breath wave', () {
+    test('mean d per period strictly increases up to full scale', () {
       final curve = _curve();
       double meanOfPeriod(int k) {
         final rounds = List.generate(5, (i) => 1 + 5 * k + i);
         return rounds.map(curve.difficultyFor).reduce((a, b) => a + b) / 5;
       }
 
-      // Okresy 0..4 obejmują parówki #1–#25 (przed pełną skalą).
+      // Periods 0..4 cover sausages #1–#25 (before full scale).
       for (var k = 1; k <= 4; k++) {
         expect(meanOfPeriod(k), greaterThan(meanOfPeriod(k - 1)));
       }
     });
 
-    test('fala daje parówkę „na oddech”: #4 łatwiejsza niż #3', () {
+    test('wave yields a "breather" sausage: #4 easier than #3', () {
       final curve = _curve();
 
-      // Fala spada z ≈ +0.047 do ≈ −0.047, a base rośnie tylko o 1/29.
+      // Wave drops from ≈ +0.047 to ≈ −0.047 while base rises by only 1/29.
       expect(curve.difficultyFor(4), lessThan(curve.difficultyFor(3)));
     });
 
-    test('okres fali = 1 → fala zawsze 0, d to czysty trend', () {
+    test('wave period = 1 → wave always 0, d is pure trend', () {
       final withWave = _curve(breathWavePeriod: 1, breathWaveAmplitude: 0.3);
       final noWave = _curve(breathWavePeriod: 1, breathWaveAmplitude: 0);
 
@@ -136,7 +136,7 @@ void main() {
       }
     });
 
-    test('amplituda 0 → d monotonicznie niemalejące', () {
+    test('amplitude 0 → d monotonically non-decreasing', () {
       final curve = _curve(breathWaveAmplitude: 0);
 
       for (var r = 2; r <= 60; r++) {
@@ -148,8 +148,8 @@ void main() {
     });
   });
 
-  group('Flare-Upy', () {
-    test('brak przed flareUpStartRound, włączone od niego włącznie', () {
+  group('Flare-Ups', () {
+    test('disabled before flareUpStartRound, enabled from it inclusive', () {
       final curve = _curve();
 
       expect(curve.paramsFor(1).flare, isA<FlaresDisabled>());
@@ -158,7 +158,7 @@ void main() {
       expect(curve.paramsFor(50).flare, isA<FlaresEnabled>());
     });
 
-    test('flareUpStartRound = 1 → flare już od pierwszej parówki', () {
+    test('flareUpStartRound = 1 → flares from the first sausage', () {
       final p = _curve(flareUpStartRound: 1).paramsFor(1);
 
       expect(_flares(p).intervalSec, closeTo(4.2, 1e-9));
@@ -166,35 +166,35 @@ void main() {
     });
   });
 
-  group('niezmienniki', () {
+  group('invariants', () {
     void expectInvariants(DifficultyCurve curve) {
       for (var r = 1; r <= 200; r++) {
         final d = curve.difficultyFor(r);
         final p = curve.paramsFor(r);
         expect(d, inInclusiveRange(0.0, 1.0), reason: 'd #$r');
-        expect(p.targetMin, lessThan(p.targetMax), reason: 'okno #$r');
-        expect(p.timeLimitSec, greaterThan(0), reason: 'czas #$r');
+        expect(p.targetMin, lessThan(p.targetMax), reason: 'window #$r');
+        expect(p.timeLimitSec, greaterThan(0), reason: 'time #$r');
         if (p.flare case FlaresEnabled(:final intervalSec, :final telegraphSec)) {
           expect(telegraphSec, lessThan(intervalSec), reason: 'flare #$r');
         }
       }
     }
 
-    test('domyślny config: d ∈ [0,1], okno i flare poprawne dla #1–#200', () {
+    test('default config: d ∈ [0,1], valid window and flare for #1–#200', () {
       expectInvariants(_curve());
     });
 
-    test('maksymalna amplituda 0.5 jest przycinana na obu końcach', () {
+    test('max amplitude 0.5 is clamped at both ends', () {
       final curve = _curve(breathWaveAmplitude: 0.5);
       expectInvariants(curve);
 
-      // #5: base = 4/29 ≈ 0.14, fala = 0.5·sin(8π/5) ≈ −0.48 → clamp do 0;
-      // #32: base = 1, fala = 0.5·sin(2π/5) > 0 → clamp do 1.
+      // #5: base = 4/29 ≈ 0.14, wave = 0.5·sin(8π/5) ≈ −0.48 → clamp to 0;
+      // #32: base = 1, wave = 0.5·sin(2π/5) > 0 → clamp to 1.
       expect(curve.difficultyFor(5), 0.0);
       expect(curve.difficultyFor(32), 1.0);
     });
 
-    test('maxRoundForFullScale = 1 → zawsze pełna skala, bez dzielenia przez 0', () {
+    test('maxRoundForFullScale = 1 → always full scale, no division by 0', () {
       final curve = _curve(maxRoundForFullScale: 1, breathWaveAmplitude: 0);
 
       expect(curve.difficultyFor(1), 1.0);
@@ -202,19 +202,19 @@ void main() {
       expectInvariants(curve);
     });
 
-    test('bardzo duży numer parówki → skończone d zgodne z fazą fali', () {
+    test('huge sausage number → finite d matching the wave phase', () {
       final curve = _curve();
-      const huge = 1 << 40; // (huge − 1) % 5 == 0 → faza jak #31.
+      const huge = 1 << 40; // (huge − 1) % 5 == 0 → same phase as #31.
 
       expect(curve.difficultyFor(huge), isNot(isNaN));
       expect(curve.paramsFor(huge), curve.paramsFor(31));
     });
 
-    test('fromGameConfig na assecie: flare z sekcji heat, niezmienniki', () {
+    test('fromGameConfig on asset: flare from heat section, invariants', () {
       final json = File('assets/config/grill_config.json').readAsStringSync();
       final config = switch (GameConfig.parse(json)) {
         ConfigParsed(:final config) => config,
-        ConfigInvalid(:final error) => fail('asset niepoprawny: $error'),
+        ConfigInvalid(:final error) => fail('invalid asset: $error'),
       };
       final curve = DifficultyCurve.fromGameConfig(config);
       final start = config.heat.flareUpStartRound;
@@ -226,7 +226,7 @@ void main() {
       expectInvariants(curve);
     });
 
-    test('numer parówki < 1 → ArgumentError', () {
+    test('sausage number < 1 → ArgumentError', () {
       final curve = _curve();
 
       expect(() => curve.difficultyFor(0), throwsArgumentError);

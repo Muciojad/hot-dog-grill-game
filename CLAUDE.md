@@ -27,6 +27,7 @@ Top-down gra zręcznościowa 2D (Flutter + Flame + Forge2D): turlasz parówkę p
 - Nigdy nie odczytuj, nie edytuj ani nie commituj `env.json` (klucze RuntimeDeck). Uruchamianie z `--dart-define-from-file=env.json` jest OK.
 - Nie hardkoduj parametrów rozgrywki ani progów Anti-Cheat — wszystko trafia do `GameConfig` / `grill_config.json`.
 - Pliki `.dart` edytuj wyłącznie narzędziami `Edit`/`Write` (nie `sed`/PowerShell) — tylko wtedy działa hook granic warstw.
+- Komentarze w kodzie i opisy testów — tylko po angielsku i tylko gdy niezbędne (dotyczy `lib/`, `test/`, hooków). Dokumentacja `.md` może zostać po polsku.
 - Commit message: krótki, opisowy, jedna linia (np. `implemented input interface contract`). **Nigdy** nie dopisuj `Co-Authored-By: Claude…` ani innych stopek atrybucji.
 - Hook zgłasza naruszenie granic warstw → przenieś zależność, nie obchodź reguły. Nowy pakiet w `lib/core`/`lib/config` = zgoda użytkownika + wpis w DECISIONS + biała lista w `.claude/hooks/post_edit_guard.dart`.
 

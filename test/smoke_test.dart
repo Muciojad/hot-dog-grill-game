@@ -10,7 +10,7 @@ void main() {
   });
 
   group('AppEnv.hasRuntimeDeck', () {
-    // Zakłada `flutter test` BEZ `--dart-define-from-file=env.json` (tak jak CI).
+    // Assumes `flutter test` WITHOUT `--dart-define-from-file=env.json` (as CI).
     test('is false when no dart-defines are passed', () {
       expect(const AppEnv.fromEnvironment().hasRuntimeDeck, isFalse);
     });

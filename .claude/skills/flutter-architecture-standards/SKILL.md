@@ -35,6 +35,7 @@ description: Use when writing, refactoring, or designing any Dart/Flutter/Flame 
 - Klasy, enumy, typedefy: `UpperCamelCase`.
 - Zmienne, metody, parametry: `lowerCamelCase`.
 - Prywatne pola: `_leadingUnderscore`.
+- Komentarze (`//`, `///`) oraz opisy `test(...)`/`group(...)`/`reason:` — **wyłącznie po angielsku**, w `lib/` i `test/`. Komentuj tylko to, czego kod sam nie mówi (dlaczego, nie co).
 - Preferuj `final`, `const` i niemutowalne modele danych (z metodą `copyWith` tam gdzie potrzebna).
 - Zawsze zwalniaj zasoby (`StreamSubscription.cancel()`, `ValueNotifier.dispose()`, rozłączenie BLE) oraz clampuj `dt` w pętli gry (np. `dt.clamp(0.0, 0.05)`), by uniknąć skoków po wybudzeniu aplikacji.
 

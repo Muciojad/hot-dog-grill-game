@@ -11,8 +11,8 @@ import 'package:hot_dog_grill/core/state/round_state.dart';
 
 const _step = 0.02;
 
-/// Asset z płaskim polem ciepła (`noiseAmplitude = 0`, `baseHeat = 1`), więc
-/// `doneness = cookRate · czas grillowania` niezależnie od pozycji parówki.
+/// Asset with a flat heat field (`noiseAmplitude = 0`, `baseHeat = 1`), so
+/// `doneness = cookRate · grilling time` regardless of sausage position.
 GameConfig _config({double cookRate = 0.16, int flareStartRound = 100}) {
   final json = jsonDecode(
     File('assets/config/grill_config.json').readAsStringSync(),
@@ -34,7 +34,7 @@ RunSession _session([GameConfig? config]) =>
 List<GameEvent> _tick(RunSession s, double dt, {bool push = false}) =>
     s.tick(dt, sausageX: 0, push: push);
 
-/// Drobne kroki aż [until] albo do limitu czasu; zwraca wszystkie zdarzenia.
+/// Small steps until [until] or the time limit; returns all events.
 List<GameEvent> _runUntil(
   RunSession s,
   bool Function() until, {
@@ -50,7 +50,7 @@ List<GameEvent> _runUntil(
 List<GameEvent> _toGrilling(RunSession s) =>
     _runUntil(s, () => s.roundState is Grilling);
 
-/// Grilluje do złotego okna, pakuje i czeka na kolejną parówkę.
+/// Grills into the golden window, packs, and waits for the next sausage.
 List<GameEvent> _packOnce(RunSession s) => [
   ..._toGrilling(s),
   ..._runUntil(s, () => s.doneness >= s.params.targetMin),
@@ -203,7 +203,7 @@ void main() {
     });
 
     test('order time running out → RunFailed(timeout)', () {
-      // 0.08/s → w chwili timeoutu (11 s) doneness 0.88, czyli w oknie.
+      // 0.08/s → at timeout (11 s) doneness is 0.88, i.e. inside the window.
       final s = _session(_config(cookRate: 0.08));
       _toGrilling(s);
 
@@ -295,7 +295,7 @@ void main() {
 
   group('flare events', () {
     test('Telegraph then Active, once per phase, same zone', () {
-      // Runda 1: interwał 4.2 s, telegraph 0.9 s, active 1.1 s →
+      // Round 1: interval 4.2 s, telegraph 0.9 s, active 1.1 s →
       // Telegraph @4.2, Active @5.1, Telegraph @8.4, Active @9.3.
       final s = _session(_config(cookRate: 0.01, flareStartRound: 1));
 

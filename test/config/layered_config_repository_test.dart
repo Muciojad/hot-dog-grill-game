@@ -11,15 +11,15 @@ const _timeout = Duration(milliseconds: 20);
 
 final String _bundledText = File(_assetPath).readAsStringSync();
 
-/// Poprawny config z rozpoznawalnym `physics.tiltForce`, żeby wiedzieć,
-/// które źródło wygrało (asset ma 28.0).
+/// Valid config with a recognizable `physics.tiltForce`, so the test can tell
+/// which source won (the asset has 28.0).
 String _validConfig(double tiltForce) {
   final json = jsonDecode(_bundledText) as Map<String, Object?>;
   (json['physics']! as Map<String, Object?>)['tiltForce'] = tiltForce;
   return jsonEncode(json);
 }
 
-/// Poprawny JSON, ale odrzucony przez walidację (nieobsługiwany schemat).
+/// Well-formed JSON rejected by validation (unsupported schema).
 String _invalidSchemaConfig() {
   final json = jsonDecode(_bundledText) as Map<String, Object?>;
   json['schemaVersion'] = 999;
@@ -52,7 +52,7 @@ class _FakeCache implements ConfigCache {
   Object? readError;
   bool failWrite = false;
 
-  /// Gdy ustawione, zapis kończy się dopiero po `writeGate.complete()`.
+  /// When set, a write completes only after `writeGate.complete()`.
   Completer<void>? writeGate;
   int reads = 0;
   int writes = 0;

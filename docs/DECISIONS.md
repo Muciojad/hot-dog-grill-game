@@ -29,6 +29,7 @@
 | D-019 | 2026-12-01 | [arch] [workflow] | Audyt Flame: kod S2–S4 zostaje bez zmian, idiomy Flame obowiązkowe w `lib/game` (`docs/FLAME_GUIDELINES.md`) |
 | D-020 | 2026-12-01 | [arch] [input] [config] [anticheat] [spec-change] | Wirtualny kontroler: rampa tiltu `virtualTiltRampPerSec`, Push z cooldownem bez bufora, ramki z `advance(dt)` |
 | D-021 | 2026-12-01 | [arch] [input] [ble] [config] [spec-change] | Wybór wejścia tylko w menu (`lock()`), wymuszone fallbacki w jedną stronę, `gyroSampleTimeoutMs`, portret, bez iOS |
+| D-022 | 2026-12-01 | [arch] [ble] [input] [anticheat] | Protokół BLE: UUID-y w `BleProtocol`, parser → `ImuSample?`, `BleSeqTracker` z półoknem mod 2^16 |
 
 ## Wpisy
 
@@ -136,3 +137,8 @@
 - **Kontekst:** R-013 — kontroler M5Stack ma tylko autor, ale ma działać na Web i APK; menu główne widać raz po starcie (nie da się wrócić).
 - **Decyzja:** jeden build bez build option (D-005); przycisk BLE w menu, gdy platforma wspiera BLE, uprawnienia Androida dopiero po tapnięciu (R-015). `InputSourceSelector`: start mobile+gyro → `phoneGyro`, inaczej `virtual`; BLE nadpisuje. `lock()` przy wyjściu z menu → BLE niedostępne, po nim tylko wymuszone fallbacki w jedną stronę (rozłączenie BLE → domyślne; cisza czujnika > `input.gyroSampleTimeoutMs` (nowe wymagane pole, > 0, asset 1000, ściśle większe) → `virtual` do końca sesji). Czas z `advance(dt)`. `PhoneGyroInput`: `sensors_plus` 50 Hz, m/s² ÷ 9.80665, `ax = −x` (prawa krawędź w dół → tilt +), `gx` = gyro `y` (oś tiltu w portrecie), nieskończony odczyt gyro pomijany. Wymuszony portret „normalny” (`screenOrientation="portrait"`). Z DoD usunięte uprawnienie DeviceMotion na iOS (D-007).
 - **Konsekwencje:** R-016 woła `selector.onPhoneSensorFrame()` dla każdej ramki `PhoneGyroInput`, `advance(dt)` w `update`, `lock()` przy starcie gry; `probeInputCapabilities(bleTimeout:)` ze stałą bootstrapu. Znak tiltu do weryfikacji na urządzeniu w R-016. Live config bez `gyroSampleTimeoutMs` → fallback do assetu.
+
+### D-022 · 2026-12-01 · [arch] [ble] [input] [anticheat] Protokół BLE i śledzenie `seqNum`
+- **Kontekst:** R-014 — §3 nie podawał UUID-ów ani semantyki zgubionych/powtórzonych ramek.
+- **Decyzja:** `BleProtocol` (stałe w kodzie, nie w `GameConfig` — kontrakt z firmware, live config nie może go zepsuć): serwis `4b74e95b-123f-48e5-966d-56184d5df9c7`, Notify IMU `0f473ccd-f19b-42ca-9e10-aaa9b707db9c`, Write LED `3804e106-459e-4e90-8df5-660d9a3af90c`; kody LED jawnym `switch` (nie `enum.index`). `BleImuPacketParser.parse` → `ImuSample?` (`null` gdy długość ≠ 14, działa na widokach `Uint8List`). `BleSeqTracker.observe` → sealed `SeqFirst`/`SeqInOrder(lost)`/`SeqDuplicate`/`SeqStale`: odległość mod 2^16, `1..32767` do przodu, `≥ 32768` stale; duplikat/stale nie przesuwa odniesienia.
+- **Konsekwencje:** firmware R-028 kopiuje UUID-y i format. R-015: `reset()` trackera (i detektora) przy każdym połączeniu; ramki `SeqDuplicate`/`SeqStale` nigdy nie trafiają do `ImuGestureDetector`; reboot firmware bez rozłączenia może zablokować odniesienie (seria stale) lub dać ogromne `lost` → polityka resync (N kolejnych stale ⇒ `reset()`) do ustalenia w R-015.

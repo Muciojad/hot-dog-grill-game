@@ -123,7 +123,7 @@
 - **DoD:** wstrzykiwane `InputCapabilities` (hasGyro, isMobile, bleAvailable); ~~uprawnienie DeviceMotion na iOS web~~ (iOS poza zakresem, D-021); brak próbek przez N ms → fallback na wirtualny; testy macierzy wyboru.
 - **Decyzje:** D-005, D-021
 
-### R-014 [ ] BleImuPacketParser + kodowanie LED — Etap S4
+### R-014 [x] BleImuPacketParser + kodowanie LED — Etap S4
 - **Cel:** czysty parser 14-bajtowych ramek i enkoder stanu LED — kontrakt wspólny z firmware.
 - **Spec:** §3 pkt 1
 - **Pliki:** lib/core/input/ble_imu_packet_parser.dart, lib/core/input/ble_protocol.dart (UUID-y, stałe), test/core/ble_imu_packet_parser_test.dart
@@ -134,7 +134,7 @@
 - **Spec:** §3 pkt 1; D-005
 - **Pliki:** lib/infrastructure/input/ble_triki_simulator_input.dart, android/app/src/main/AndroidManifest.xml
 - **Zależy od:** R-013, R-014
-- **DoD:** skan z `withServices`; Notify → parser → `ControllerFrame`; Write Without Response dla LED; uprawnienia BLUETOOTH_SCAN/CONNECT; rozłączenie → powrót do domyślnego wejścia; `ImuGestureDetector.reset()` przy każdym nowym połączeniu (D-018); przycisk ukryty bez BLE (Safari/Firefox); test ręczny z firmware (R-028) lub emulatorem nRF Connect.
+- **DoD:** skan z `withServices`; Notify → parser → `ControllerFrame`; Write Without Response dla LED; uprawnienia BLUETOOTH_SCAN/CONNECT; rozłączenie → powrót do domyślnego wejścia; `ImuGestureDetector.reset()` i `BleSeqTracker.reset()` przy każdym nowym połączeniu (D-018, D-022); ramki `SeqDuplicate`/`SeqStale` odrzucane przed detektorem (test: zduplikowana ramka nie daje drugiego Push); resync trackera po serii stale (reboot firmware); przycisk ukryty bez BLE (Safari/Firefox); test ręczny z firmware (R-028) lub emulatorem nRF Connect.
 
 ## Etap S5 — Grywalna pętla (na docelowych sprite'ach, D-014)
 

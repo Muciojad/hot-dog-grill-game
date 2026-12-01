@@ -3,13 +3,13 @@ import 'dart:async';
 import 'config_repository.dart';
 import 'game_config.dart';
 
-/// Live (z timeoutem) → ostatni poprawny live z cache → asset (D-004).
+/// Live (with timeout) → last valid live config from cache → asset (D-004).
 ///
-/// Do cache trafia wyłącznie tekst, który przeszedł walidację — także gdy
-/// live odpowie po timeoucie (obowiązuje wtedy od następnego runu).
+/// Only text that passed validation is cached — also when live responds
+/// after the timeout (it then takes effect from the next run).
 final class LayeredConfigRepository implements GameConfigRepository {
-  /// [live] == `null` oznacza brak kluczy RuntimeDeck: od razu asset,
-  /// bez sieci i bez cache.
+  /// [live] == `null` means no RuntimeDeck keys: straight to the asset,
+  /// no network and no cache.
   LayeredConfigRepository({
     required this._live,
     required this._cache,
@@ -38,8 +38,8 @@ final class LayeredConfigRepository implements GameConfigRepository {
     return _loadBundled();
   }
 
-  /// Nigdy nie rzuca — każda porażka live (także [Error] z readera) to
-  /// `null`, bo gra zawsze ma wystartować z fallbacku (D-004).
+  /// Never throws — any live failure (including an [Error] from the reader)
+  /// yields `null`, because the game must always start from a fallback (D-004).
   Future<GameConfig?> _fetchLive(ConfigSourceReader live) async {
     final String raw;
     try {
@@ -52,14 +52,14 @@ final class LayeredConfigRepository implements GameConfigRepository {
     return config;
   }
 
-  /// Zapis nie blokuje startu, a jego błąd nie psuje wyniku live.
+  /// The write does not block startup, and its failure does not spoil the live result.
   void _writeCacheQuietly(String raw) {
     unawaited(
       Future<void>.sync(() => _cache.write(raw)).catchError((Object _) {}),
     );
   }
 
-  /// Nigdy nie rzuca — nieczytelny cache oznacza przejście do assetu.
+  /// Never throws — an unreadable cache means falling through to the asset.
   Future<GameConfig?> _loadCached() async {
     final String? raw;
     try {
@@ -77,7 +77,7 @@ final class LayeredConfigRepository implements GameConfigRepository {
         config,
         ConfigSource.bundled,
       ),
-      // Asset jest częścią builda — niepoprawny to błąd builda, nie runtime.
+      // The asset ships with the build — if invalid, it's a build bug, not runtime.
       ConfigInvalid(:final error) => throw StateError(
         'Bundled config is invalid: $error',
       ),

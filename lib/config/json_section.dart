@@ -1,15 +1,15 @@
 import 'config_error.dart';
 import 'range.dart';
 
-/// Przerywa parsowanie przy pierwszym błędzie; łapane w `GameConfig.fromJson`.
+/// Aborts parsing at the first error; caught in `GameConfig.fromJson`.
 final class ConfigReadFailure implements Exception {
   const ConfigReadFailure(this.error);
 
   final ConfigError error;
 }
 
-/// Widok na obiekt JSON, który zna swoją ścieżkę — każdy błąd niesie pełny path.
-/// Wszystkie odczyty rzucają [ConfigReadFailure] zamiast zwracać `null`.
+/// View of a JSON object that knows its path — every error carries the full path.
+/// All reads throw [ConfigReadFailure] instead of returning `null`.
 final class JsonSection {
   JsonSection.root(Object? json) : this._(_asMap(json, r'$'), '');
 
@@ -39,7 +39,7 @@ final class JsonSection {
     return _ensure(isValid(value), pathOf(key), value, constraint);
   }
 
-  /// Para `[d0, d1]`; [isValid] musi być spełnione dla obu końców.
+  /// Pair `[d0, d1]`; [isValid] must hold for both ends.
   Range<double> rangeWhere(
     String key,
     bool Function(double) isValid,
@@ -60,7 +60,7 @@ final class JsonSection {
     return Range(ends[0], ends[1]);
   }
 
-  /// Reguła łącząca kilka pól (np. `targetMin < targetMax`), raportowana na [key].
+  /// Rule spanning several fields (e.g. `targetMin < targetMax`), reported at [key].
   void requireThat(bool isValid, String key, Object value, String constraint) =>
       _ensure(isValid, pathOf(key), value, constraint);
 
@@ -105,12 +105,12 @@ final class JsonSection {
     return _ensure(value.isFinite, path, value, 'finite number').toDouble();
   }
 
-  /// Największa liczba całkowita dokładnie reprezentowalna na Webie (2^53 − 1).
+  /// Largest integer exactly representable on the Web (2^53 − 1).
   static const int _maxSafeInt = 9007199254740991;
 
-  /// Na Webie `3.0` z JSON-a bywa `int`, a na VM `double` — akceptujemy
-  /// każdą liczbę o wartości całkowitej, żeby platformy zachowywały się tak samo.
-  /// Wartości poza ±(2^53 − 1) odrzucamy: na Webie byłyby nieprecyzyjne.
+  /// On the Web `3.0` from JSON may be an `int`, on the VM a `double` — we accept
+  /// any integral number so all platforms behave the same.
+  /// Values beyond ±(2^53 − 1) are rejected: they would be imprecise on the Web.
   static int _toInt(Object? value, String path) {
     if (value is num &&
         value.isFinite &&
@@ -123,7 +123,7 @@ final class JsonSection {
     );
   }
 
-  /// Nazwa typu JSON (nie `runtimeType`, który różni się między VM a Webem).
+  /// JSON type name (not `runtimeType`, which differs between VM and Web).
   static String _describe(Object? value) => switch (value) {
     null => 'null',
     bool() => 'bool',

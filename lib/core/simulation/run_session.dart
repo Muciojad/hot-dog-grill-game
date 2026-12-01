@@ -10,13 +10,13 @@ import 'sausage_cook_model.dart';
 
 export 'game_event.dart';
 
-/// Orkiestrator runu (§2.3–§2.5, D-006): co klatkę składa krzywą trudności,
-/// pole ciepła, wysmażanie i reguły rundy, a efekty zwraca jako [GameEvent].
+/// Run orchestrator (§2.3–§2.5, D-006): each frame combines the difficulty
+/// curve, heat field, cooking and round rules, and returns effects as [GameEvent]s.
 ///
-/// Pozycję parówki podaje fizyka (Forge2D) z zewnątrz. Zdarzenia płyną
-/// wyłącznie przez [tick] — także `SausageSpawned` po konstrukcji i [restart].
-/// Jeden [tick] zmienia stan rundy co najwyżej raz; nadwyżka `dt` za granicą
-/// spawnu/animacji pakowania przepada (pętla gry i tak clampuje `dt`).
+/// The sausage position comes from physics (Forge2D) outside. Events flow
+/// only through [tick] — including `SausageSpawned` after construction and [restart].
+/// One [tick] changes the round state at most once; `dt` overflow past the
+/// spawn/pack animation boundary is discarded (the game loop clamps `dt` anyway).
 final class RunSession {
   RunSession({
     required this._curve,
@@ -28,7 +28,7 @@ final class RunSession {
     restart();
   }
 
-  /// Składa zależności z pełnego configu; [random] steruje szumem i flare.
+  /// Builds dependencies from the full config; [random] drives noise and flares.
   factory RunSession.fromGameConfig(GameConfig config, math.Random random) =>
       RunSession(
         curve: DifficultyCurve.fromGameConfig(config),
@@ -62,7 +62,7 @@ final class RunSession {
   List<double> get heatCells => _heat.cells;
   FlarePhase get flarePhase => _heat.flarePhase;
 
-  /// Nowy run od parówki #1 (również po porażce — retry).
+  /// New run from sausage #1 (also after a failure — retry).
   void restart() {
     _pending.clear();
     _round = 0;
@@ -70,8 +70,8 @@ final class RunSession {
     _beginNextRound();
   }
 
-  /// [dt] `>= 0`, [sausageX] środek parówki w `x ∈ [-1, 1]`, [push] = gest
-  /// `Push` w tej klatce. Kolejność w `Grilling`: push → cook → tick (D-015).
+  /// [dt] `>= 0`, [sausageX] sausage center in `x ∈ [-1, 1]`, [push] = `Push`
+  /// gesture in this frame. Order in `Grilling`: push → cook → tick (D-015).
   List<GameEvent> tick(
     double dt, {
     required double sausageX,
@@ -149,8 +149,8 @@ final class RunSession {
     _pending.clear();
   }
 
-  /// `LeftGoldenWindow` tylko po wcześniejszym wejściu — skok raw → burnt
-  /// w jednej klatce nie emituje żadnego z pary.
+  /// `LeftGoldenWindow` only after a prior entry — a raw → burnt jump
+  /// within one frame emits neither event of the pair.
   void _emitGradeChange(List<GameEvent> events) {
     final grade = SausageCookModel.gradeOf(
       _cook.doneness,
@@ -177,10 +177,10 @@ final class RunSession {
     _pending.add(SausageSpawned(_round));
   }
 
-  /// Nowa faza = zmiana typu albo cofnięty licznik. Porównuje tylko stan
-  /// przed i po `tick`, więc najwyżej jedno zdarzenie na klatkę (dla fazy
-  /// końcowej); fazy przeskoczone dużym `dt` są pomijane — pętla gry
-  /// clampuje `dt` znacznie poniżej `telegraphSec`.
+  /// New phase = type change or a reset counter. Compares only the state
+  /// before and after `tick`, so at most one event per frame (for the final
+  /// phase); phases skipped by a large `dt` are dropped — the game loop
+  /// clamps `dt` well below `telegraphSec`.
   static void _emitFlareStart(
     FlarePhase before,
     FlarePhase after,

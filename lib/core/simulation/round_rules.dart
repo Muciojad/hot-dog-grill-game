@@ -1,10 +1,10 @@
 import '../difficulty/round_params.dart';
 import 'sausage_cook_model.dart';
 
-/// Powód zakończenia runu porażką (§2.3, §2.4).
+/// Reason a run ended in failure (§2.3, §2.4).
 enum FailReason { burnt, undercooked, timeout }
 
-/// Wynik rundy (jednej parówki). Wyniki inne niż [RoundOngoing] są końcowe.
+/// Outcome of a round (one sausage). Outcomes other than [RoundOngoing] are final.
 sealed class RoundOutcome {
   const RoundOutcome();
 }
@@ -22,7 +22,7 @@ final class RoundOngoing extends RoundOutcome {
   String toString() => 'RoundOngoing';
 }
 
-/// Parówka zapakowana w złotym oknie.
+/// Sausage packed within the golden window.
 final class RoundPacked extends RoundOutcome {
   const RoundPacked();
 
@@ -52,12 +52,12 @@ final class RoundFailed extends RoundOutcome {
   String toString() => 'RoundFailed($reason)';
 }
 
-/// Reguły jednej rundy: timer zamówienia, spalenie i ocena gestu `Push`.
+/// Rules of a single round: order timer, burning, and grading the `Push` gesture.
 ///
-/// Kolejność w klatce ustala wywołujący (`RunSession`): najpierw [push], potem
-/// [tick] — remis „Push w klatce timeoutu” wygrywa gracz. W samym [tick]
-/// spalenie ma pierwszeństwo przed timeoutem. Po wyniku końcowym kolejne
-/// wywołania nic nie zmieniają i zwracają ten sam wynik.
+/// The caller (`RunSession`) sets the per-frame order: [push] first, then
+/// [tick] — a "Push in the timeout frame" tie goes to the player. Within [tick]
+/// burning takes precedence over timeout. After a final outcome further calls
+/// change nothing and return the same outcome.
 final class RoundRules {
   RoundRules(this._params);
 
@@ -68,13 +68,13 @@ final class RoundRules {
   RoundOutcome get outcome => _outcome;
   double get elapsedSec => _elapsedSec;
 
-  /// Czas do końca zamówienia, nigdy ujemny (pasek czasu w UI).
+  /// Time left on the order, never negative (UI time bar).
   double get remainingSec {
     final remaining = _params.timeLimitSec - _elapsedSec;
     return remaining > 0 ? remaining : 0;
   }
 
-  /// [dt] `>= 0`; [doneness] po wysmażeniu w tej klatce.
+  /// [dt] `>= 0`; [doneness] after cooking in this frame.
   RoundOutcome tick(double dt, double doneness) {
     assert(dt >= 0, 'dt must be >= 0, got $dt');
     if (_outcome is! RoundOngoing) return _outcome;
@@ -88,7 +88,7 @@ final class RoundRules {
     return _outcome;
   }
 
-  /// Gest `Push`: pakuje w złotym oknie, poza nim kończy run porażką.
+  /// `Push` gesture: packs inside the golden window, otherwise fails the run.
   RoundOutcome push(double doneness) {
     if (_outcome is! RoundOngoing) return _outcome;
     return _outcome = switch (_gradeOf(doneness)) {

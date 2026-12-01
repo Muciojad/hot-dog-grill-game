@@ -1,7 +1,7 @@
 part of 'game_config.dart';
 
-/// Czasy przejść rundy odmierzane przez `RunSession` (§2.4): lądowanie
-/// parówki na ruszcie i przelot do bułki po udanym `Push`.
+/// Round transition durations timed by `RunSession` (§2.4): the sausage
+/// landing on the grill and flying into the bun after a successful `Push`.
 final class RoundConfig {
   const RoundConfig({
     required this.spawnDurationSec,

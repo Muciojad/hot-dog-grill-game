@@ -2,13 +2,13 @@ import 'dart:math' as math;
 
 import '../difficulty/round_params.dart';
 
-/// Faza cyklu Flare-Upu (§2.2): Idle → Telegraph → Active → Idle …
+/// Flare-Up cycle phase (§2.2): Idle → Telegraph → Active → Idle …
 sealed class FlarePhase {
   const FlarePhase({required this.elapsedSec, required this.durationSec});
 
   final double elapsedSec;
 
-  /// `double.infinity` dla Idle, gdy Flare-Upy są wyłączone.
+  /// `double.infinity` for Idle when Flare-Ups are disabled.
   final double durationSec;
 
   double get remainingSec => durationSec - elapsedSec;
@@ -21,7 +21,7 @@ final class FlareIdle extends FlarePhase {
   String toString() => 'FlareIdle($elapsedSec / $durationSec)';
 }
 
-/// Faza ze strefą ognia wycentrowaną w [zoneCenter] (`x ∈ [-1, 1]`).
+/// Phase with a fire zone centered at [zoneCenter] (`x ∈ [-1, 1]`).
 sealed class FlareZonePhase extends FlarePhase {
   const FlareZonePhase({
     required this.zoneCenter,
@@ -31,11 +31,11 @@ sealed class FlareZonePhase extends FlarePhase {
 
   final double zoneCenter;
 
-  /// Postęp fazy `[0, 1]` — do pulsowania ostrzeżenia / VFX płomienia.
+  /// Phase progress `[0, 1]` — for warning pulses / flame VFX.
   double get progress => (elapsedSec / durationSec).clamp(0.0, 1.0);
 }
 
-/// Ostrzegawcze mruganie strefy — ciepło jeszcze bez zmian.
+/// Warning blink of the zone — heat not yet affected.
 final class FlareTelegraph extends FlareZonePhase {
   const FlareTelegraph({
     required super.zoneCenter,
@@ -48,7 +48,7 @@ final class FlareTelegraph extends FlareZonePhase {
       'FlareTelegraph(@$zoneCenter, $elapsedSec / $durationSec)';
 }
 
-/// Buchnięcie — ciepło w strefie mnożone przez mnożnik Flare-Upu.
+/// Flare burst — heat in the zone is scaled by the Flare-Up multiplier.
 final class FlareActive extends FlareZonePhase {
   const FlareActive({
     required super.zoneCenter,
@@ -60,10 +60,10 @@ final class FlareActive extends FlareZonePhase {
   String toString() => 'FlareActive(@$zoneCenter, $elapsedSec / $durationSec)';
 }
 
-/// Deterministyczny zegar Flare-Upów. Telegraph startuje co `intervalSec`
-/// (pierwszy po `intervalSec` od startu rundy); gdy `telegraph + active`
-/// nie mieści się w interwale, kolejny flare czeka na koniec poprzedniego —
-/// fazy nigdy się nie nakładają.
+/// Deterministic Flare-Up clock. Telegraph starts every `intervalSec`
+/// (the first one `intervalSec` after round start); when `telegraph + active`
+/// does not fit in the interval, the next flare waits for the previous one
+/// to end — phases never overlap.
 final class FlareCycle {
   FlareCycle({
     required this._activeDurationSec,
@@ -77,7 +77,7 @@ final class FlareCycle {
   final double _zoneHalfWidth;
   final math.Random _random;
 
-  /// `null` = Flare-Upy wyłączone w bieżącej rundzie.
+  /// `null` = Flare-Ups disabled in the current round.
   FlaresEnabled? _enabled;
   FlarePhase _phase = _idleForever;
 
@@ -88,8 +88,8 @@ final class FlareCycle {
 
   FlarePhase get phase => _phase;
 
-  /// Resetuje zegar na początek rundy. Czasy faz muszą być `> 0` — inaczej
-  /// [tick] kręciłby się w nieskończoność na granicach zerowej długości.
+  /// Resets the clock to round start. Phase durations must be `> 0` — otherwise
+  /// [tick] would loop forever on zero-length boundaries.
   void start(FlareSchedule schedule) {
     if (schedule case FlaresEnabled(:final intervalSec, :final telegraphSec)) {
       _checkPositive(intervalSec, 'intervalSec');
@@ -109,12 +109,12 @@ final class FlareCycle {
     };
   }
 
-  /// Przechodzi przez wszystkie granice faz mieszczące się w [dt].
+  /// Walks through every phase boundary that fits within [dt].
   ///
-  /// Pełne cykle mieszczące się w [dt] są przeskakiwane bez alokacji, ale
-  /// zużywają po jednym losowaniu strefy — stan jest identyczny jak przy
-  /// wielu małych krokach. Koszt nadal rośnie liniowo z `dt / cykl`, więc
-  /// pętla gry clampuje `dt` (standard §4).
+  /// Whole cycles that fit within [dt] are skipped without allocation, but
+  /// each still consumes one zone draw — the state is identical to many
+  /// small steps. Cost still grows linearly with `dt / cycle`, so the
+  /// game loop clamps `dt` (standard §4).
   void tick(double dt) {
     if (!(dt >= 0) || dt.isInfinite) {
       throw ArgumentError.value(dt, 'dt', 'must be finite and >= 0');
@@ -128,9 +128,9 @@ final class FlareCycle {
     _phase = _advanced(_phase, left);
   }
 
-  /// Na początku przerwy po Active (Idle, `elapsed == 0`) cykl
-  /// Idle → Telegraph → Active trwa dokładnie `max(interval, telegraph +
-  /// active)`; przeskakuje tyle takich cykli, ile w całości mieści [left].
+  /// At the start of the gap after Active (Idle, `elapsed == 0`) an
+  /// Idle → Telegraph → Active cycle lasts exactly `max(interval, telegraph +
+  /// active)`; skips as many such cycles as fit entirely within [left].
   double _skipFullCycles(double left) {
     final enabled = _enabled;
     final phase = _phase;
@@ -146,8 +146,8 @@ final class FlareCycle {
     return left - cycles * cycleSec;
   }
 
-  /// Mnożnik ciepła w punkcie [x]: `1` poza fazą Active i poza strefą,
-  /// do [_heatMultiplier] w środku strefy (miękka krawędź smoothstep).
+  /// Heat multiplier at [x]: `1` outside the Active phase and outside the zone,
+  /// up to [_heatMultiplier] at the zone center (soft smoothstep edge).
   double heatMultiplierAt(double x) {
     final phase = _phase;
     if (phase is! FlareActive) return 1;

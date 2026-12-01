@@ -4,18 +4,18 @@ import '../../config/game_config.dart';
 import '../../core/input/controller_input_source.dart';
 import '../../core/input/virtual_input_sink.dart';
 
-/// Wirtualny kontroler — domyślny fallback na Web/desktopie (§3 pkt 3).
+/// Virtual controller — the default fallback on Web/desktop (§3 item 3).
 ///
-/// Tilt zbliża się do celu ze stałym tempem `virtualTiltRampPerSec` (także
-/// przy powrocie do 0, bez przestrzelenia). Push jest trzymany do najbliższej
-/// ramki; naciśnięcia w trakcie `pushCooldownMs` przepadają, tak jak
-/// w `ImuGestureDetector` — kadencja zgodna z regułą Anti-Cheat (D-018).
-/// Pola IMU ramek są zerowe.
+/// Tilt approaches its target at a constant `virtualTiltRampPerSec` rate (also
+/// when returning to 0, without overshoot). Push is held until the next
+/// frame; presses during `pushCooldownMs` are dropped, just like in
+/// `ImuGestureDetector` — cadence complies with the Anti-Cheat rule (D-018).
+/// Frame IMU fields are zero.
 final class KeyboardTouchInput
     implements ControllerInputSource, VirtualInputSink, FrameDrivenInput {
   KeyboardTouchInput(this._config);
 
-  /// `seqNum` zawija się jak uint16 w ramkach BLE (§3).
+  /// `seqNum` wraps like the uint16 in BLE frames (§3).
   static const int _seqModulo = 1 << 16;
   static const double _msPerSec = 1000;
 
@@ -43,9 +43,9 @@ final class KeyboardTouchInput
   @override
   void releaseTilt() => setTiltTarget(0);
 
-  /// Push czeka na najbliższe [advance]; cooldown liczy się od ramki, w której
-  /// Push wyszedł (jak w `ImuGestureDetector`), więc skok `dt` nie skraca
-  /// odstępu między ramkami z Pushem poniżej `pushCooldownMs`.
+  /// Push waits for the next [advance]; cooldown counts from the frame that
+  /// carried the Push (as in `ImuGestureDetector`), so a `dt` spike cannot
+  /// shrink the gap between Push frames below `pushCooldownMs`.
   @override
   void pressPush() {
     if (_disposed || _pushPending || _cooldownLeftMs > 0) return;
@@ -85,7 +85,7 @@ final class KeyboardTouchInput
     return frame;
   }
 
-  /// Brak wyświetlacza i wibracji — feedback ignorowany.
+  /// No display or vibration — feedback is ignored.
   @override
   Future<void> sendHapticOrLedState(ControllerFeedbackState state) async {}
 

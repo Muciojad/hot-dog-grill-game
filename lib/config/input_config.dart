@@ -1,6 +1,6 @@
 part of 'game_config.dart';
 
-/// Parametry detekcji gestów z surowego IMU (§2.4, §3). Przyspieszenia w `g`.
+/// Gesture detection parameters for raw IMU data (§2.4, §3). Accelerations in `g`.
 final class InputConfig {
   const InputConfig({
     required this.tiltFullScaleG,
@@ -32,27 +32,27 @@ final class InputConfig {
     ),
   );
 
-  /// Przechył (składowa `ax`), przy którym tilt osiąga ±1.
+  /// Tilt (`ax` component) at which the output reaches ±1.
   final double tiltFullScaleG;
 
-  /// Część skali wokół zera, w której tilt = 0 (wyjście przeskalowane do ±1).
+  /// Fraction of the scale around zero where tilt = 0 (output rescaled to ±1).
   final double tiltDeadZone;
 
-  /// Stała czasowa filtra dolnoprzepustowego tiltu; 0 = bez filtra.
+  /// Time constant of the tilt low-pass filter; 0 = no filter.
   final int tiltFilterTimeConstantMs;
 
-  /// Odchylenie `|‖a‖ − 1 g|`, którego przekroczenie (ściśle) jest impulsem Push.
+  /// Deviation `|‖a‖ − 1 g|` that, when strictly exceeded, is a Push impulse.
   final double pushThresholdG;
 
-  /// Czas po Pushu, w którym kolejne impulsy są ignorowane.
+  /// Time after a Push during which further impulses are ignored.
   final int pushCooldownMs;
 
-  /// Tempo (jednostki tiltu na sekundę), z jakim wirtualny kontroler
-  /// (klawiatura/dotyk) zbliża tilt do celu — także przy powrocie do 0.
+  /// Rate (tilt units per second) at which the virtual controller
+  /// (keyboard/touch) moves tilt toward its target — also when returning to 0.
   final double virtualTiltRampPerSec;
 
-  /// Cooldown krótszy niż minimalny odstęp z Anti-Cheat pozwoliłby uczciwemu
-  /// graczowi przekroczyć `maxPushCadenceHz` i zostać oflagowanym.
+  /// A cooldown shorter than the Anti-Cheat minimum interval would let an
+  /// honest player exceed `maxPushCadenceHz` and get flagged.
   void _checkAgainst(AntiCheatConfig antiCheat, JsonSection s) {
     s.requireThat(
       pushCooldownMs >= 1000 / antiCheat.maxPushCadenceHz,

@@ -1,7 +1,7 @@
-// Stop hook: pełne `dart analyze --fatal-infos` przed oddaniem tury, ale tylko gdy
-// zmieniły się (niezacommitowane) pliki .dart / pubspec / analysis_options od
-// ostatniego udanego sprawdzenia. Exit 2 = Claude musi naprawić przed końcem tury.
-// `stop_hook_active` zapobiega pętli: blokujemy maksymalnie raz z rzędu.
+// Stop hook: full `dart analyze --fatal-infos` before ending the turn, but only
+// when uncommitted .dart / pubspec / analysis_options files changed since the
+// last successful check. Exit 2 = Claude must fix before ending the turn.
+// `stop_hook_active` prevents loops: we block at most once in a row.
 import 'dart:convert';
 import 'dart:io';
 
@@ -10,7 +10,7 @@ Future<void> main() async {
   if (_stopHookActive(raw)) exit(0);
 
   final root = Platform.environment['CLAUDE_PROJECT_DIR'] ?? Directory.current.path;
-  if (!File('$root/pubspec.yaml').existsSync()) exit(0); // brak projektu Flutter
+  if (!File('$root/pubspec.yaml').existsSync()) exit(0); // not a Flutter project
 
   final changed = _changedFiles(root);
   if (changed.isEmpty) exit(0);
@@ -21,7 +21,7 @@ Future<void> main() async {
       .where((f) => f.existsSync())
       .map((f) => f.lastModifiedSync())
       .fold<DateTime?>(null, (a, b) => a == null || b.isAfter(a) ? b : a);
-  if (newest == null) exit(0); // tylko usunięcia
+  if (newest == null) exit(0); // deletions only
   if (stamp.existsSync() && !newest.isAfter(stamp.lastModifiedSync())) exit(0);
 
   final result = Process.runSync(
@@ -41,8 +41,8 @@ Future<void> main() async {
       .where((l) => l.trim().isNotEmpty)
       .take(40)
       .join('\n');
-  stderr.writeln('dart analyze --fatal-infos FAILED — napraw przed zakończeniem tury '
-      '(nie wyciszaj lintów bez zgody użytkownika):\n$out');
+  stderr.writeln('dart analyze --fatal-infos FAILED — fix before ending the turn '
+      '(do not silence lints without user approval):\n$out');
   exit(2);
 }
 

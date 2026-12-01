@@ -5,19 +5,19 @@ import 'round_params.dart';
 
 export 'round_params.dart';
 
-/// Numer parówki (1-based) → trudność `d ∈ [0, 1]` → `RoundParams` (§2.5).
+/// Sausage number (1-based) → difficulty `d ∈ [0, 1]` → `RoundParams` (§2.5).
 ///
-/// `d = clamp(base + A·sin(2π·phase), 0, 1)`, gdzie `base` rośnie liniowo
-/// od 0 (#1) do 1 (`maxRoundForFullScale`), a fala „oddechu” działa także
-/// po pełnej skali. Parametry to liniowy lerp zakresów z configu — tabela
-/// §2.5 jest orientacyjna. Przycinanie fali do `[0, 1]` żyje tutaj (D-010).
+/// `d = clamp(base + A·sin(2π·phase), 0, 1)`, where `base` grows linearly
+/// from 0 (#1) to 1 (`maxRoundForFullScale`), and the "breath" wave keeps
+/// running past full scale. Params are a linear lerp of the config ranges —
+/// the §2.5 table is indicative. Clamping the wave to `[0, 1]` lives here (D-010).
 final class DifficultyCurve {
   const DifficultyCurve({
     required DifficultyConfig difficulty,
     required this._flareUpStartRound,
   }) : _config = difficulty;
 
-  /// Wygodny konstruktor z pełnego configu gry.
+  /// Convenience constructor from the full game config.
   DifficultyCurve.fromGameConfig(GameConfig config)
     : this(
         difficulty: config.difficulty,
@@ -51,9 +51,9 @@ final class DifficultyCurve {
     return ((round - 1) / (fullScale - 1)).clamp(0.0, 1.0);
   }
 
-  /// Faza liczona modulo okres: parówki odległe o pełne okresy mają bitowo
-  /// identyczną falę (brak dryfu `sin` dla dużych `n`), więc po pełnej skali
-  /// także identyczne `RoundParams`.
+  /// Phase is computed modulo the period: sausages whole periods apart get a
+  /// bit-identical wave (no `sin` drift for large `n`), and therefore identical
+  /// `RoundParams` past full scale.
   double _breathWave(int round) {
     final period = _config.breathWavePeriod;
     final phase = ((round - 1) % period) / period;

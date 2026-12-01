@@ -1,12 +1,12 @@
-// PostToolUse (Edit|Write) guard dla plików .dart.
+// PostToolUse (Edit|Write) guard for .dart files.
 //
-// 1. TWARDE granice warstw (exit 2 -> Claude musi poprawić od razu):
-//    - lib/core + lib/config: biała lista importów (czysty Dart, tylko core/config).
-//    - lib/ui/presenters: zakaz widgetów/Material/Flame oraz importów game/overlays.
-//    - lib/game + lib/ui: zakaz importu lib/infrastructure (wiąże tylko lib/app).
-// 2. MIĘKKI `dart analyze` pliku (tylko errory, jako additionalContext, exit 0).
-//    Pełne `dart analyze --fatal-infos` robi hook Stop (stop_analyze_guard.dart),
-//    żeby pisanie chunku z kilku plików nie wymuszało prowizorycznych zaślepek.
+// 1. HARD layer boundaries (exit 2 -> Claude must fix immediately):
+//    - lib/core + lib/config: import allowlist (pure Dart, core/config only).
+//    - lib/ui/presenters: no widgets/Material/Flame, no game/overlays imports.
+//    - lib/game + lib/ui: no lib/infrastructure imports (only lib/app wires it).
+// 2. SOFT per-file `dart analyze` (errors only, as additionalContext, exit 0).
+//    Full `dart analyze --fatal-infos` runs in the Stop hook
+//    (stop_analyze_guard.dart), so a multi-file chunk needs no stub files.
 import 'dart:convert';
 import 'dart:io';
 
@@ -19,7 +19,7 @@ const _pureAllowedSdk = {
   'dart:math',
   'dart:typed_data',
 };
-// Zewnętrzne pakiety dozwolone w czystej warstwie (rozszerzaj świadomie + wpis w DECISIONS).
+// External packages allowed in the pure layer (extend deliberately + DECISIONS entry).
 const _pureAllowedPackages = {'meta', 'collection'};
 
 const _presenterForbiddenPrefixes = [
@@ -51,7 +51,7 @@ Future<void> main() async {
     _softAnalyze(filePath);
   }
   final selfPackage = pkgRoot != null ? _packageName(pkgRoot) : null;
-  final rel = path.substring(libRoot!.length + 1); // np. core/sim/heat_field.dart
+  final rel = path.substring(libRoot!.length + 1); // e.g. core/sim/heat_field.dart
   final layer = rel.split('/').first;
   final isPure = _pureLayers.contains(layer);
   final isPresenter = rel.startsWith('ui/presenters/');
@@ -71,9 +71,9 @@ Future<void> main() async {
           ? _pureLayers.contains(target.split('/').first)
           : _isAllowedExternalInPure(uri);
       if (!ok) {
-        violations.add('$where -> lib/$layer to czysty Dart: dozwolone tylko '
-            '${_pureAllowedSdk.join(', ')}, pakiety $_pureAllowedPackages '
-            'oraz importy z lib/core i lib/config.');
+        violations.add('$where -> lib/$layer is pure Dart: only '
+            '${_pureAllowedSdk.join(', ')}, packages $_pureAllowedPackages '
+            'and imports from lib/core and lib/config are allowed.');
       }
     }
     if (isPresenter) {
@@ -84,15 +84,15 @@ Future<void> main() async {
               target.startsWith('ui/overlays/') ||
               target.startsWith('infrastructure/'));
       if (badExternal || badInternal) {
-        violations.add('$where -> Presenter: bez widgetów/Material/Flame i bez '
-            'importów game/, ui/overlays/, infrastructure/ '
-            '(dozwolone m.in. package:flutter/foundation.dart).');
+        violations.add('$where -> Presenter: no widgets/Material/Flame and no '
+            'imports from game/, ui/overlays/, infrastructure/ '
+            '(package:flutter/foundation.dart etc. is allowed).');
       }
     } else if (isGameOrUi &&
         target != null &&
         target.startsWith('infrastructure/')) {
-      violations.add('$where -> lib/$layer nie importuje lib/infrastructure; '
-          'zależ od interfejsu z lib/core, implementację wstrzyknij w lib/app.');
+      violations.add('$where -> lib/$layer must not import lib/infrastructure; '
+          'depend on an interface from lib/core, inject the implementation in lib/app.');
     }
   }
 
@@ -107,7 +107,7 @@ Future<void> main() async {
   _softAnalyze(filePath);
 }
 
-/// Zgłasza wyłącznie errory (bez warningów/infos) jako kontekst dla Claude, nie blokuje.
+/// Reports errors only (no warnings/infos) as context for Claude; never blocks.
 Never _softAnalyze(String filePath) {
   final result = Process.runSync(
     'dart',
@@ -124,8 +124,8 @@ Never _softAnalyze(String filePath) {
       'hookSpecificOutput': {
         'hookEventName': 'PostToolUse',
         'additionalContext': 'dart analyze (errors only) for $filePath:\n$out\n'
-            'Jeśli to brakujący plik z bieżącego chunku — dokończ go; '
-            'pełne --fatal-infos sprawdzi hook Stop.',
+            'If this is a missing file from the current chunk, finish it; '
+            'the Stop hook runs the full --fatal-infos check.',
       },
     }));
   }
@@ -146,8 +146,8 @@ String? _extractFilePath(String raw) {
   }
 }
 
-/// Ścieżka docelowa względem lib/ (np. `core/x.dart`) dla importów własnego pakietu
-/// i importów względnych; null dla dart:/zewnętrznych pakietów.
+/// Target path relative to lib/ (e.g. `core/x.dart`) for own-package and
+/// relative imports; null for dart: and external packages.
 String? _internalTarget(
     String uri, String path, String libRoot, String? selfPackage) {
   if (uri.startsWith('dart:')) return null;
@@ -164,7 +164,7 @@ String? _internalTarget(
       .toFilePath(windows: Platform.isWindows));
   return _startsWith(resolved, '$libRoot/')
       ? resolved.substring(libRoot.length + 1)
-      : '../${resolved.split('/').last}'; // poza lib/ -> nigdy nie jest core/config
+      : '../${resolved.split('/').last}'; // outside lib/ -> never core/config
 }
 
 bool _isAllowedExternalInPure(String uri) {

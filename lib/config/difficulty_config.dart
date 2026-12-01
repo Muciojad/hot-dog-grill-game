@@ -1,9 +1,9 @@
 part of 'game_config.dart';
 
-/// Krzywa trudności (§2.5): każdy `Range` to wartości dla `d = 0` i `d = 1`.
+/// Difficulty curve (§2.5): each `Range` holds the values for `d = 0` and `d = 1`.
 ///
-/// Fala „oddechu” (`breathWaveAmplitude`) może chwilowo wypchnąć okno poza
-/// `[0, 1]` — przycina to `DifficultyCurve` (R-006), nie parser (D-010).
+/// The "breath" wave (`breathWaveAmplitude`) may briefly push the window out of
+/// `[0, 1]` — `DifficultyCurve` clamps it (R-006), not the parser (D-010).
 final class DifficultyConfig {
   const DifficultyConfig({
     required this.maxRoundForFullScale,
@@ -70,8 +70,8 @@ final class DifficultyConfig {
   final Range<double> flareUpTelegraphRangeSec;
   final Range<double> linearDampingRange;
 
-  /// Okno sukcesu musi mieć niezerową szerokość, a telegraph musi zmieścić się
-  /// w interwale Flare-Upów — na obu końcach skali trudności.
+  /// The success window must have non-zero width and the telegraph must fit
+  /// within the Flare-Up interval — at both ends of the difficulty scale.
   void _checkCrossFieldRules(JsonSection s) {
     s.requireThat(
       _strictlyBelow(targetMinRange, targetMaxRange),

@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Placeholder (R-002) — docelowo uruchamia `AppBootstrap`.
+/// Placeholder (R-002) — will eventually launch `AppBootstrap`.
 void main() {
   runApp(const PlaceholderApp());
 }

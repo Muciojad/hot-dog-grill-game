@@ -1,12 +1,12 @@
 import 'round_rules.dart';
 
-/// Zdarzenie domenowe runu — jedyny wyzwalacz juice (VFX, shake, haptyka,
-/// LED, audio, animacje HUD) wg D-006. Emitowane przez `RunSession.tick`.
+/// Run domain event — the sole trigger for juice (VFX, shake, haptics,
+/// LED, audio, HUD animations) per D-006. Emitted by `RunSession.tick`.
 sealed class GameEvent {
   const GameEvent();
 }
 
-/// Nowa parówka zaczyna lądować na ruszcie; [round] liczony od 1.
+/// A new sausage starts landing on the grill; [round] is 1-based.
 final class SausageSpawned extends GameEvent {
   const SausageSpawned(this.round);
 
@@ -23,7 +23,7 @@ final class SausageSpawned extends GameEvent {
   String toString() => 'SausageSpawned($round)';
 }
 
-/// Wysmażenie weszło w złote okno `[targetMin, targetMax]`.
+/// Doneness entered the golden window `[targetMin, targetMax]`.
 final class EnteredGoldenWindow extends GameEvent {
   const EnteredGoldenWindow();
 
@@ -37,7 +37,7 @@ final class EnteredGoldenWindow extends GameEvent {
   String toString() => 'EnteredGoldenWindow';
 }
 
-/// Wysmażenie przekroczyło `targetMax` (tuż przed `RunFailed(burnt)`).
+/// Doneness exceeded `targetMax` (right before `RunFailed(burnt)`).
 final class LeftGoldenWindow extends GameEvent {
   const LeftGoldenWindow();
 
@@ -51,7 +51,7 @@ final class LeftGoldenWindow extends GameEvent {
   String toString() => 'LeftGoldenWindow';
 }
 
-/// Start ostrzegawczego mrugania strefy Flare-Upu (`x ∈ [-1, 1]`).
+/// Flare-Up zone warning blink starts (`x ∈ [-1, 1]`).
 final class FlareTelegraphStarted extends GameEvent {
   const FlareTelegraphStarted(this.zoneCenter);
 
@@ -68,7 +68,7 @@ final class FlareTelegraphStarted extends GameEvent {
   String toString() => 'FlareTelegraphStarted(@$zoneCenter)';
 }
 
-/// Buchnięcie płomienia w strefie Flare-Upu.
+/// Flame burst in the Flare-Up zone.
 final class FlareActiveStarted extends GameEvent {
   const FlareActiveStarted(this.zoneCenter);
 
@@ -85,7 +85,7 @@ final class FlareActiveStarted extends GameEvent {
   String toString() => 'FlareActiveStarted(@$zoneCenter)';
 }
 
-/// Parówka zapakowana; [streak] = licznik po tym pakowaniu.
+/// Sausage packed; [streak] = counter after this pack.
 final class Packed extends GameEvent {
   const Packed(this.streak);
 
@@ -101,7 +101,7 @@ final class Packed extends GameEvent {
   String toString() => 'Packed($streak)';
 }
 
-/// Run zakończony porażką — ostatnie zdarzenie przed `restart`.
+/// Run ended in failure — the last event before `restart`.
 final class RunFailed extends GameEvent {
   const RunFailed(this.reason);
 

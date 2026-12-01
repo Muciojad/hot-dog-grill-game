@@ -1,6 +1,6 @@
 part of 'game_config.dart';
 
-/// Pole ciepła rusztu i Flare-Upy (§2.2).
+/// Grill heat field and Flare-Ups (§2.2).
 final class HeatConfig {
   const HeatConfig({
     required this.cellCount,
@@ -14,20 +14,20 @@ final class HeatConfig {
   });
 
   factory HeatConfig._read(JsonSection s) => HeatConfig(
-    // Min. 2 komórki, żeby pole ciepła miało jakikolwiek gradient.
+    // At least 2 cells so the heat field has any gradient at all.
     cellCount: s.intWhere('cellCount', (v) => v >= 2, '>= 2'),
     baseCookRate: s.doubleWhere('baseCookRate', _positive, '> 0'),
     baseHeat: s.doubleWhere('baseHeat', _positive, '> 0'),
-    // Amplituda > baseHeat jest dozwolona — daje strefy wygaszone (0.0).
+    // Amplitude > baseHeat is allowed — it produces cold zones (0.0).
     noiseAmplitude: s.doubleWhere('noiseAmplitude', _nonNegative, '>= 0'),
-    // Mnożnik < 1 chłodziłby ruszt zamiast go podpalać.
+    // A multiplier < 1 would cool the grill instead of flaring it.
     flareUpHeatMultiplier: s.doubleWhere(
       'flareUpHeatMultiplier',
       (v) => v >= 1,
       '>= 1',
     ),
     flareUpDurationSec: s.doubleWhere('flareUpDurationSec', _positive, '> 0'),
-    // Połowa szerokości rusztu `[-1, 1]`; 1.0 = strefa może objąć cały ruszt.
+    // Half-width on the `[-1, 1]` grill; 1.0 = the zone may cover the whole grill.
     flareUpZoneHalfWidthNorm: s.doubleWhere(
       'flareUpZoneHalfWidthNorm',
       (v) => v > 0 && v <= 1,
@@ -39,16 +39,16 @@ final class HeatConfig {
   final int cellCount;
   final double baseCookRate;
 
-  /// Średni żar węgielków (1.0 = normalny żar wg §2.2).
+  /// Mean coal heat (1.0 = normal heat per §2.2).
   final double baseHeat;
 
-  /// Odchylenie szumu od [baseHeat]; ciepło przycinane do `>= 0`.
+  /// Noise deviation from [baseHeat]; heat is clamped to `>= 0`.
   final double noiseAmplitude;
   final double flareUpHeatMultiplier;
   final double flareUpDurationSec;
 
-  /// Promień strefy Flare-Upu w jednostkach `x`; mnożnik maleje
-  /// od środka do krawędzi strefy.
+  /// Flare-Up zone radius in `x` units; the multiplier falls off
+  /// from the zone center to its edge.
   final double flareUpZoneHalfWidthNorm;
   final int flareUpStartRound;
 }

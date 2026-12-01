@@ -1,6 +1,6 @@
-/// Zmienne środowiskowe wstrzykiwane w czasie kompilacji
-/// (`--dart-define-from-file=env.json`). Brak pliku → puste wartości,
-/// a gra startuje z lokalnego configu (D-004).
+/// Compile-time environment variables
+/// (`--dart-define-from-file=env.json`). No file → empty values,
+/// and the game starts from the local config (D-004).
 class AppEnv {
   const AppEnv({
     required this.runtimeDeckBaseUrl,
@@ -8,7 +8,7 @@ class AppEnv {
     required this.runtimeDeckConfigKey,
   });
 
-  /// Wartości z `--dart-define`; muszą być `const`, inaczej kompilator ich nie podstawi.
+  /// Values from `--dart-define`; must be `const` or the compiler won't inline them.
   const AppEnv.fromEnvironment()
     : runtimeDeckBaseUrl = const String.fromEnvironment('RUNTIMEDECK_BASE_URL'),
       runtimeDeckApiKey = const String.fromEnvironment('RUNTIMEDECK_API_KEY'),
@@ -19,11 +19,11 @@ class AppEnv {
   final String runtimeDeckBaseUrl;
   final String runtimeDeckApiKey;
 
-  /// Nazwa configu w RuntimeDeck (`/runtime/configuration/{configKey}`).
+  /// Config name in RuntimeDeck (`/runtime/configuration/{configKey}`).
   final String runtimeDeckConfigKey;
 
-  /// Live config jest możliwy tylko przy wszystkich trzech kluczach
-  /// (D-004: brak → od razu asset).
+  /// Live config requires all three keys
+  /// (D-004: any missing → straight to the asset).
   bool get hasRuntimeDeck =>
       runtimeDeckBaseUrl.trim().isNotEmpty &&
       runtimeDeckApiKey.trim().isNotEmpty &&

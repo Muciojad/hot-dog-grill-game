@@ -1,7 +1,7 @@
 import 'controller_input_source.dart';
 
-/// Zbiera ramki napływające między tickami gry (~50 Hz vs ~60 fps):
-/// tilt z ostatniej ramki, Push zapamiętany do pierwszego [take].
+/// Collects frames arriving between game ticks (~50 Hz vs ~60 fps):
+/// tilt from the latest frame, Push latched until the first [take].
 final class InputLatch {
   double _tilt = 0;
   bool _push = false;
@@ -11,7 +11,7 @@ final class InputLatch {
     _push = _push || frame.isPushTriggered;
   }
 
-  /// Bieżący stan; zużywa zapamiętany Push.
+  /// Current state; consumes the latched Push.
   InputSnapshot take() {
     final snapshot = InputSnapshot(tilt: _tilt, push: _push);
     _push = false;

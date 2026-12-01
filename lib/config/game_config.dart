@@ -14,13 +14,13 @@ part 'input_config.dart';
 part 'physics_config.dart';
 part 'round_config.dart';
 
-// Granice walidacji to niezmienniki schematu (poprawność fizyczna / logiczna),
-// nie parametry balansu — te żyją wyłącznie w JSON (D-010).
+// Validation bounds are schema invariants (physical / logical correctness),
+// not balance parameters — those live only in JSON (D-010).
 bool _positive(num v) => v > 0;
 bool _nonNegative(num v) => v >= 0;
 bool _unit(num v) => v >= 0 && v <= 1;
 
-/// Wynik parsowania: poprawny config albo pierwszy napotkany błąd.
+/// Parse result: a valid config or the first error encountered.
 sealed class ConfigParseResult {
   const ConfigParseResult();
 }
@@ -37,8 +37,8 @@ final class ConfigInvalid extends ConfigParseResult {
   final ConfigError error;
 }
 
-/// Niemutowalne parametry gry (spec §4.1). Nieznane sekcje JSON są ignorowane,
-/// żeby starszy klient przyjął nowszy config z dodatkowymi polami.
+/// Immutable game parameters (spec §4.1). Unknown JSON sections are ignored
+/// so an older client accepts a newer config with extra fields.
 final class GameConfig {
   const GameConfig({
     required this.heat,
@@ -58,7 +58,7 @@ final class GameConfig {
   final RoundConfig round;
   final InputConfig input;
 
-  /// Parsuje surowy tekst (asset, odpowiedź RuntimeDeck, cache).
+  /// Parses raw text (asset, RuntimeDeck response, cache).
   static ConfigParseResult parse(String source) {
     final Object? decoded;
     try {
@@ -69,10 +69,10 @@ final class GameConfig {
     return fromJson(decoded);
   }
 
-  /// Parsuje zdekodowany JSON (mapy muszą być `Map<String, Object?>`, jak
-  /// z `jsonDecode`); zatrzymuje się na pierwszym błędzie w kolejności:
+  /// Parses decoded JSON (maps must be `Map<String, Object?>`, as produced by
+  /// `jsonDecode`); stops at the first error, checking in order:
   /// `schemaVersion`, `heat`, `physics`, `difficulty`, `antiCheat`, `round`,
-  /// `input`, reguły między sekcjami.
+  /// `input`, cross-section rules.
   static ConfigParseResult fromJson(Object? json) {
     try {
       final root = JsonSection.root(json);

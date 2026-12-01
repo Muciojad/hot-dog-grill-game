@@ -2,7 +2,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../config/config_repository.dart';
 
-/// Ostatni poprawny live config w `shared_preferences` (localStorage na Web).
+/// Last valid live config in `shared_preferences` (localStorage on Web).
 final class PrefsConfigCache implements ConfigCache {
   const PrefsConfigCache(this._prefs);
 

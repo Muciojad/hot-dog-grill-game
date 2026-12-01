@@ -1,10 +1,10 @@
 part of 'game_config.dart';
 
-/// Progi Anti-Cheat — nigdy hardkodowane w logice weryfikacji.
+/// Anti-Cheat thresholds — never hardcoded in verification logic.
 ///
-/// Granice odrzucają wartości, które po cichu wyłączyłyby zabezpieczenie
-/// (tolerancja 1.0) albo odrzucałyby każdą uczciwą rundę. Wyjątek:
-/// `minHardwareGyroVariance = 0` celowo wyłącza kontrolę żyroskopu (D-010).
+/// Bounds reject values that would silently disable a safeguard
+/// (tolerance 1.0) or reject every honest round. Exception:
+/// `minHardwareGyroVariance = 0` intentionally disables the gyro check (D-010).
 final class AntiCheatConfig {
   const AntiCheatConfig({
     required this.maxPushCadenceHz,
@@ -33,8 +33,8 @@ final class AntiCheatConfig {
   final double cookIntegrityTolerance;
   final double minHardwareGyroVariance;
 
-  /// Minimalny czas rundy musi być krótszy niż limit czasu rundy na obu końcach
-  /// skali trudności — inaczej Anti-Cheat odrzuciłby każdą uczciwą rundę.
+  /// Minimum round duration must be shorter than the round time limit at both
+  /// ends of the difficulty scale — otherwise Anti-Cheat rejects every honest round.
   void _checkAgainst(DifficultyConfig difficulty, JsonSection s) {
     final limit = difficulty.roundTimeLimitRangeSec;
     final minSec = minRoundDurationMs / 1000;

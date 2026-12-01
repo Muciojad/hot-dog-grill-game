@@ -1,7 +1,7 @@
-/// Jedna ramka wejścia (§3): surowe IMU + wynik detekcji gestów.
+/// A single input frame (§3): raw IMU + gesture detection result.
 ///
-/// Przyspieszenia `ax, ay, az` w `g`, `gx` w rad/s. Źródła bez IMU
-/// (klawiatura/dotyk) wypełniają je zerami.
+/// Accelerations `ax, ay, az` in `g`, `gx` in rad/s. Sources without an IMU
+/// (keyboard/touch) fill them with zeros.
 final class ControllerFrame {
   const ControllerFrame({
     required this.timestampMs,
@@ -21,10 +21,10 @@ final class ControllerFrame {
   final double az;
   final double gx;
 
-  /// Przechył lewo–prawo w `[-1, 1]`.
+  /// Left–right tilt in `[-1, 1]`.
   final double tiltX;
 
-  /// `true` tylko w ramce, w której wykryto początek impulsu Push.
+  /// `true` only in the frame where the start of a Push impulse was detected.
   final bool isPushTriggered;
 
   @override
@@ -49,22 +49,22 @@ final class ControllerFrame {
       'push: $isPushTriggered)';
 }
 
-/// Stan gry pokazywany na kontrolerze (matryca LED M5Stacka, §3).
+/// Game state shown on the controller (M5Stack LED matrix, §3).
 enum ControllerFeedbackState { idle, cooking, sweetSpot, dangerOrBurnt }
 
-/// Wspólny kontrakt wszystkich źródeł wejścia (BLE, żyroskop, wirtualne).
+/// Common contract for all input sources (BLE, gyroscope, virtual).
 abstract interface class ControllerInputSource {
-  /// Ramki w kolejności napływu; strumień broadcast.
+  /// Frames in arrival order; a broadcast stream.
   Stream<ControllerFrame> get frames;
 
-  /// Opcjonalny feedback — źródła bez wyświetlacza ignorują wywołanie.
+  /// Optional feedback — sources without a display ignore the call.
   Future<void> sendHapticOrLedState(ControllerFeedbackState state);
 
-  /// Zwalnia zasoby (subskrypcje sensorów, połączenie BLE).
+  /// Releases resources (sensor subscriptions, BLE connection).
   Future<void> dispose();
 }
 
-/// Wejście odczytywane przez pętlę gry raz na tick.
+/// Input read by the game loop once per tick.
 final class InputSnapshot {
   const InputSnapshot({required this.tilt, required this.push});
 

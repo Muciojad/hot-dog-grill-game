@@ -1,5 +1,5 @@
-/// Surowa próbka IMU od źródła (parser BLE, żyroskop telefonu):
-/// przyspieszenia w `g`, `gx` w rad/s, czas urządzenia w ms.
+/// Raw IMU sample from a source (BLE parser, phone gyroscope):
+/// accelerations in `g`, `gx` in rad/s, device time in ms.
 final class ImuSample {
   const ImuSample({
     required this.timestampMs,
@@ -17,6 +17,6 @@ final class ImuSample {
   final double az;
   final double gx;
 
-  /// `false`, gdy którakolwiek oś to NaN/∞ — takiej próbki nie przetwarzamy.
+  /// `false` when any axis is NaN/∞ — such a sample is not processed.
   bool get isFinite => ax.isFinite && ay.isFinite && az.isFinite && gx.isFinite;
 }

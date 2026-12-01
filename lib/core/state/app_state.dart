@@ -1,16 +1,16 @@
 import '../simulation/round_rules.dart';
 
-/// Intencje i fakty sterujące [AppState] (§2.6).
+/// Intents and facts driving [AppState] (§2.6).
 sealed class AppEvent {
   const AppEvent();
 }
 
-/// PLAY lub `Push` w menu startowym.
+/// PLAY or `Push` in the start menu.
 final class PlayRequested extends AppEvent {
   const PlayRequested();
 }
 
-/// Run zakończony porażką; [streak] = liczba zapakowanych parówek.
+/// Run ended in failure; [streak] = number of packed sausages.
 final class RunEnded extends AppEvent {
   const RunEnded({required this.streak, required this.reason})
       : assert(streak >= 0, 'streak must be >= 0');
@@ -22,15 +22,15 @@ final class RunEnded extends AppEvent {
   String toString() => 'RunEnded(streak: $streak, reason: $reason)';
 }
 
-/// TAP / PUSH TO RETRY na podsumowaniu.
+/// TAP / PUSH TO RETRY on the summary screen.
 final class RetryRequested extends AppEvent {
   const RetryRequested();
 }
 
-/// Przepływ ekranów: StartMenu → Playing → RunSummary → Playing (retry).
+/// Screen flow: StartMenu → Playing → RunSummary → Playing (retry).
 ///
-/// Brak powrotu do menu (§2.6 przewiduje tylko retry). Niedozwolone
-/// przejście to no-op: [on] zwraca `this` (ta sama instancja).
+/// No way back to the menu (§2.6 only provides retry). A disallowed
+/// transition is a no-op: [on] returns `this` (the same instance).
 sealed class AppState {
   const AppState();
 

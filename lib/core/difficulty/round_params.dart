@@ -1,4 +1,4 @@
-/// Parametry jednej rundy (parówki) wyliczone przez `DifficultyCurve`.
+/// Parameters of a single round (sausage) computed by `DifficultyCurve`.
 final class RoundParams {
   const RoundParams({
     required this.targetMin,
@@ -9,7 +9,7 @@ final class RoundParams {
     required this.flare,
   });
 
-  /// Złote okno wysmażenia `[targetMin, targetMax]`, zawsze `min < max`.
+  /// Golden doneness window `[targetMin, targetMax]`, always `min < max`.
   final double targetMin;
   final double targetMax;
   final double timeLimitSec;
@@ -43,8 +43,8 @@ final class RoundParams {
       'noise: $noiseSpeed, damping: $linearDamping, flare: $flare)';
 }
 
-/// Harmonogram Flare-Upów w rundzie: wyłączone (wczesne parówki) albo
-/// cykl Telegraph → Active co `intervalSec`.
+/// Flare-Up schedule for a round: disabled (early sausages) or a
+/// Telegraph → Active cycle every `intervalSec`.
 sealed class FlareSchedule {
   const FlareSchedule();
 }
@@ -65,7 +65,7 @@ final class FlaresDisabled extends FlareSchedule {
 final class FlaresEnabled extends FlareSchedule {
   const FlaresEnabled({required this.intervalSec, required this.telegraphSec});
 
-  /// Odstęp między startami kolejnych Flare-Upów; `telegraphSec < intervalSec`.
+  /// Time between consecutive Flare-Up starts; `telegraphSec < intervalSec`.
   final double intervalSec;
   final double telegraphSec;
 

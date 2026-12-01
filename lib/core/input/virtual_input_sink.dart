@@ -1,21 +1,21 @@
-/// Intencje wirtualnego kontrolera (klawiatura, przeciąganie, przycisk
-/// „PACK!”). UI i `KeyboardEvents` gry znają wyłącznie ten interfejs.
+/// Virtual controller intents (keyboard, drag, "PACK!" button).
+/// The UI and the game's `KeyboardEvents` know only this interface.
 abstract interface class VirtualInputSink {
-  /// Docelowy tilt w `[-1, 1]`; wartości spoza zakresu są obcinane,
-  /// NaN/±Inf traktowane jak 0. Bieżący tilt dochodzi do celu płynnie.
+  /// Target tilt in `[-1, 1]`; out-of-range values are clamped,
+  /// NaN/±Inf treated as 0. The current tilt approaches the target smoothly.
   void setTiltTarget(double target);
 
-  /// Puszczenie sterowania — tilt płynnie wraca do 0.
+  /// Control released — tilt smoothly returns to 0.
   void releaseTilt();
 
-  /// Jednorazowy impuls Push (Spacja / „PACK!”).
+  /// One-shot Push impulse (Space / "PACK!").
   void pressPush();
 }
 
-/// Źródło bez własnego zegara: ramki powstają, gdy pętla gry przesuwa czas
-/// (`HotdogForgeGame.update(dt)`, D-019) — zero timerów w warstwie wejścia.
+/// Source without its own clock: frames are produced when the game loop
+/// advances time (`HotdogForgeGame.update(dt)`, D-019) — no timers in the input layer.
 abstract interface class FrameDrivenInput {
-  /// Przesuwa czas o [dtSec] sekund i emituje jedną ramkę; `dtSec ≤ 0`
-  /// lub nieskończone/NaN — bez zmian stanu i bez ramki.
+  /// Advances time by [dtSec] seconds and emits one frame; `dtSec ≤ 0`
+  /// or infinite/NaN — no state change and no frame.
   void advance(double dtSec);
 }

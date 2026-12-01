@@ -4,20 +4,20 @@ import '../../config/game_config.dart';
 import 'controller_input_source.dart';
 import 'imu_sample.dart';
 
-/// Wykrywa Tilt i Push z kolejnych próbek IMU (§2.4).
+/// Detects Tilt and Push from consecutive IMU samples (§2.4).
 ///
-/// Nazwa z prefiksem `Imu`, żeby nie kolidować z widgetem `GestureDetector`.
-/// Czas płynie wyłącznie z `timestampMs` próbek. Cofnięty czas (reboot
-/// urządzenia, zawinięcie uint32 po ~49 dniach) liczy się jako `dt` 0 —
-/// tracimy jedną próbkę upływu czasu, potem liczenie idzie od nowej bazy.
+/// The `Imu` prefix avoids clashing with the `GestureDetector` widget.
+/// Time comes solely from sample `timestampMs`. Time going backwards (device
+/// reboot, uint32 wrap after ~49 days) counts as `dt` 0 — we lose one
+/// sample's worth of elapsed time, then counting resumes from the new base.
 ///
-/// Push to odchylenie modułu przyspieszenia od 1 g w obie strony; przy progu
-/// ≥ 1 g spadek swobodny (moduł → 0) nie może go wyzwolić — reaguje tylko
-/// wyraźne pchnięcie (zamierzone, D-018).
+/// Push is the acceleration magnitude deviating from 1 g in either direction;
+/// with a threshold ≥ 1 g free fall (magnitude → 0) cannot trigger it — only
+/// a deliberate shove does (intended, D-018).
 final class ImuGestureDetector {
   ImuGestureDetector(this._config);
 
-  /// Moduł wektora przyspieszenia w spoczynku (grawitacja), w `g`.
+  /// Acceleration vector magnitude at rest (gravity), in `g`.
   static const double _restMagnitudeG = 1;
 
   final InputConfig _config;
@@ -26,12 +26,12 @@ final class ImuGestureDetector {
   double _tilt = 0;
   double _cooldownLeftMs = 0;
 
-  /// Push możliwy dopiero po próbce poniżej progu — chroni przed fantomowym
-  /// Pushem przy podłączaniu i przed wielokrotnym Pushem z jednego impulsu.
+  /// Push is possible only after a sample below the threshold — guards against
+  /// a phantom Push on connect and multiple Pushes from a single impulse.
   bool _armed = false;
 
-  /// Zapomina stan poprzedniej sesji (nowe połączenie, zmiana źródła):
-  /// kolejna próbka inicjalizuje filtr, a Push wymaga ponownego uzbrojenia.
+  /// Forgets the previous session's state (new connection, source switch):
+  /// the next sample initialises the filter and Push must be re-armed.
   void reset() {
     _lastTimestampMs = null;
     _tilt = 0;
@@ -39,8 +39,8 @@ final class ImuGestureDetector {
     _armed = false;
   }
 
-  /// Ramka dla [sample] albo `null`, gdy próbka ma wartości nieskończone/NaN
-  /// (odrzucona, stan detektora bez zmian).
+  /// Frame for [sample], or `null` when the sample has infinite/NaN values
+  /// (dropped, detector state unchanged).
   ControllerFrame? process(ImuSample sample) {
     if (!sample.isFinite) return null;
     final isFirst = _lastTimestampMs == null;
@@ -91,7 +91,7 @@ final class ImuGestureDetector {
       return false;
     }
     final fires = _armed && _cooldownLeftMs == 0;
-    // Impuls zaczęty w cooldownie też rozbraja — nie odpali po jego końcu.
+    // An impulse started during cooldown also disarms — it won't fire once cooldown ends.
     _armed = false;
     if (fires) _cooldownLeftMs = _config.pushCooldownMs.toDouble();
     return fires;

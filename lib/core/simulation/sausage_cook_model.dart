@@ -1,9 +1,9 @@
-/// Stopień wysmażenia parówki względem złotego okna rundy (§2.3).
+/// Sausage doneness grade relative to the round's golden window (§2.3).
 enum CookGrade { raw, ideal, burnt }
 
-/// Postęp wysmażania jednej parówki: `doneness += heat * baseCookRate * dt`
-/// (§2.2). Ciepło podaje wywołujący (`HeatField.sampleSausage`), więc model
-/// nie zna pola ciepła.
+/// Cooking progress of one sausage: `doneness += heat * baseCookRate * dt`
+/// (§2.2). The caller supplies heat (`HeatField.sampleSausage`), so the model
+/// does not know about the heat field.
 final class SausageCookModel {
   SausageCookModel({required double baseCookRate})
     : assert(baseCookRate > 0, 'baseCookRate must be > 0'),
@@ -12,22 +12,22 @@ final class SausageCookModel {
   final double _baseCookRate;
   double _doneness = 0;
 
-  /// `1.0` = 100%; bez górnego limitu (spalona parówka może mieć `1.2+`).
+  /// `1.0` = 100%; no upper bound (a burnt sausage may reach `1.2+`).
   double get doneness => _doneness;
 
-  /// [heat] `>= 0` (0 = wygaszona strefa), [dt] `>= 0` — pętla gry nigdy nie
-  /// podaje ujemnych; asserty łapią błąd wywołującego w debugu.
+  /// [heat] `>= 0` (0 = cold zone), [dt] `>= 0` — the game loop never passes
+  /// negatives; asserts catch caller bugs in debug.
   void cook(double heat, double dt) {
     assert(heat >= 0, 'heat must be >= 0, got $heat');
     assert(dt >= 0, 'dt must be >= 0, got $dt');
     _doneness += heat * _baseCookRate * dt;
   }
 
-  /// Okno domknięte: `doneness == targetMin` i `== targetMax` to [CookGrade.ideal].
+  /// Closed window: `doneness == targetMin` and `== targetMax` are [CookGrade.ideal].
   CookGrade gradeFor(double targetMin, double targetMax) =>
       gradeOf(_doneness, targetMin, targetMax);
 
-  /// Ocena dowolnej wartości — wspólna reguła dla modelu i `RoundRules`.
+  /// Grades any value — the rule shared by the model and `RoundRules`.
   static CookGrade gradeOf(
     double doneness,
     double targetMin,
@@ -38,6 +38,6 @@ final class SausageCookModel {
     return CookGrade.ideal;
   }
 
-  /// Nowa parówka zaczyna od surowej.
+  /// A new sausage starts raw.
   void reset() => _doneness = 0;
 }

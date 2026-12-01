@@ -1,6 +1,6 @@
 import 'game_config.dart';
 
-/// Skąd pochodzi config bieżącego runu (pokazywane w menu, D-004).
+/// Where the current run's config came from (shown in the menu, D-004).
 enum ConfigSource { live, cachedLive, bundled }
 
 final class ConfigLoadResult {
@@ -10,20 +10,20 @@ final class ConfigLoadResult {
   final ConfigSource source;
 }
 
-/// Dostarcza zwalidowany config na start runu (spec §4).
+/// Provides a validated config at run start (spec §4).
 abstract interface class GameConfigRepository {
   Future<ConfigLoadResult> load();
 }
 
-/// Surowy tekst configu z jednego źródła (RuntimeDeck, asset).
-/// Niepowodzenie sygnalizuje wyjątkiem ([Exception]).
+/// Raw config text from a single source (RuntimeDeck, asset).
+/// Signals failure by throwing an [Exception].
 abstract interface class ConfigSourceReader {
   Future<String> read();
 }
 
-/// Trwały zapis ostatniego poprawnego live configu (surowy tekst).
+/// Persistent store of the last valid live config (raw text).
 abstract interface class ConfigCache {
-  /// `null`, gdy cache jest pusty.
+  /// `null` when the cache is empty.
   Future<String?> read();
 
   Future<void> write(String raw);

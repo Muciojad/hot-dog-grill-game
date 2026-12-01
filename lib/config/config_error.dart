@@ -1,18 +1,18 @@
-/// Powód odrzucenia configu. `path` wskazuje miejsce w JSON
-/// (np. `difficulty.targetMinRange[1]`; `$` = cały dokument).
+/// Reason a config was rejected. `path` points into the JSON
+/// (e.g. `difficulty.targetMinRange[1]`; `$` = whole document).
 sealed class ConfigError {
   const ConfigError(this.path);
 
   final String path;
 
-  /// Czytelny opis do logów i ekranu debug.
+  /// Human-readable description for logs and the debug screen.
   String get message;
 
   @override
   String toString() => '$path: $message';
 }
 
-/// Tekst nie jest poprawnym JSON-em.
+/// Text is not valid JSON.
 final class MalformedJson extends ConfigError {
   const MalformedJson(this.details) : super(r'$');
 
@@ -22,7 +22,7 @@ final class MalformedJson extends ConfigError {
   String get message => 'malformed JSON ($details)';
 }
 
-/// Brak wymaganego klucza.
+/// Required key is missing.
 final class MissingField extends ConfigError {
   const MissingField(super.path);
 
@@ -30,7 +30,7 @@ final class MissingField extends ConfigError {
   String get message => 'missing field';
 }
 
-/// Wartość ma inny typ niż oczekiwany.
+/// Value has an unexpected type.
 final class WrongType extends ConfigError {
   const WrongType(super.path, {required this.expected, required this.actual});
 
@@ -41,7 +41,7 @@ final class WrongType extends ConfigError {
   String get message => 'expected $expected, got $actual';
 }
 
-/// Typ się zgadza, ale wartość łamie regułę dziedziny.
+/// Type matches, but the value violates a domain rule.
 final class OutOfDomain extends ConfigError {
   const OutOfDomain(
     super.path, {
@@ -56,7 +56,7 @@ final class OutOfDomain extends ConfigError {
   String get message => 'value $value violates: $constraint';
 }
 
-/// Config w wersji schematu, której ten klient nie zna.
+/// Config uses a schema version this client does not know.
 final class UnsupportedSchemaVersion extends ConfigError {
   const UnsupportedSchemaVersion({required this.found, required this.supported})
     : super('schemaVersion');

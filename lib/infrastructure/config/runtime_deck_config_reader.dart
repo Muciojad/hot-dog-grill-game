@@ -2,7 +2,7 @@ import 'package:http/http.dart' as http;
 
 import '../../config/config_repository.dart';
 
-/// Odpowiedź RuntimeDeck inna niż 200 (401 zły klucz, 404 brak configu…).
+/// Non-200 RuntimeDeck response (401 bad key, 404 missing config…).
 final class ConfigFetchException implements Exception {
   const ConfigFetchException(this.statusCode);
 
@@ -12,10 +12,10 @@ final class ConfigFetchException implements Exception {
   String toString() => 'ConfigFetchException: HTTP $statusCode';
 }
 
-/// `GET {baseUrl}/runtime/configuration/{configKey}` z nagłówkiem `X-API-Key`
-/// (docs/runtimedeckAPi.txt). Timeout nakłada `LayeredConfigRepository`;
-/// nie anuluje on żądania, więc właściciel [http.Client] (bootstrap)
-/// odpowiada za jego `close()`.
+/// `GET {baseUrl}/runtime/configuration/{configKey}` with an `X-API-Key` header
+/// (docs/runtimedeckAPi.txt). `LayeredConfigRepository` applies the timeout;
+/// it does not cancel the request, so the [http.Client] owner (bootstrap)
+/// is responsible for calling `close()`.
 final class RuntimeDeckConfigReader implements ConfigSourceReader {
   RuntimeDeckConfigReader({
     required this._client,

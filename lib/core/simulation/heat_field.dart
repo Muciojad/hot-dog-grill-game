@@ -10,11 +10,11 @@ export '../difficulty/round_params.dart'
 export 'flare_cycle.dart'
     show FlareActive, FlareIdle, FlarePhase, FlareTelegraph, FlareZonePhase;
 
-/// Dyskretne 1D pole ciepła rusztu `x ∈ [-1, 1]` (§2.2): dryfujący szum
-/// węgielków × mnożnik Flare-Upu, próbkowany w środkach `cellCount` komórek.
+/// Discrete 1D grill heat field `x ∈ [-1, 1]` (§2.2): drifting coal noise
+/// × Flare-Up multiplier, sampled at the centers of `cellCount` cells.
 ///
-/// Deterministyczne — jedyne źródła zmienności to wstrzyknięty [math.Random]
-/// (fazy fal szumu, położenie stref flare) i `dt` podawane do [tick].
+/// Deterministic — the only sources of variation are the injected [math.Random]
+/// (noise wave phases, flare zone positions) and the `dt` passed to [tick].
 final class HeatField {
   HeatField({required HeatConfig config, required math.Random random})
     : _config = config,
@@ -34,9 +34,9 @@ final class HeatField {
     _recompute();
   }
 
-  /// Kształt szumu (stałe algorytmu, nie balansu): liczba falowa w `x`,
-  /// prędkość względna (znak = kierunek dryfu), waga. Siłę i tempo
-  /// dryfu ustawiają `noiseAmplitude` z configu i `noiseSpeed` rundy.
+  /// Noise shape (algorithm constants, not balance): wavenumber in `x`,
+  /// relative speed (sign = drift direction), weight. Drift strength and rate
+  /// come from config `noiseAmplitude` and the round's `noiseSpeed`.
   static const _waves = <({double k, double omega, double weight})>[
     (k: 1.7, omega: 1.0, weight: 1.0),
     (k: 3.9, omega: -1.6, weight: 0.6),
@@ -53,15 +53,15 @@ final class HeatField {
   double _noiseTime = 0;
   double _noiseSpeed = 0;
 
-  /// Read-only widok ciepła komórek (od lewej) — dla renderu węgielków.
+  /// Read-only view of cell heat (left to right) — for rendering coals.
   List<double> get cells => _cellsView;
 
   FlarePhase get flarePhase => _flare.phase;
 
-  /// Środek komórki [index] w `x ∈ [-1, 1]`.
+  /// Center of cell [index] in `x ∈ [-1, 1]`.
   double cellCenterX(int index) => -1 + (index + 0.5) * 2 / _cells.length;
 
-  /// Nowa runda: tempo dryfu i harmonogram flare; szum płynie dalej bez skoku.
+  /// New round: drift rate and flare schedule; noise continues without a jump.
   void startRound({required double noiseSpeed, required FlareSchedule flare}) {
     if (!(noiseSpeed >= 0) || noiseSpeed.isInfinite) {
       throw ArgumentError.value(noiseSpeed, 'noiseSpeed', 'must be >= 0');
@@ -80,8 +80,8 @@ final class HeatField {
     _recompute();
   }
 
-  /// Ciepło w [x] — liniowa interpolacja między środkami komórek; poza
-  /// skrajnymi środkami (i poza rusztem) wartość skrajnej komórki.
+  /// Heat at [x] — linear interpolation between cell centers; beyond the
+  /// outermost centers (and off the grill) the outermost cell's value.
   double heatAt(double x) {
     if (x.isNaN) throw ArgumentError.value(x, 'x', 'must not be NaN');
     final n = _cells.length;
@@ -93,7 +93,7 @@ final class HeatField {
     return _cells[i] + (_cells[i + 1] - _cells[i]) * f;
   }
 
-  /// Średnie ciepło pod parówką: lewy koniec, środek, prawy koniec (§2.2).
+  /// Mean heat under the sausage: left end, middle, right end (§2.2).
   double sampleSausage(double x, double halfWidth) =>
       (heatAt(x - halfWidth) + heatAt(x) + heatAt(x + halfWidth)) / 3;
 

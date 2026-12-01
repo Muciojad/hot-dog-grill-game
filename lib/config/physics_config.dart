@@ -1,6 +1,6 @@
 part of 'game_config.dart';
 
-/// Parametry Forge2D parówki na ruszcie.
+/// Forge2D parameters of the sausage on the grill.
 final class PhysicsConfig {
   const PhysicsConfig({
     required this.tiltForce,
@@ -11,7 +11,7 @@ final class PhysicsConfig {
   factory PhysicsConfig._read(JsonSection s) => PhysicsConfig(
     tiltForce: s.doubleWhere('tiltForce', _positive, '> 0'),
     wallRestitution: s.doubleWhere('wallRestitution', _unit, 'in [0, 1]'),
-    // 0.5 = parówka szeroka na cały ruszt, nie ma gdzie się turlać.
+    // 0.5 = sausage spans the whole grill, no room to roll.
     sausageHalfWidthNorm: s.doubleWhere(
       'sausageHalfWidthNorm',
       (v) => v > 0 && v < 0.5,

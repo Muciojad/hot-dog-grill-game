@@ -1,22 +1,22 @@
 import '../simulation/round_rules.dart';
 
-/// Zdarzenia sterujące [RoundState]. Odmierzanie czasu (spawn, animacja
-/// pakowania) należy do `RunSession` — maszyna tylko przechodzi między stanami.
+/// Events driving [RoundState]. Timing (spawn, pack animation) belongs to
+/// `RunSession` — the machine only moves between states.
 sealed class RoundEvent {
   const RoundEvent();
 }
 
-/// Parówka wylądowała na ruszcie.
+/// The sausage landed on the grill.
 final class SpawnCompleted extends RoundEvent {
   const SpawnCompleted();
 }
 
-/// `Push` w złotym oknie — `RoundRules` zwróciło `RoundPacked`.
+/// `Push` within the golden window — `RoundRules` returned `RoundPacked`.
 final class PackAccepted extends RoundEvent {
   const PackAccepted();
 }
 
-/// `RoundRules` zwróciło `RoundFailed`.
+/// `RoundRules` returned `RoundFailed`.
 final class RoundLost extends RoundEvent {
   const RoundLost(this.reason);
 
@@ -26,17 +26,17 @@ final class RoundLost extends RoundEvent {
   String toString() => 'RoundLost($reason)';
 }
 
-/// Koniec animacji przelotu do bułki.
+/// The fly-into-bun animation finished.
 final class PackAnimationCompleted extends RoundEvent {
   const PackAnimationCompleted();
 }
 
-/// Stan jednej parówki: Spawning → Grilling → Packing → Spawning (następna)
-/// albo Grilling → [Failed] (stan końcowy).
+/// State of one sausage: Spawning → Grilling → Packing → Spawning (next one)
+/// or Grilling → [Failed] (terminal state).
 ///
-/// Niedozwolone przejście to no-op: [on] zwraca `this` (ta sama instancja).
-/// `Push` i timery przychodzą asynchronicznie, więc spóźnione zdarzenie nie
-/// może ani wywrócić gry, ani podwoić pakowania.
+/// A disallowed transition is a no-op: [on] returns `this` (the same instance).
+/// `Push` and timers arrive asynchronously, so a late event can neither
+/// crash the game nor double a pack.
 sealed class RoundState {
   const RoundState();
 
@@ -103,7 +103,7 @@ final class Packing extends RoundState {
   String toString() => 'Packing';
 }
 
-/// Stan końcowy — każde kolejne zdarzenie jest ignorowane.
+/// Terminal state — every further event is ignored.
 final class Failed extends RoundState {
   const Failed(this.reason);
 

@@ -100,7 +100,9 @@ Konfiguracja gry nie jest hardkodowana w logice. Wszystkie parametry pochodzą z
   "physics": {
     "tiltForce": 28.0,
     "wallRestitution": 0.35,
-    "sausageHalfWidthNorm": 0.08
+    "sausageHalfWidthNorm": 0.03,
+    "grillWidthM": 10.0,
+    "maxFrameDtSec": 0.05
   },
   "difficulty": {
     "maxRoundForFullScale": 30,

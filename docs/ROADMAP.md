@@ -138,7 +138,7 @@
 
 ## Etap S5 — Grywalna pętla (na docelowych sprite'ach, D-014)
 
-### R-016 [ ] Composition root + Forge2DGame + ruch parówki — Etap S5
+### R-016 [x] Composition root + Forge2DGame + ruch parówki — Etap S5
 - **Cel:** parówka (sprite `sausage_raw`) turla się po ruszcie (`grill_bg_coals` + `grill_grate`) między bandami, sterowana Tiltem.
 - **Spec:** §2.1, §5 (`app/`, `game/`), docs/assets.txt
 - **Pliki:** lib/app/app_bootstrap.dart, lib/main.dart, lib/game/hotdog_forge_game.dart, lib/game/components/sausage_body_component.dart, lib/game/components/grill_background_component.dart, pubspec.yaml (assets)

@@ -1,14 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hot_dog_grill/app/app_env.dart';
-import 'package:hot_dog_grill/main.dart';
 
 void main() {
-  testWidgets('placeholder app renders the game title', (tester) async {
-    await tester.pumpWidget(const PlaceholderApp());
-
-    expect(find.text('Hot-Dog Grill Rush'), findsOneWidget);
-  });
-
   group('AppEnv.hasRuntimeDeck', () {
     // Assumes `flutter test` WITHOUT `--dart-define-from-file=env.json` (as CI).
     test('is false when no dart-defines are passed', () {

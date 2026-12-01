@@ -51,6 +51,8 @@ void main() {
       expect(config.heat.noiseAmplitude, 0.45);
       expect(config.heat.flareUpZoneHalfWidthNorm, 0.25);
       expect(config.physics.tiltForce, 28.0);
+      expect(config.physics.grillWidthM, 10.0);
+      expect(config.physics.maxFrameDtSec, 0.05);
       expect(config.difficulty.maxRoundForFullScale, 30);
       expect(config.difficulty.targetMinRange, const Range(0.68, 0.87));
       expect(config.difficulty.roundTimeLimitRangeSec, const Range(11.0, 5.5));
@@ -203,6 +205,24 @@ void main() {
       expect(
         _errorOf(GameConfig.fromJson(json)),
         _errorAt<MissingField>('input.bleStaleResyncCount'),
+      );
+    });
+
+    for (final key in ['grillWidthM', 'maxFrameDtSec']) {
+      test('missing physics.$key → MissingField (old live rejected)', () {
+        final json = _validJson();
+        _section(json, 'physics').remove(key);
+        expect(
+          _errorOf(GameConfig.fromJson(json)),
+          _errorAt<MissingField>('physics.$key'),
+        );
+      });
+    }
+
+    test('physics.grillWidthM as string → WrongType', () {
+      expect(
+        _errorWith('physics', 'grillWidthM', '10'),
+        _errorAt<WrongType>('physics.grillWidthM'),
       );
     });
 
@@ -359,6 +379,7 @@ void main() {
       ('heat', 'flareUpZoneHalfWidthNorm', 1.0),
       ('physics', 'wallRestitution', 0.0),
       ('physics', 'wallRestitution', 1.0),
+      ('physics', 'maxFrameDtSec', 0.25),
       ('difficulty', 'maxRoundForFullScale', 1),
       ('difficulty', 'breathWavePeriod', 1),
       ('difficulty', 'breathWaveAmplitude', 0.0),
@@ -403,6 +424,12 @@ void main() {
       ('physics', 'wallRestitution', 1.01, 'physics.wallRestitution'),
       ('physics', 'sausageHalfWidthNorm', 0, 'physics.sausageHalfWidthNorm'),
       ('physics', 'sausageHalfWidthNorm', 0.5, 'physics.sausageHalfWidthNorm'),
+      ('physics', 'grillWidthM', 0, 'physics.grillWidthM'),
+      ('physics', 'grillWidthM', -1, 'physics.grillWidthM'),
+      ('physics', 'grillWidthM', double.nan, 'physics.grillWidthM'),
+      ('physics', 'maxFrameDtSec', 0, 'physics.maxFrameDtSec'),
+      ('physics', 'maxFrameDtSec', -0.01, 'physics.maxFrameDtSec'),
+      ('physics', 'maxFrameDtSec', 0.2501, 'physics.maxFrameDtSec'),
       ('round', 'spawnDurationSec', 0, 'round.spawnDurationSec'),
       ('round', 'packAnimationSec', 0, 'round.packAnimationSec'),
       ('round', 'packAnimationSec', -0.1, 'round.packAnimationSec'),

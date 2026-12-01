@@ -28,3 +28,4 @@ flutter:
   uses-material-design: true
   assets:
     - assets/config/grill_config.json
+    - assets/images/

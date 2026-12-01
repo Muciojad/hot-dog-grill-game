@@ -63,6 +63,7 @@ void main() {
       expect(config.input.tiltFilterTimeConstantMs, 80);
       expect(config.input.pushThresholdG, 1.2);
       expect(config.input.pushCooldownMs, 250);
+      expect(config.input.virtualTiltRampPerSec, 6.0);
     });
 
     test('parse(String) accepts the raw asset text', () {
@@ -173,6 +174,15 @@ void main() {
       expect(
         _errorOf(GameConfig.fromJson(json)),
         _errorAt<MissingField>('input'),
+      );
+    });
+
+    test('missing input.virtualTiltRampPerSec → MissingField (old live rejected)', () {
+      final json = _validJson();
+      _section(json, 'input').remove('virtualTiltRampPerSec');
+      expect(
+        _errorOf(GameConfig.fromJson(json)),
+        _errorAt<MissingField>('input.virtualTiltRampPerSec'),
       );
     });
 
@@ -457,6 +467,8 @@ void main() {
       ),
       ('input', 'pushThresholdG', 0, 'input.pushThresholdG'),
       ('input', 'pushCooldownMs', -1, 'input.pushCooldownMs'),
+      ('input', 'virtualTiltRampPerSec', 0, 'input.virtualTiltRampPerSec'),
+      ('input', 'virtualTiltRampPerSec', -1, 'input.virtualTiltRampPerSec'),
     ];
     for (final (section, key, value, path) in rejected) {
       test('$section.$key = $value → OutOfDomain', () {

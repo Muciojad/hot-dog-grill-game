@@ -107,7 +107,7 @@
 - **Pliki:** lib/core/input/controller_input_source.dart, lib/core/input/gesture_detector.dart, test/core/gesture_detector_test.dart
 - **DoD:** `ControllerFrame`, `ControllerFeedbackState`, `InputSnapshot`; filtr dolnoprzepustowy tiltu, próg + cooldown Push (parametry w nowej sekcji `GameConfig.input`); testy: szum nie wyzwala Push, jeden impuls = jeden Push, tilt w `[-1,1]`.
 
-### R-012 [ ] Wirtualny kontroler (klawiatura + dotyk) — Etap S4
+### R-012 [x] Wirtualny kontroler (klawiatura + dotyk) — Etap S4
 - **Cel:** domyślne sterowanie web/desktop: strzałki/A-D/przeciąganie = Tilt, Spacja/„PACK!” = Push.
 - **Spec:** §3 pkt 3
 - **Pliki:** lib/core/input/virtual_input_sink.dart, lib/infrastructure/input/keyboard_touch_input.dart, test/infrastructure/keyboard_touch_input_test.dart

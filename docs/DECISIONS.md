@@ -27,6 +27,7 @@
 | D-017 | 2026-12-01 | [arch] [sim] [config] [spec-change] | `RunSession`: `tick(dt, sausageX, push)` → `List<GameEvent>`, sekcja `round` w configu, nadwyżka `dt` przepada |
 | D-018 | 2026-12-01 | [arch] [input] [config] [anticheat] [spec-change] | Kontrakt wejścia, `ImuGestureDetector`, sekcja `input`, cooldown ≥ odstęp kadencji Anti-Cheat |
 | D-019 | 2026-12-01 | [arch] [workflow] | Audyt Flame: kod S2–S4 zostaje bez zmian, idiomy Flame obowiązkowe w `lib/game` (`docs/FLAME_GUIDELINES.md`) |
+| D-020 | 2026-12-01 | [arch] [input] [config] [anticheat] [spec-change] | Wirtualny kontroler: rampa tiltu `virtualTiltRampPerSec`, Push z cooldownem bez bufora, ramki z `advance(dt)` |
 
 ## Wpisy
 
@@ -124,3 +125,8 @@
 - **Kontekst:** obawa, że projekt implementuje własne pętle zamiast Flame. Audyt R-000…R-011: Flame + Forge2D są w spec (§1, §2.1, §5) i w `pubspec.yaml` od R-002; w `lib/` brak jakiejkolwiek pętli gry (`Ticker`/`Timer`/`Future.delayed`), `main.dart` to placeholder. Cały kod to czysty Dart w `core`/`config` z krokiem `tick(dt)`.
 - **Decyzja:** nic nie jest przepisywane ani usuwane. `RunSession`/`HeatField`/`FlareCycle`/FSM/input zostają modelem wołanym z `HotdogForgeGame.update(dt)` (jedno miejsce tykania, clamp `dt` przez nowe pole `maxFrameDt` w R-016). W `lib/game`, `lib/ui/overlays` obowiązują idiomy Flame z `docs/FLAME_GUIDELINES.md` (efekty, `ParticleSystemComponent`, `CameraComponent`, `overlayBuilderMap`, `HasGameReference`, `KeyboardEvents` → `VirtualInputSink`, `HasTimeScale`, `AudioPool`). Reguły gry nie trafiają do `TimerComponent`/efektów.
 - **Konsekwencje:** wpisy R-012, R-016–R-018, R-020, R-023, R-025 doprecyzowane o API Flame (zakres bez zmian). R-023: „pule cząsteczek” → limit cząsteczek/emiterów z configu. `flame_test` tylko po zgodzie użytkownika.
+
+### D-020 · 2026-12-01 · [arch] [input] [config] [anticheat] [spec-change] Wirtualny kontroler (klawiatura + dotyk)
+- **Kontekst:** R-012 — §3 pkt 3 nie określał, jak wygładzać skokowe wejście z klawiszy, jak ograniczać spam Spacji ani skąd brać zegar ramek bez własnych timerów (D-019).
+- **Decyzja:** `VirtualInputSink` (`setTiltTarget` z clampem, NaN/Inf → 0, `releaseTilt`, `pressPush`) + osobny `FrameDrivenInput.advance(dtSec)` (ISP: overlaye nie tykają czasu). `KeyboardTouchInput`: tilt dąży do celu liniowo z nowym wymaganym polem `input.virtualTiltRampPerSec` (> 0, asset 6.0, dopisane do §4.1), bez przestrzelenia; Push trzymany do najbliższej ramki, cooldown `pushCooldownMs` liczony od ramki, w której Push wyszedł (nie od naciśnięcia — inaczej skok `dt` skracał odstęp poniżej progu), naciśnięcie w cooldownie przepada (bez bufora) — ta sama reguła kadencji Anti-Cheat co D-018. `advance` z `dt ≤ 0`/NaN/Inf → brak ramki; `timestampMs` = zsumowany czas gry, `seqNum` zawija się jak uint16, pola IMU = 0.
+- **Konsekwencje:** gra (R-016) mapuje klawisze na −1/0/+1 w `KeyboardEvents` i woła `advance(dt)` w `update` przed `InputLatch.take()`. Live config bez `virtualTiltRampPerSec` → fallback do assetu.

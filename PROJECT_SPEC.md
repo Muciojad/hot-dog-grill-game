@@ -129,7 +129,8 @@ Konfiguracja gry nie jest hardkodowana w logice. Wszystkie parametry pochodzą z
     "tiltDeadZone": 0.05,
     "tiltFilterTimeConstantMs": 80,
     "pushThresholdG": 1.2,
-    "pushCooldownMs": 250
+    "pushCooldownMs": 250,
+    "virtualTiltRampPerSec": 6.0
   }
 }
 ```

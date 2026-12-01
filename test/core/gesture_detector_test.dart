@@ -20,6 +20,7 @@ InputConfig _config({
   tiltFilterTimeConstantMs: tiltFilterTimeConstantMs,
   pushThresholdG: pushThresholdG,
   pushCooldownMs: pushCooldownMs,
+  virtualTiltRampPerSec: 6,
 );
 
 /// Spoczynek = grawitacja na osi z (`az = 1 g`).

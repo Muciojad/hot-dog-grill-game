@@ -8,6 +8,7 @@ final class InputConfig {
     required this.tiltFilterTimeConstantMs,
     required this.pushThresholdG,
     required this.pushCooldownMs,
+    required this.virtualTiltRampPerSec,
   });
 
   factory InputConfig._read(JsonSection s) => InputConfig(
@@ -24,6 +25,11 @@ final class InputConfig {
     ),
     pushThresholdG: s.doubleWhere('pushThresholdG', _positive, '> 0'),
     pushCooldownMs: s.intWhere('pushCooldownMs', _nonNegative, '>= 0'),
+    virtualTiltRampPerSec: s.doubleWhere(
+      'virtualTiltRampPerSec',
+      _positive,
+      '> 0',
+    ),
   );
 
   /// Przechył (składowa `ax`), przy którym tilt osiąga ±1.
@@ -40,6 +46,10 @@ final class InputConfig {
 
   /// Czas po Pushu, w którym kolejne impulsy są ignorowane.
   final int pushCooldownMs;
+
+  /// Tempo (jednostki tiltu na sekundę), z jakim wirtualny kontroler
+  /// (klawiatura/dotyk) zbliża tilt do celu — także przy powrocie do 0.
+  final double virtualTiltRampPerSec;
 
   /// Cooldown krótszy niż minimalny odstęp z Anti-Cheat pozwoliłby uczciwemu
   /// graczowi przekroczyć `maxPushCadenceHz` i zostać oflagowanym.

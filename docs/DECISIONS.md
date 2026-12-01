@@ -26,6 +26,7 @@
 | D-016 | 2026-12-01 | [arch] [sim] | Maszyny stanów App/Round: `on(event)`, niedozwolone przejście = no-op, bez powrotu do menu |
 | D-017 | 2026-12-01 | [arch] [sim] [config] [spec-change] | `RunSession`: `tick(dt, sausageX, push)` → `List<GameEvent>`, sekcja `round` w configu, nadwyżka `dt` przepada |
 | D-018 | 2026-12-01 | [arch] [input] [config] [anticheat] [spec-change] | Kontrakt wejścia, `ImuGestureDetector`, sekcja `input`, cooldown ≥ odstęp kadencji Anti-Cheat |
+| D-019 | 2026-12-01 | [arch] [workflow] | Audyt Flame: kod S2–S4 zostaje bez zmian, idiomy Flame obowiązkowe w `lib/game` (`docs/FLAME_GUIDELINES.md`) |
 
 ## Wpisy
 
@@ -118,3 +119,8 @@
 - **Kontekst:** R-011 — §3 nie określał, kto liczy `tiltX`/`isPushTriggered`, jak zbierać ramki ~50 Hz do ticków ~60 fps ani parametrów detekcji.
 - **Decyzja:** źródła IMU podają `ImuSample` (g, rad/s, czas urządzenia) do `ImuGestureDetector` (nazwa bez kolizji z widgetem `GestureDetector`) → `ControllerFrame`; próbka NaN/Inf → `null`, stan bez zmian. Tilt: `ax / tiltFullScaleG`, clamp, martwa strefa z przeskalowaniem, EMA `α = 1 − exp(−dt/τ)`, pierwsza próbka inicjalizuje filtr. Push: `|‖a‖ − 1 g| > pushThresholdG` (ściśle), uzbrojenie dopiero po próbce pod progiem, cooldown jako licznik malejący o `dt`; cofnięty czas (reboot, zawinięcie uint32) = `dt` 0. `InputLatch` trzyma Push do `take()` → `InputSnapshot`. Nowa wymagana sekcja `input` (dopisana do §4.1) + reguła `pushCooldownMs ≥ 1000 / antiCheat.maxPushCadenceHz`.
 - **Konsekwencje:** `ImuSample` w osobnym pliku (parsery R-013/R-014 nie zależą od detektora). Źródło woła `reset()` przy każdym nowym połączeniu (R-015) — inaczej uzbrojenie z poprzedniej sesji pozwala na fantomowy Push. Przy progu ≥ 1 g spadek swobodny nigdy nie wyzwala Push (reaguje tylko pchnięcie). R-014: `timestampMs` czytać `getUint32`. Live config bez sekcji `input` → fallback do assetu.
+
+### D-019 · 2026-12-01 · [arch] [workflow] Audyt Flame i guideline warstwy gry
+- **Kontekst:** obawa, że projekt implementuje własne pętle zamiast Flame. Audyt R-000…R-011: Flame + Forge2D są w spec (§1, §2.1, §5) i w `pubspec.yaml` od R-002; w `lib/` brak jakiejkolwiek pętli gry (`Ticker`/`Timer`/`Future.delayed`), `main.dart` to placeholder. Cały kod to czysty Dart w `core`/`config` z krokiem `tick(dt)`.
+- **Decyzja:** nic nie jest przepisywane ani usuwane. `RunSession`/`HeatField`/`FlareCycle`/FSM/input zostają modelem wołanym z `HotdogForgeGame.update(dt)` (jedno miejsce tykania, clamp `dt` przez nowe pole `maxFrameDt` w R-016). W `lib/game`, `lib/ui/overlays` obowiązują idiomy Flame z `docs/FLAME_GUIDELINES.md` (efekty, `ParticleSystemComponent`, `CameraComponent`, `overlayBuilderMap`, `HasGameReference`, `KeyboardEvents` → `VirtualInputSink`, `HasTimeScale`, `AudioPool`). Reguły gry nie trafiają do `TimerComponent`/efektów.
+- **Konsekwencje:** wpisy R-012, R-016–R-018, R-020, R-023, R-025 doprecyzowane o API Flame (zakres bez zmian). R-023: „pule cząsteczek” → limit cząsteczek/emiterów z configu. `flame_test` tylko po zgodzie użytkownika.

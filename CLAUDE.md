@@ -8,6 +8,7 @@ Top-down gra zręcznościowa 2D (Flutter + Flame + Forge2D): turlasz parówkę p
 | `STATUS.md` (poniżej, zawsze w kontekście) | stan prac: następny krok, kolejka, ostatnio zrobione, aktywne pułapki |
 | `docs/ROADMAP.md` | tylko wpis bieżącego taska: `Grep "^### R-0NN" -A 20` |
 | `PROJECT_SPEC.md` | tylko sekcje wskazane w polu **Spec** taska (GDD, protokół BLE §3, kontrakt JSON §4.1, struktura katalogów §5) |
+| `docs/FLAME_GUIDELINES.md` | przy taskach w `lib/game`, `lib/ui/overlays`, `lib/app` (R-012, R-016+): idiomy Flame/Forge2D, kolejność `update` — D-019 |
 | `docs/DECISIONS.md` | **tylko w razie potrzeby**: task wskazuje `D-xxx`, dotykasz obszaru z tagu w Indeksie, albo coś jest sprzeczne/niejasne |
 
 @STATUS.md

@@ -113,6 +113,7 @@
 - **Pliki:** lib/core/input/virtual_input_sink.dart, lib/infrastructure/input/keyboard_touch_input.dart, test/infrastructure/keyboard_touch_input_test.dart
 - **Zależy od:** R-011
 - **DoD:** UI woła wyłącznie interfejs `VirtualInputSink` (bez importu infrastructure); płynny powrót tiltu do 0; test emisji ramek.
+- **Flame (D-019):** klawiatura przez mixin `KeyboardEvents` gry → `VirtualInputSink` (podpięcie w R-016); przyciski dotykowe jako overlay → ten sam sink; `keyboard_touch_input.dart` bez importu Flame.
 
 ### R-013 [ ] Żyroskop telefonu + automatyczny wybór wejścia — Etap S4
 - **Cel:** telefon z żyroskopem → gyro, reszta → wirtualny kontroler, połączone BLE → kontroler.
@@ -143,6 +144,7 @@
 - **Pliki:** lib/app/app_bootstrap.dart, lib/main.dart, lib/game/hotdog_forge_game.dart, lib/game/components/sausage_body_component.dart, lib/game/components/grill_background_component.dart, pubspec.yaml (assets)
 - **Zależy od:** R-005, R-013
 - **DoD:** Constructor DI w `AppBootstrap` (config → input → game); siła = `tilt * tiltForce`; damping/restitution z configu; ruch tylko w osi X; działa w Chrome z klawiaturą; sprite skalowany do wymiarów bryły z configu (nie odwrotnie), proporcje bryły zgodne z grafiką 256×512; ruszt nad węglami; poprawne skalowanie przy różnych proporcjach ekranu; przełączalny tryb debug (hitboxy Flame).
+- **Flame (D-019):** `GameWidget` w `main`; `CameraComponent.withFixedResolution`/`visibleGameSize`; `images.loadAll` w `onLoad`; `HasGameReference`; nowe pole configu `maxFrameDt` (clamp `dt`); kolejność w `update` wg `docs/FLAME_GUIDELINES.md` §1.
 - **Decyzje:** D-014
 - **Uwagi (z R-005, D-011):** `LayeredConfigRepository(live: env.hasRuntimeDeck ? RuntimeDeckConfigReader(...) : null, …, liveTimeout: <stała bootstrapu>)`; bootstrap jest właścicielem `http.Client` i woła `close()` (timeout nie anuluje żądania); ręczny smoke live configu w Chrome (CORS dla `X-API-Key`).
 
@@ -152,6 +154,7 @@
 - **Pliki:** lib/game/components/coal_bed_component.dart, lib/game/hotdog_forge_game.dart, lib/game/components/sausage_body_component.dart
 - **Zależy od:** R-010, R-016
 - **DoD:** komponenty tylko czytają stan i reagują na `GameEvent` (zero reguł gry); żar = 16 instancji `flame_glow` z `BlendMode.plus`, jasność wg ciepła komórki; telegraph mruga, active świeci; cross-fade opacity `sausage_raw` → `sausage_cooked` → `sausage_burnt` wg doneness; debug-tekst doneness/czas/ciepło (w trybie debug).
+- **Flame (D-019):** 16× `SpriteComponent` z `paint.blendMode = BlendMode.plus`; cross-fade przez `opacity` (`HasPaint`) liczone co klatkę, bez efektów-tweenów dla stanu ciągłego.
 - **Decyzje:** D-014
 
 ### R-018 [ ] Push → bułka, spawn, porażki — Etap S5
@@ -160,6 +163,7 @@
 - **Pliki:** lib/game/components/bun_target_component.dart, lib/game/hotdog_forge_game.dart
 - **Zależy od:** R-017
 - **DoD:** bułka jako sprite `hotdog_bun_open`; przelot ~0.35 s (z configu), body wyłączone z fizyki na czas lotu; restart runu bez przeładowania gry (< 0.3 s); grywalne od początku do porażki.
+- **Flame (D-019):** lot = `MoveEffect` + `EffectController(duration: z configu)`; restart = `RunSession.restart()` + reset body, bez przebudowy gry.
 - **Decyzje:** D-014
 
 ## Etap S6 — UI (idiomatyczne MVP)
@@ -177,6 +181,7 @@
 - **Pliki:** lib/ui/overlays/{start_menu_overlay.dart, hud_overlay.dart, summary_overlay.dart, touch_controls_overlay.dart}
 - **Zależy od:** R-019, R-012
 - **DoD:** PLAY / Push startuje; TAP/PUSH TO RETRY < 0.3 s; kontrolki dotykowe tylko przy wirtualnym wejściu; czytelne na 360 px i desktopie.
+- **Flame (D-019):** overlaye przez `GameWidget.overlayBuilderMap` + `game.overlays.add/remove`.
 
 ### R-021 [ ] Best Score — Etap S6
 - **Cel:** trwały rekord i badge NEW RECORD.
@@ -197,7 +202,8 @@
 - **Spec:** §2.2, §2.3, §2.4; D-006, D-009
 - **Pliki:** lib/game/components/vfx_manager.dart, lib/game/components/sausage_body_component.dart, lib/config/game_config.dart (sekcja `juice`)
 - **Zależy od:** R-022
-- **DoD:** efekty wyzwalane wyłącznie przez `GameEvent`; intensywności w `GameConfig.juice` (w tym `stepTime` animacji `spark_sheet` i parametry `burst_star` — D-009); pule cząsteczek, stabilne FPS na web mobile.
+- **DoD:** efekty wyzwalane wyłącznie przez `GameEvent`; intensywności w `GameConfig.juice` (w tym `stepTime` animacji `spark_sheet` i parametry `burst_star` — D-009); limit liczby cząsteczek/emiterów z configu, stabilne FPS na web mobile.
+- **Flame (D-019):** `ParticleSystemComponent`, `SpriteAnimationComponent`, shake jako efekt na `camera.viewfinder`, hitstop przez `timeScale` (`HasTimeScale`), squash & stretch przez `ScaleEffect`.
 
 ### R-024 [ ] Juice UI + haptyka + LED — Etap S7
 - **Cel:** pop licznika, pulsowanie złotego okna i strefy zagrożenia, animacje podsumowania, wibracje i LED kontrolera.
@@ -212,6 +218,7 @@
 - **Pliki:** lib/infrastructure/audio/sfx_player.dart, lib/core/audio/sfx_port.dart, assets/audio/*, assets/audio/CREDITS.md, lib/config/game_config.dart (sekcja `audio`)
 - **Zależy od:** R-023
 - **DoD:** `flame_audio`; SFX wyzwalane przez `GameEvent`; odblokowanie audio po pierwszym geście na web; mute w menu; licencje dźwięków w CREDITS.
+- **Flame (D-019):** `AudioPool` dla krótkich SFX, `FlameAudio.bgm` dla pętli skwierczenia.
 - **Decyzje:** D-007
 
 ## Etap S8 — Anti-Cheat, firmware, CI/CD

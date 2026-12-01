@@ -24,6 +24,12 @@ description: Use when writing, refactoring, or designing any Dart/Flutter/Flame 
   - `Overlay` (View) w `lib/ui/overlays/` jest maksymalnie głupi — tylko renderuje `UiState` i przekazuje zdarzenia do Presentera.
 - **Data-driven:** zero magicznych liczb w logice. Wszystkie parametry gry, balansu, fizyki i Anti-Cheat pochodzą z niemutowalnego `GameConfig` ładowanego z JSON.
 
+## 3a. Flame / Forge2D (D-019)
+- Kod w `lib/game` pisz według `docs/FLAME_GUIDELINES.md` (przeczytaj przed pierwszą zmianą w tej warstwie).
+- Jedno miejsce tykania symulacji: `HotdogForgeGame.update(dt)` (clamp `dt` → `InputLatch.take()` → `RunSession.tick` → rozesłanie `GameEvent` → `super.update`). Zero `Timer.periodic`/`Ticker`/`Future.delayed` do logiki gry.
+- Tweeny, cząsteczki, shake, hitstop, overlaye, klawiatura, audio = gotowe API Flame (efekty, `ParticleSystemComponent`, `camera.viewfinder`, `HasTimeScale`, `overlayBuilderMap`, `KeyboardEvents` → `VirtualInputSink`, `AudioPool`) — nie piszemy własnych odpowiedników.
+- Komponenty tylko czytają stan `core` / reagują na `GameEvent`; reguły gry nigdy w `update` komponentu ani w `TimerComponent`.
+
 ## 4. Konwencje nazw i styl Darta
 - Pliki i katalogi: `snake_case.dart`.
 - Klasy, enumy, typedefy: `UpperCamelCase`.

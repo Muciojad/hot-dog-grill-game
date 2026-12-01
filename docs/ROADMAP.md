@@ -23,7 +23,212 @@
 - **DoD:** hooki przetestowane na przykładowym pakiecie; `git init`.
 - **Decyzje:** D-001, D-002, D-003
 
-### R-001 [ ] Ułożenie roadmapy technicznej — Etap S0
+### R-001 [x] Ułożenie roadmapy technicznej — Etap S0
 - **Cel:** rozpisać etapy S1+ na taski R-0NN (~100–250 linii diffu każdy) w tym pliku i ustawić kolejkę w STATUS.md.
 - **Spec:** PROJECT_SPEC.md całość (jednorazowo).
 - **DoD:** każdy task ma Cel/Spec/Pliki/DoD; pierwszy task S1 = scaffold Fluttera + `analysis_options.yaml` + CI szkic.
+- **Decyzje:** D-004, D-005, D-006, D-007
+
+## Etap S1 — Fundament
+
+### R-002 [ ] Scaffold Fluttera + lint + szkic CI — Etap S1
+- **Cel:** pusty, uruchamialny projekt (Web + Android) ze ścisłą analizą statyczną i CI uruchamiającym analyze + test.
+- **Spec:** §5 (struktura katalogów), §1 (stack)
+- **Pliki:** pubspec.yaml, analysis_options.yaml, lib/main.dart, lib/app/app_env.dart, env.example.json, test/smoke_test.dart, .github/workflows/ci.yml, web/, android/
+- **DoD:** `flutter create --platforms=web,android`; zależności: flame, flame_forge2d, universal_ble, sensors_plus, shared_preferences, http (wersje przypięte); `analysis_options` ścisły (strict-casts/inference/raw-types + lints); `dart analyze --fatal-infos` = 0; `flutter test` zielony; `flutter run -d chrome` pokazuje placeholder; CI: analyze + test na push/PR; hook Stop zaczyna działać (usunąć pułapkę ze STATUS).
+- **Decyzje:** D-007
+
+### R-003 [ ] Prompty do generowania assetów AI — Etap S1
+- **Cel:** `docs/ASSET_PROMPTS.md` z gotowymi promptami do każdego pliku z `docs/assets.txt` (spójny styl, top-down, łatwe wycięcie tła).
+- **Spec:** docs/assets.txt, §2.1 (perspektywa), §5 (`assets/images/`)
+- **Pliki:** docs/ASSET_PROMPTS.md
+- **DoD:** blok „Style Bible” (styl, paleta HEX, oświetlenie z góry, kamera 90° ortho, brak cienia rzucanego na tło, brak tekstu/ramek) + wspólny negative prompt; per plik: rozmiar, kompozycja, prompt pozytywny; instrukcja tła do wycięcia (jednolite tło w kolorze nieobecnym w obiekcie, margines ≥ 8%); procedura identycznej sylwetki dla 3 stanów parówki (najpierw `sausage_cooked`, potem img2img/inpaint tego samego obrazu); checklist postprocessingu (usunięcie tła, przycięcie do rozmiaru, pivot w centrum, `flame_glow`/`smoke_puff` w bieli/skali szarości do tintowania); propozycja opcjonalnych assetów (iskra, gwiazdka burstu) — dodanie tylko za zgodą użytkownika.
+
+## Etap S2 — Konfiguracja (data-driven)
+
+### R-004 [ ] GameConfig + walidacja + lokalny JSON — Etap S2
+- **Cel:** niemutowalny `GameConfig` parsowany z JSON z czytelnymi błędami walidacji.
+- **Spec:** §4, §4.1, §2.5
+- **Pliki:** lib/config/game_config.dart, assets/config/grill_config.json, test/config/game_config_test.dart
+- **DoD:** podmodele `HeatConfig/PhysicsConfig/DifficultyConfig/AntiCheatConfig` (sekcje `input`/`juice`/`audio` dochodzą w swoich taskach); `fromJson` zwraca wynik lub sealed błąd (brak pola, zły typ, wartość poza dziedziną, nieobsługiwany `schemaVersion`); `Range<double>` dla par `[d0, d1]`; testy: poprawny JSON z assetu, każdy rodzaj błędu, wartości brzegowe.
+
+### R-005 [ ] Repozytoria configu: live → cache → asset — Etap S2
+- **Cel:** gra zawsze startuje z poprawnym configiem; live wygrywa, ostatni poprawny live jest cache'owany, asset to ostateczny fallback.
+- **Spec:** §4; D-004
+- **Pliki:** lib/config/config_repository.dart (`GameConfigRepository`, `ConfigSourceReader`, `ConfigCache`, `ConfigLoadResult`, `ConfigSource {live, cachedLive, bundled}`), lib/config/layered_config_repository.dart, lib/infrastructure/config/{asset_json_config_repository.dart, runtime_deck_config_reader.dart, prefs_config_cache.dart}, test/config/layered_config_repository_test.dart
+- **Zależy od:** R-004
+- **DoD:** testy na fake'ach: live OK → zapis do cache + `source=live`; live timeout / błąd HTTP / niepoprawny JSON → cache; cache pusty lub uszkodzony → asset; niepoprawny live nie nadpisuje cache; brak kluczy RuntimeDeck → od razu `bundled` bez zapytania sieciowego; timeout wstrzykiwany z bootstrapu.
+- **Decyzje:** D-004
+
+## Etap S3 — Symulacja (czysty Dart)
+
+### R-006 [ ] DifficultyCurve — Etap S3
+- **Cel:** numer parówki → `difficulty ∈ [0,1]` → parametry rundy.
+- **Spec:** §2.5, §4.1 (`difficulty`)
+- **Pliki:** lib/core/difficulty/difficulty_curve.dart, test/core/difficulty_curve_test.dart
+- **Zależy od:** R-004
+- **DoD:** `RoundParams` (targetMin/Max, timeLimit, noiseSpeed, flare interval/telegraph lub brak, damping); fala oddechu; clamp ≥ `maxRoundForFullScale`; testy: #1, #15, #30, #100, trend rosnący, brak Flare-Upów przed `flareUpStartRound`, zawsze `targetMin < targetMax`.
+
+### R-007 [ ] HeatField + Flare-Upy — Etap S3
+- **Cel:** deterministyczne (seed) 1D pole ciepła z dryfującym szumem i cyklem Telegraph → Active.
+- **Spec:** §2.2
+- **Pliki:** lib/core/simulation/heat_field.dart, test/core/heat_field_test.dart
+- **Zależy od:** R-006
+- **DoD:** wstrzykiwany `Random`; `tick(dt)`, `heatAt(x)` z interpolacją, `sampleSausage(x, halfWidth)`; read-only widok komórek do renderu; fazy flare jako sealed; testy: zakresy wartości, determinizm dla seeda, clamp na krańcach, pełny cykl flare, brak flare gdy wyłączone.
+
+### R-008 [ ] SausageCookModel + RoundRules — Etap S3
+- **Cel:** wysmażanie, ocena raw/ideal/burnt, timer i powody porażki.
+- **Spec:** §2.2 (próbkowanie), §2.3, §2.4
+- **Pliki:** lib/core/simulation/sausage_cook_model.dart, lib/core/simulation/round_rules.dart, test/core/sausage_cook_model_test.dart
+- **Zależy od:** R-007
+- **DoD:** `CookGrade {raw, ideal, burnt}`, `FailReason {burnt, undercooked, timeout}`; burnt → natychmiastowy fail; Push < targetMin → undercooked; timeout; testy granic (`== targetMin`, `== targetMax` → ideal), duże `dt`.
+
+### R-009 [ ] Maszyny stanów App/Round — Etap S3
+- **Cel:** sealed `AppState` (StartMenu | Playing | RunSummary) i `RoundState` (Spawning | Grilling | Packing | Failed) z jawnymi przejściami.
+- **Spec:** §2.6, §5 (`core/state`)
+- **Pliki:** lib/core/state/app_state.dart, lib/core/state/round_state.dart, test/core/state_machine_test.dart
+- **DoD:** polityka niedozwolonych przejść ustalona w planie taska; exhaustive `switch` bez `default`; testy wszystkich przejść dozwolonych i niedozwolonych.
+
+### R-010 [ ] RunSession + zdarzenia domenowe — Etap S3
+- **Cel:** czysty orkiestrator runu: `tick(dt, InputSnapshot)` składa difficulty + heat + cook + rules i emituje zdarzenia dla warstwy juice.
+- **Spec:** §2.3–§2.5; D-006
+- **Pliki:** lib/core/simulation/run_session.dart, lib/core/simulation/game_event.dart, test/core/run_session_test.dart
+- **Zależy od:** R-006, R-007, R-008, R-009
+- **DoD:** sealed `GameEvent` (`SausageSpawned`, `EnteredGoldenWindow`, `LeftGoldenWindow`, `FlareTelegraph`, `FlareActive`, `Packed(streak)`, `RunFailed(reason)`); pozycja parówki podawana z zewnątrz (fizyka zostaje w Forge2D); testy: scenariusz sukcesu, każdy rodzaj porażki, streak, restart resetuje stan.
+- **Decyzje:** D-006
+
+## Etap S4 — Wejście
+
+### R-011 [ ] ControllerInputSource + GestureDetector — Etap S4
+- **Cel:** wspólny kontrakt wejścia i czysta detekcja Push/Tilt z surowego IMU.
+- **Spec:** §3, §2.4
+- **Pliki:** lib/core/input/controller_input_source.dart, lib/core/input/gesture_detector.dart, test/core/gesture_detector_test.dart
+- **DoD:** `ControllerFrame`, `ControllerFeedbackState`, `InputSnapshot`; filtr dolnoprzepustowy tiltu, próg + cooldown Push (parametry w nowej sekcji `GameConfig.input`); testy: szum nie wyzwala Push, jeden impuls = jeden Push, tilt w `[-1,1]`.
+
+### R-012 [ ] Wirtualny kontroler (klawiatura + dotyk) — Etap S4
+- **Cel:** domyślne sterowanie web/desktop: strzałki/A-D/przeciąganie = Tilt, Spacja/„PACK!” = Push.
+- **Spec:** §3 pkt 3
+- **Pliki:** lib/core/input/virtual_input_sink.dart, lib/infrastructure/input/keyboard_touch_input.dart, test/infrastructure/keyboard_touch_input_test.dart
+- **Zależy od:** R-011
+- **DoD:** UI woła wyłącznie interfejs `VirtualInputSink` (bez importu infrastructure); płynny powrót tiltu do 0; test emisji ramek.
+
+### R-013 [ ] Żyroskop telefonu + automatyczny wybór wejścia — Etap S4
+- **Cel:** telefon z żyroskopem → gyro, reszta → wirtualny kontroler, połączone BLE → kontroler.
+- **Spec:** §3 pkt 2; D-005
+- **Pliki:** lib/infrastructure/input/phone_gyro_input.dart, lib/core/input/input_source_selector.dart, test/core/input_source_selector_test.dart
+- **Zależy od:** R-011, R-012
+- **DoD:** wstrzykiwane `InputCapabilities` (hasGyro, isMobile, bleAvailable); uprawnienie DeviceMotion na iOS web po geście; brak próbek przez N ms → fallback na wirtualny; testy macierzy wyboru.
+- **Decyzje:** D-005
+
+### R-014 [ ] BleImuPacketParser + kodowanie LED — Etap S4
+- **Cel:** czysty parser 14-bajtowych ramek i enkoder stanu LED — kontrakt wspólny z firmware.
+- **Spec:** §3 pkt 1
+- **Pliki:** lib/core/input/ble_imu_packet_parser.dart, lib/core/input/ble_protocol.dart (UUID-y, stałe), test/core/ble_imu_packet_parser_test.dart
+- **DoD:** little-endian, skala ×1000; testy: poprawna ramka, za krótka/za długa, skrajne int16/uint16, wrap `seqNum`, wykrycie zgubionych ramek.
+
+### R-015 [ ] BleTrikiSimulatorInput + flow łączenia — Etap S4
+- **Cel:** przycisk „Podłącz kontroler (M5Stack)” łączy przez `universal_ble` (Android + Web Bluetooth) i przełącza wejście.
+- **Spec:** §3 pkt 1; D-005
+- **Pliki:** lib/infrastructure/input/ble_triki_simulator_input.dart, android/app/src/main/AndroidManifest.xml
+- **Zależy od:** R-013, R-014
+- **DoD:** skan z `withServices`; Notify → parser → `ControllerFrame`; Write Without Response dla LED; uprawnienia BLUETOOTH_SCAN/CONNECT; rozłączenie → powrót do domyślnego wejścia; przycisk ukryty bez BLE (Safari/Firefox); test ręczny z firmware (R-028) lub emulatorem nRF Connect.
+
+## Etap S5 — Grywalna pętla (placeholdery)
+
+### R-016 [ ] Composition root + Forge2DGame + ruch parówki — Etap S5
+- **Cel:** parówka (prostokąt) turla się między bandami rusztu sterowana Tiltem.
+- **Spec:** §2.1, §5 (`app/`, `game/`)
+- **Pliki:** lib/app/app_bootstrap.dart, lib/main.dart, lib/game/hotdog_forge_game.dart, lib/game/components/sausage_body_component.dart, lib/game/components/grill_background_component.dart
+- **Zależy od:** R-005, R-013
+- **DoD:** Constructor DI w `AppBootstrap` (config → input → game); siła = `tilt * tiltForce`; damping/restitution z configu; ruch tylko w osi X; działa w Chrome z klawiaturą.
+
+### R-017 [ ] RunSession w grze + wizualizacja żaru — Etap S5
+- **Cel:** gra tyka `RunSession`; 16 komórek żaru i kolor parówki pokazują stan symulacji.
+- **Spec:** §2.2, §2.3
+- **Pliki:** lib/game/components/coal_bed_component.dart, lib/game/hotdog_forge_game.dart, lib/game/components/sausage_body_component.dart
+- **Zależy od:** R-010, R-016
+- **DoD:** komponenty tylko czytają stan i reagują na `GameEvent` (zero reguł gry); telegraph mruga, active świeci; tint parówki raw → ideal → burnt; debug-tekst doneness/czas.
+
+### R-018 [ ] Push → bułka, spawn, porażki — Etap S5
+- **Cel:** kompletna pętla: pakowanie w złotym oknie, przelot do bułki, kolejna parówka, porażka kończy run.
+- **Spec:** §2.4, §2.3
+- **Pliki:** lib/game/components/bun_target_component.dart, lib/game/hotdog_forge_game.dart
+- **Zależy od:** R-017
+- **DoD:** przelot ~0.35 s (z configu), body wyłączone z fizyki na czas lotu; restart runu bez przeładowania gry (< 0.3 s); grywalne od początku do porażki na placeholderach.
+
+## Etap S6 — UI (idiomatyczne MVP)
+
+### R-019 [ ] Presentery Menu / HUD / Summary + przepływ AppState — Etap S6
+- **Cel:** czyste presentery z `ValueNotifier<UiState>` sterowane `AppState` i `GameEvent`.
+- **Spec:** §2.6; §5 (`ui/presenters`)
+- **Pliki:** lib/ui/presenters/{menu_presenter.dart, hud_presenter.dart, summary_presenter.dart}, test/ui/presenters/*_test.dart
+- **Zależy od:** R-009, R-010
+- **DoD:** niemutowalne UiState; menu pokazuje źródło configu (`LIVE • RuntimeDeck` / `CACHED` / `LOCAL`) i aktywne wejście; testy mapowania zdarzeń → UiState; zero importów Material/Flame (hook).
+
+### R-020 [ ] Overlaye + kontrolki ekranowe — Etap S6
+- **Cel:** głupie widgety: menu, HUD (pasek wysmażenia ze złotym oknem, timer, streak), podsumowanie, przyciski dotykowe.
+- **Spec:** §2.6
+- **Pliki:** lib/ui/overlays/{start_menu_overlay.dart, hud_overlay.dart, summary_overlay.dart, touch_controls_overlay.dart}
+- **Zależy od:** R-019, R-012
+- **DoD:** PLAY / Push startuje; TAP/PUSH TO RETRY < 0.3 s; kontrolki dotykowe tylko przy wirtualnym wejściu; czytelne na 360 px i desktopie.
+
+### R-021 [ ] Best Score — Etap S6
+- **Cel:** trwały rekord i badge NEW RECORD.
+- **Spec:** §2.6, §5 (`core/persistence`)
+- **Pliki:** lib/core/persistence/score_repository.dart, lib/infrastructure/persistence/local_score_repository.dart, test/infrastructure/local_score_repository_test.dart
+- **Zależy od:** R-019
+- **DoD:** zapis tylko przy poprawie; uszkodzona wartość → 0; rekord w menu i podsumowaniu.
+
+## Etap S7 — Juice, grafika, audio
+
+### R-022 [ ] Sprite'y zamiast placeholderów — Etap S7
+- **Cel:** grafiki z `assets/images/` w grze.
+- **Spec:** docs/assets.txt, docs/ASSET_PROMPTS.md
+- **Pliki:** lib/game/components/*, pubspec.yaml (assets), assets/images/*
+- **Zależy od:** R-018, wygenerowane assety (R-003)
+- **DoD:** cross-fade opacity raw → cooked → burnt wg doneness; `flame_glow` z `BlendMode.plus` nad żarem; ruszt nad węglami; poprawne skalowanie przy różnych proporcjach ekranu.
+
+### R-023 [ ] VfxManager: cząsteczki, shake, hitstop — Etap S7
+- **Cel:** para, dym, iskry, burst przy pakowaniu, screen shake na flare, hitstop + squash & stretch przy sukcesie, złoty połysk w oknie, rotacja sprite'a od `vx`.
+- **Spec:** §2.2, §2.3, §2.4; D-006
+- **Pliki:** lib/game/components/vfx_manager.dart, lib/game/components/sausage_body_component.dart, lib/config/game_config.dart (sekcja `juice`)
+- **Zależy od:** R-022
+- **DoD:** efekty wyzwalane wyłącznie przez `GameEvent`; intensywności w `GameConfig.juice`; pule cząsteczek, stabilne FPS na web mobile.
+
+### R-024 [ ] Juice UI + haptyka + LED — Etap S7
+- **Cel:** pop licznika, pulsowanie złotego okna i strefy zagrożenia, animacje podsumowania, wibracje i LED kontrolera.
+- **Spec:** §2.6, §3 (LED)
+- **Pliki:** lib/ui/overlays/*, lib/ui/presenters/*, lib/app/app_bootstrap.dart
+- **Zależy od:** R-020, R-023, R-015
+- **DoD:** `sendHapticOrLedState` odzwierciedla idle/cooking/sweet_spot/danger; `HapticFeedback` na Androidzie; animacje nie opóźniają retry.
+
+### R-025 [ ] Audio SFX — Etap S7
+- **Cel:** skwierczenie (głośność ∝ ciepło), buchnięcie flare, pakowanie, porażka, nowy rekord.
+- **Spec:** — (rozszerzenie scope, D-007)
+- **Pliki:** lib/infrastructure/audio/sfx_player.dart, lib/core/audio/sfx_port.dart, assets/audio/*, assets/audio/CREDITS.md, lib/config/game_config.dart (sekcja `audio`)
+- **Zależy od:** R-023
+- **DoD:** `flame_audio`; SFX wyzwalane przez `GameEvent`; odblokowanie audio po pierwszym geście na web; mute w menu; licencje dźwięków w CREDITS.
+- **Decyzje:** D-007
+
+## Etap S8 — Anti-Cheat, firmware, CI/CD
+
+### R-026 [ ] Telemetria + AntiCheatValidator — Etap S8
+- **Cel:** deterministyczna weryfikacja runu + dyskretny badge w podsumowaniu.
+- **Spec:** §1, §3 (`seqNum`), §4.1 (`antiCheat`), §2.6
+- **Pliki:** lib/core/anticheat/{telemetry.dart, anticheat_validator.dart}, test/core/anticheat_validator_test.dart
+- **Zależy od:** R-010, R-014
+- **DoD:** reguły: kadencja Push ≤ `maxPushCadenceHz`, runda ≥ `minRoundDurationMs`, integralność wysmażenia (rekonstrukcja z telemetrii ± tolerancja), wariancja gyro dla BLE, ciągłość `seqNum`; wynik sealed `Verified | Suspicious(reasons)`; progi tylko z configu; testy każdej reguły na granicy.
+
+### R-027 [ ] CI/CD: Web → GitHub Pages + APK + README — Etap S8
+- **Cel:** push na `main` publikuje grę; README prezentuje projekt rekruterom.
+- **Spec:** §5 (`ci_deploy.yml`)
+- **Pliki:** .github/workflows/ci_deploy.yml, README.md
+- **Zależy od:** R-020
+- **DoD:** analyze → test → build web (`--dart-define` z GitHub Secrets, `--base-href`) → Pages; APK jako artefakt; README: GIF/wideo, diagram warstw, opis BLE i firmware, uruchomienie lokalne.
+
+### R-028 [ ] Firmware M5Stack Atom Matrix (PlatformIO) — Etap S8
+- **Cel:** kontroler wysyła 14-bajtowe ramki IMU ~50 Hz i pokazuje stan gry na matrycy 5×5.
+- **Spec:** §3 pkt 1
+- **Pliki:** firmware/platformio.ini, firmware/src/main.cpp, firmware/include/ble_protocol.h, firmware/README.md
+- **Zależy od:** R-014 (UUID-y i format wspólne z `ble_protocol.dart`)
+- **DoD:** NimBLE GATT server z Service UUID z R-014; Notify 14 B little-endian (MPU6886, skala ×1000, timestamp, seqNum); Write Without Response → kolory LED (0 niebieski, 1 pomarańczowy, 2 zielony, 3 czerwony); opcjonalnie przycisk jako Push; połączenie z Chrome (Web Bluetooth) i Androidem.

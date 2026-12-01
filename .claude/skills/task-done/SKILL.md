@@ -26,7 +26,7 @@ description: Use when a task/chunk is finished or the session must stop mid-task
 Format: Kontekst / Decyzja / Konsekwencje, max ~6 linii.
 
 ## 3. Commit
-Pokaż `git status --short` i proponowany komunikat (`R-0NN: <co>`). Commituj po potwierdzeniu użytkownika (albo od razu, jeśli w tej sesji wprost kazał commitować po taskach). Nigdy nie dodawaj `env.json`.
+Pokaż `git status --short` i proponowany komunikat: krótki, opisowy, jedna linia po angielsku (np. `implemented input interface contract`), **bez** stopek typu `Co-Authored-By: Claude…` (zasada użytkownika, nadpisuje domyślną atrybucję). Commituj po potwierdzeniu użytkownika (albo od razu, jeśli w tej sesji wprost kazał commitować po taskach). Nigdy nie dodawaj `env.json`.
 
 ## 4. Zakończenie — zawsze tym blokiem
 ```

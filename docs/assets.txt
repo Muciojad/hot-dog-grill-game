@@ -1,0 +1,10 @@
+Styl: stylized vibrant 2D arcade / casual cartoon, perspektywa strictly top-down (90° orthographic overhead view), miękkie oświetlenie z góry, spójna paleta, PNG z przezroczystym tłem (poza bazą węgielków).
+Lista plików w assets/images/:
+grill_bg_coals.png (1024x1024, bez przezroczystości) — wygaszone ciemne węgielki z góry.
+grill_grate.png (1024x1024, PNG transparent) — ciemny metalowy ruszt z prętami.
+sausage_raw.png (256x512, PNG transparent) — pionowa parówka, surowy bladoróżowy kolor.
+sausage_cooked.png (256x512, PNG transparent) — identyczna sylwetka i wymiary, złocistobrązowa z paskami grilla (płynny cross-fade opacity z sausage_raw).
+sausage_burnt.png (256x512, PNG transparent) — identyczna sylwetka, zwęglona z popękaną skórką.
+hotdog_bun_open.png (512x512, PNG transparent) — otwarta puszysta bułka widziana z góry (cel przelotu u góry ekranu).
+flame_glow.png (256x256, PNG transparent) — miękka radialna poświata ognia/żaru (renderowana z BlendMode.plus).
+smoke_puff.png (128x128, PNG transparent) — biała chmurka dymu (tintowana w kodzie: biała para / złoty błysk / czarny dym).

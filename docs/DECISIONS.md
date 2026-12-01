@@ -11,6 +11,10 @@
 | D-001 | 2026-12-01 | [workflow] | Stan prac w STATUS / ROADMAP / DECISIONS, cykl `/task-start` → `/task-done` → `/clear` |
 | D-002 | 2026-12-01 | [workflow] [arch] | Hooki: twarde granice warstw po edycji, miękki analyze, pełny `--fatal-infos` na Stop |
 | D-003 | 2026-12-01 | [spec-change] | `ProjectOverview.md` → `PROJECT_SPEC.md`, naprawiony blok kodu, sekcja §5 |
+| D-004 | 2026-12-01 | [config] [arch] | Priorytet configu: live → cache ostatniego poprawnego live → asset |
+| D-005 | 2026-12-01 | [ble] [arch] [ui] | Automatyczny wybór wejścia; BLE tylko dla własnego firmware, jeden build |
+| D-006 | 2026-12-01 | [arch] [sim] [ui] | Sealed `GameEvent` z `RunSession` jako jedyny wyzwalacz juice |
+| D-007 | 2026-12-01 | [spec-change] [ci] | Scope: Web + Android, audio SFX, firmware w `firmware/` |
 
 ## Wpisy
 
@@ -26,3 +30,21 @@
 ### D-003 · 2026-12-01 · [spec-change] Plik specyfikacji
 - **Decyzja:** zmiana nazwy na `PROJECT_SPEC.md`; zamknięty niedomknięty blok ```json w §4.1; drzewo katalogów jako §5 w bloku `text`.
 - **Uwaga:** tytuł specyfikacji wspomina „Claude Workflow”, ale takiej sekcji brak — workflow żyje w CLAUDE.md i tym pliku.
+
+### D-004 · 2026-12-01 · [config] [arch] Priorytet źródeł configu
+- **Kontekst:** gra musi działać offline, a live config z RuntimeDeck ma pierwszeństwo.
+- **Decyzja:** `LayeredConfigRepository` (czysty Dart, `lib/config`): live (z timeoutem) → ostatni poprawny live z lokalnego cache → `assets/config/grill_config.json`. Do cache trafia wyłącznie config po walidacji; niepoprawny live nigdy nie nadpisuje cache. Brak kluczy RuntimeDeck → od razu asset. Nowy config obowiązuje od następnego runu, nigdy w trakcie. `ConfigSource {live, cachedLive, bundled}` pokazywany w menu.
+- **Konsekwencje:** start gry nie czeka dłużej niż timeout; asset musi zawsze przechodzić walidację (test).
+
+### D-005 · 2026-12-01 · [ble] [arch] [ui] Wybór wejścia i zakres BLE
+- **Kontekst:** BLE nie ma standardowego profilu kontrolera IMU; Web Bluetooth wymaga znanego Service UUID; protokół Triki jest zamknięty.
+- **Decyzja:** domyślnie telefon z żyroskopem → `PhoneGyroInput`, w przeciwnym razie → wirtualny kontroler (klawiatura + dotyk). Połączony BLE nadpisuje wybór; rozłączenie wraca do domyślnego. BLE łączy się tylko z własnym firmware M5Stack (UUID z `ble_protocol.dart`). Jeden build dla wszystkich; przycisk BLE ukryty, gdy platforma go nie obsługuje. Wybór robi czysty `InputSourceSelector` z wstrzykiwanymi `InputCapabilities`.
+- **Konsekwencje:** recenzenci bez sprzętu widzą funkcję, a demo działania pokazuje README (wideo).
+
+### D-006 · 2026-12-01 · [arch] [sim] [ui] Zdarzenia domenowe jako źródło juice
+- **Decyzja:** `RunSession` (czysty Dart) emituje sealed `GameEvent`. VFX, screen shake, hitstop, haptyka, LED, audio i animacje HUD reagują wyłącznie na zdarzenia/stan — nie liczą reguł gry.
+- **Konsekwencje:** logika testowalna bez Flame; dodawanie efektów nie dotyka `lib/core`.
+
+### D-007 · 2026-12-01 · [spec-change] [ci] Zakres projektu
+- **Decyzja:** platformy: Web (główny deploy, GitHub Pages) + Android (APK jako artefakt CI); iOS poza zakresem. Dodane do zakresu ponad spec: audio SFX (R-025, `flame_audio`, sekcja `audio` w configu) oraz firmware M5Stack w `firmware/` (R-028, PlatformIO). Lista assetów graficznych: `docs/assets.txt`, prompty: `docs/ASSET_PROMPTS.md` (R-003).
+- **Konsekwencje:** nowe zależności (`flame_audio`) tylko w `game`/`infrastructure`; hooki Dart nie obejmują `firmware/`.

@@ -17,13 +17,20 @@ Zanim napiszesz kod produkcyjny dla nowego modułu/chunku:
 
 ## FAZA B — PO wygenerowaniu chunku (Review przed commitem)
 Po napisaniu kodu i przejściu lokalnego `dart analyze --fatal-infos` oraz `flutter test`:
-1. Uruchom `git add -N .`, potem `git diff` i `git status --short` — bez `add -N` nowe pliki są niewidoczne w diffie.
-2. **Sprawdzenie integralności testów:** zweryfikuj każdy zmieniony plik w `test/`. Jeśli jakakolwiek asercja została osłabiona lub zmieniona pod kod produkcyjny — **oznacz to jako BLOCKER** i natychmiast zgłoś użytkownikowi.
-3. **Równoległy review subagentów:** uruchom równolegle subagentów:
-   - `arch-reviewer` (audyt SOLID, warstw, wzorców, data-driven),
-   - `test-and-bug-reviewer` (audyt jakości testów, luk w edge case'ach i błędów runtime).
-   Przekaż obu subagentom: ID taska (`R-0NN`) + 1-zdaniowy cel, **pełną listę zmienionych i nowych plików** oraz uzgodnione edge case'y z FAZY A (nie mają historii rozmowy).
-4. Zbierz wyniki w jedną zwięzłą checklistę podzieloną na:
+1. **Zbierz i przefiltruj zmiany (robi to główna sesja, nie subagenci):**
+   - `git add -N lib test` (żeby nowe pliki miały liczniki linii), potem `git diff HEAD --stat -- lib test pubspec.yaml assets/config` i `git status --short`.
+   - Do review idą tylko: `lib/**/*.dart`, `test/**/*.dart` (bez `*.g.dart`/`*.freezed.dart`), oraz `pubspec.yaml` / `assets/config/*.json`, jeśli się zmieniły. Platformy (`android/`, `web/`…), lockfile, binaria, `docs/` — **nigdy**.
+2. **Sprawdzenie integralności testów:** zweryfikuj każdy zmieniony plik w `test/` (`git diff HEAD -- test`). Jeśli jakakolwiek asercja została osłabiona lub zmieniona pod kod produkcyjny — **oznacz to jako BLOCKER** i natychmiast zgłoś użytkownikowi.
+3. **Bramka kosztu — dobierz poziom review do rozmiaru zmiany (`.dart` w `lib/`+`test/`):**
+   - **0 plików `.dart`** (scaffold, docs, config narzędzi) → bez subagentów; krótka checklista inline.
+   - **≤ ~120 linii diffu** → review inline przez główną sesję według checklist z `.claude/agents/*.md` (masz już kontekst — subagent tylko by go odtwarzał).
+   - **> ~120 linii** → równoległe subagenty (krok 4).
+   - Użytkownik może jawnie zażądać subagentów niezależnie od progu.
+4. **Równoległy review subagentów** (tylko gdy bramka pozwala) — każdy dostaje **swoją** listę, nie wspólną:
+   - `arch-reviewer` → pliki z `lib/` (+ `pubspec.yaml`/config, jeśli zmienione),
+   - `test-and-bug-reviewer` → pliki z `test/` + pliki `lib/` z testowaną logiką (zwykle `lib/core/`, `lib/infrastructure/`).
+   W prompcie: ID taska (`R-0NN`) + 1-zdaniowy cel, lista plików z oznaczeniem `nowy`/`zmieniony`, uzgodnione edge case'y z FAZY A (tylko dla test-reviewera) i 1–2 zdania „na co szczególnie patrzeć” (np. „nowa sealed class stanu rundy w `round_state.dart`”). Nie wklejaj diffu do promptu — agent pobierze go sam per plik.
+5. Zbierz wyniki w jedną zwięzłą checklistę podzieloną na:
    - `BLOCKERS` (do naprawy natychmiast),
    - `SUGGESTIONS` (decyzja użytkownika: poprawiamy czy odrzucamy),
    - `DECISIONS` — czy coś z chunku kwalifikuje się na wpis `D-0NN` (zapis stanu i commit robi `/task-done`).

@@ -15,6 +15,7 @@ InputConfig _config({int pushCooldownMs = _cooldownMs}) => InputConfig(
   pushCooldownMs: pushCooldownMs,
   virtualTiltRampPerSec: _ramp,
   gyroSampleTimeoutMs: 1000,
+  bleStaleResyncCount: 25,
 );
 
 /// Collects frames; the broadcast stream delivers them asynchronously, so

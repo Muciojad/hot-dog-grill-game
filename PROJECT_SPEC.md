@@ -131,7 +131,8 @@ Konfiguracja gry nie jest hardkodowana w logice. Wszystkie parametry pochodzą z
     "pushThresholdG": 1.2,
     "pushCooldownMs": 250,
     "virtualTiltRampPerSec": 6.0,
-    "gyroSampleTimeoutMs": 1000
+    "gyroSampleTimeoutMs": 1000,
+    "bleStaleResyncCount": 25
   }
 }
 ```

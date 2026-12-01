@@ -10,6 +10,7 @@ final class InputConfig {
     required this.pushCooldownMs,
     required this.virtualTiltRampPerSec,
     required this.gyroSampleTimeoutMs,
+    required this.bleStaleResyncCount,
   });
 
   factory InputConfig._read(JsonSection s) => InputConfig(
@@ -32,6 +33,7 @@ final class InputConfig {
       '> 0',
     ),
     gyroSampleTimeoutMs: s.intWhere('gyroSampleTimeoutMs', (v) => v > 0, '> 0'),
+    bleStaleResyncCount: s.intWhere('bleStaleResyncCount', (v) => v > 0, '> 0'),
   );
 
   /// Tilt (`ax` component) at which the output reaches ±1.
@@ -57,6 +59,10 @@ final class InputConfig {
   /// device has no usable motion sensor — input falls back to virtual for
   /// the rest of the session (D-021).
   final int gyroSampleTimeoutMs;
+
+  /// This many consecutive stale BLE packets mean the firmware restarted its
+  /// `seqNum` without disconnecting — the decoder resynchronises (D-023).
+  final int bleStaleResyncCount;
 
   /// A cooldown shorter than the Anti-Cheat minimum interval would let an
   /// honest player exceed `maxPushCadenceHz` and get flagged.

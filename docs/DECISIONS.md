@@ -30,6 +30,7 @@
 | D-020 | 2026-12-01 | [arch] [input] [config] [anticheat] [spec-change] | Wirtualny kontroler: rampa tiltu `virtualTiltRampPerSec`, Push z cooldownem bez bufora, ramki z `advance(dt)` |
 | D-021 | 2026-12-01 | [arch] [input] [ble] [config] [spec-change] | Wybór wejścia tylko w menu (`lock()`), wymuszone fallbacki w jedną stronę, `gyroSampleTimeoutMs`, portret, bez iOS |
 | D-022 | 2026-12-01 | [arch] [ble] [input] [anticheat] | Protokół BLE: UUID-y w `BleProtocol`, parser → `ImuSample?`, `BleSeqTracker` z półoknem mod 2^16 |
+| D-023 | 2026-12-01 | [arch] [ble] [input] [config] [spec-change] | `BleFrameDecoder` z resync po `bleStaleResyncCount`, seam `BleCentral`, flow łączenia bez auto-retry |
 
 ## Wpisy
 
@@ -142,3 +143,8 @@
 - **Kontekst:** R-014 — §3 nie podawał UUID-ów ani semantyki zgubionych/powtórzonych ramek.
 - **Decyzja:** `BleProtocol` (stałe w kodzie, nie w `GameConfig` — kontrakt z firmware, live config nie może go zepsuć): serwis `4b74e95b-123f-48e5-966d-56184d5df9c7`, Notify IMU `0f473ccd-f19b-42ca-9e10-aaa9b707db9c`, Write LED `3804e106-459e-4e90-8df5-660d9a3af90c`; kody LED jawnym `switch` (nie `enum.index`). `BleImuPacketParser.parse` → `ImuSample?` (`null` gdy długość ≠ 14, działa na widokach `Uint8List`). `BleSeqTracker.observe` → sealed `SeqFirst`/`SeqInOrder(lost)`/`SeqDuplicate`/`SeqStale`: odległość mod 2^16, `1..32767` do przodu, `≥ 32768` stale; duplikat/stale nie przesuwa odniesienia.
 - **Konsekwencje:** firmware R-028 kopiuje UUID-y i format. R-015: `reset()` trackera (i detektora) przy każdym połączeniu; ramki `SeqDuplicate`/`SeqStale` nigdy nie trafiają do `ImuGestureDetector`; reboot firmware bez rozłączenia może zablokować odniesienie (seria stale) lub dać ogromne `lost` → polityka resync (N kolejnych stale ⇒ `reset()`) do ustalenia w R-015.
+
+### D-023 · 2026-12-01 · [arch] [ble] [input] [config] [spec-change] Dekoder ramek BLE i flow łączenia
+- **Kontekst:** R-015 — D-022 zostawił politykę resync po reboocie firmware; `UniversalBle` jest statyczne (nietestowalne).
+- **Decyzja:** czysty `BleFrameDecoder` (core): parser → tracker → detektor; dup/stale nie trafiają do detektora; `input.bleStaleResyncCount` (nowe wymagane pole, > 0, asset 25) kolejnych stale ⇒ `reset()` trackera **i** detektora, N-ta ramka przyjęta jako pierwsza (Push uzbraja się od nowa); duplikat neutralny dla serii. `BleCentral` = wąski seam nad `UniversalBle`. `BleTrikiSimulatorInput.connect()`: uprawnienia → skan z `withServices` → **pierwsze** trafienie → connect (łącze obserwowane już przed connect; zerwanie/`dispose` w trakcie ⇒ `BleFailed` i rozłączenie) → Notify; sealed `BleLinkStatus`; zerwanie ⇒ `BleDisconnected`, **bez auto-reconnect**. LED: Write Without Response, powtórzony stan pomijany, błąd zapisu połykany. Manifest: `BLUETOOTH_SCAN` (`neverForLocation`), `BLUETOOTH_CONNECT`, `ACCESS_FINE_LOCATION` ≤ API 30.
+- **Konsekwencje:** R-016 spina `statusChanges` z `InputSourceSelector` i podaje timeouty jako stałe bootstrapu (na Web `scanTimeout` obejmuje okno wyboru). Live config bez `bleStaleResyncCount` → fallback do assetu. Próg do strojenia na sprzęcie (R-028).

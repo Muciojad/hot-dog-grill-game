@@ -129,7 +129,7 @@
 - **Pliki:** lib/core/input/ble_imu_packet_parser.dart, lib/core/input/ble_protocol.dart (UUID-y, stałe), test/core/ble_imu_packet_parser_test.dart
 - **DoD:** little-endian, skala ×1000; testy: poprawna ramka, za krótka/za długa, skrajne int16/uint16, wrap `seqNum`, wykrycie zgubionych ramek.
 
-### R-015 [ ] BleTrikiSimulatorInput + flow łączenia — Etap S4
+### R-015 [x] BleTrikiSimulatorInput + flow łączenia — Etap S4
 - **Cel:** przycisk „Podłącz kontroler (M5Stack)” łączy przez `universal_ble` (Android + Web Bluetooth) i przełącza wejście.
 - **Spec:** §3 pkt 1; D-005
 - **Pliki:** lib/infrastructure/input/ble_triki_simulator_input.dart, android/app/src/main/AndroidManifest.xml
@@ -147,6 +147,7 @@
 - **Flame (D-019):** `GameWidget` w `main`; `CameraComponent.withFixedResolution`/`visibleGameSize`; `images.loadAll` w `onLoad`; `HasGameReference`; nowe pole configu `maxFrameDt` (clamp `dt`); kolejność w `update` wg `docs/FLAME_GUIDELINES.md` §1.
 - **Decyzje:** D-014
 - **Uwagi (z R-005, D-011):** `LayeredConfigRepository(live: env.hasRuntimeDeck ? RuntimeDeckConfigReader(...) : null, …, liveTimeout: <stała bootstrapu>)`; bootstrap jest właścicielem `http.Client` i woła `close()` (timeout nie anuluje żądania); ręczny smoke live configu w Chrome (CORS dla `X-API-Key`).
+- **Uwagi (z R-015, D-023):** `BleTrikiSimulatorInput(config, central: const UniversalBleCentral(), scanTimeout:, connectTimeout:)` — stałe bootstrapu, `scanTimeout` hojny (~30 s, na Web obejmuje okno wyboru urządzenia); `statusChanges`: `BleConnected` → `selector.onBleConnected()`, `BleDisconnected` → `selector.onBleDisconnected()`; `dispose()` przy zamknięciu. Ręczny test z M5Stack/nRF Connect przy R-028.
 
 ### R-017 [ ] RunSession w grze + wizualizacja żaru — Etap S5
 - **Cel:** gra tyka `RunSession`; 16 komórek żaru i wygląd parówki pokazują stan symulacji.

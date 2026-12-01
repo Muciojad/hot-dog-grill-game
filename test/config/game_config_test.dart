@@ -65,6 +65,7 @@ void main() {
       expect(config.input.pushCooldownMs, 250);
       expect(config.input.virtualTiltRampPerSec, 6.0);
       expect(config.input.gyroSampleTimeoutMs, 1000);
+      expect(config.input.bleStaleResyncCount, 25);
     });
 
     test('parse(String) accepts the raw asset text', () {
@@ -193,6 +194,15 @@ void main() {
       expect(
         _errorOf(GameConfig.fromJson(json)),
         _errorAt<MissingField>('input.gyroSampleTimeoutMs'),
+      );
+    });
+
+    test('missing input.bleStaleResyncCount → MissingField (old live rejected)', () {
+      final json = _validJson();
+      _section(json, 'input').remove('bleStaleResyncCount');
+      expect(
+        _errorOf(GameConfig.fromJson(json)),
+        _errorAt<MissingField>('input.bleStaleResyncCount'),
       );
     });
 
@@ -481,6 +491,8 @@ void main() {
       ('input', 'virtualTiltRampPerSec', -1, 'input.virtualTiltRampPerSec'),
       ('input', 'gyroSampleTimeoutMs', 0, 'input.gyroSampleTimeoutMs'),
       ('input', 'gyroSampleTimeoutMs', -1, 'input.gyroSampleTimeoutMs'),
+      ('input', 'bleStaleResyncCount', 0, 'input.bleStaleResyncCount'),
+      ('input', 'bleStaleResyncCount', -1, 'input.bleStaleResyncCount'),
     ];
     for (final (section, key, value, path) in rejected) {
       test('$section.$key = $value → OutOfDomain', () {

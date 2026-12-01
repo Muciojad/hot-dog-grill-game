@@ -13,6 +13,7 @@ const _config = InputConfig(
   pushCooldownMs: 250,
   virtualTiltRampPerSec: 6,
   gyroSampleTimeoutMs: _timeoutMs,
+  bleStaleResyncCount: 25,
 );
 
 InputSourceSelector _selector({

@@ -17,6 +17,7 @@ const _config = InputConfig(
   pushCooldownMs: 250,
   virtualTiltRampPerSec: 6,
   gyroSampleTimeoutMs: 1000,
+  bleStaleResyncCount: 25,
 );
 
 final class _Harness {

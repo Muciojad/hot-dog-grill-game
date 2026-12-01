@@ -85,7 +85,7 @@
 - **Zależy od:** R-007
 - **DoD:** `CookGrade {raw, ideal, burnt}`, `FailReason {burnt, undercooked, timeout}`; burnt → natychmiastowy fail; Push < targetMin → undercooked; timeout; testy granic (`== targetMin`, `== targetMax` → ideal), duże `dt`.
 
-### R-009 [ ] Maszyny stanów App/Round — Etap S3
+### R-009 [x] Maszyny stanów App/Round — Etap S3
 - **Cel:** sealed `AppState` (StartMenu | Playing | RunSummary) i `RoundState` (Spawning | Grilling | Packing | Failed) z jawnymi przejściami.
 - **Spec:** §2.6, §5 (`core/state`)
 - **Pliki:** lib/core/state/app_state.dart, lib/core/state/round_state.dart, test/core/state_machine_test.dart

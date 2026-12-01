@@ -23,6 +23,7 @@
 | D-013 | 2026-12-01 | [config] [sim] [spec-change] | `HeatField`: 3 nowe pola `heat`, stały interwał flare z kolejkowaniem, miękka krawędź strefy |
 | D-014 | 2026-12-01 | [workflow] [ui] | Pętla S5 od razu na docelowych sprite'ach, bez greyboxów; R-022 wchłonięty |
 | D-015 | 2026-12-01 | [sim] [gotcha] | Reguły rundy: kolejność push → tick, burnt > timeout, wynik końcowy idempotentny |
+| D-016 | 2026-12-01 | [arch] [sim] | Maszyny stanów App/Round: `on(event)`, niedozwolone przejście = no-op, bez powrotu do menu |
 
 ## Wpisy
 
@@ -100,3 +101,8 @@
 - **Kontekst:** R-008 — §2.3/§2.4 nie określały remisów w jednej klatce ani granicy timera.
 - **Decyzja:** okno `[targetMin, targetMax]` domknięte (wspólne `SausageCookModel.gradeOf`); `doneness` bez górnego limitu. `RoundRules.tick`: spalenie przed timeoutem, timeout przy `elapsed >= timeLimit`. `RunSession` woła w klatce najpierw `push`, potem `tick` — remis z timeoutem wygrywa gracz. Wynik `Packed`/`Failed` jest końcowy (kolejne wywołania go zwracają). Ujemne `dt`/`heat` → tylko `assert` (pętla gry ich nie podaje).
 - **Konsekwencje:** R-010 musi trzymać kolejkę push → tick (test) i zdecydować: nowe `RoundRules` na rundę vs `reset()` (model ma `reset()`). Gotcha: NaN `doneness` przechodzi `gradeOf` jako `ideal` (obie nierówności fałszywe) — w release łapie to tylko źródło ciepła/`dt`; rozważyć guard przy R-010.
+
+### D-016 · 2026-12-01 · [arch] [sim] Maszyny stanów App/Round
+- **Kontekst:** R-009 — §2.6 nie określał polityki niedozwolonych przejść; `Push` i timery przychodzą asynchronicznie.
+- **Decyzja:** sealed stan + sealed zdarzenie; `S on(E)` w bazie = zagnieżdżone exhaustive `switch` (stan, potem zdarzenie) z jawną listą zdarzeń, bez `default`/`_`. Niedozwolone przejście → no-op, zwraca `this` (ta sama instancja; wywołujący może sprawdzić `identical`). `RunSummary` → tylko `RetryRequested` → `Playing` (brak powrotu do `StartMenu`). `Failed` końcowy. Nazwy zdarzeń: `SpawnCompleted`, `PackAccepted`, `RoundLost`, `PackAnimationCompleted`, `PlayRequested`, `RunEnded`, `RetryRequested`.
+- **Konsekwencje:** czas spawnu/animacji pakowania i streak liczy `RunSession` (R-010). Uwaga na bliskie nazwy: stan `Failed`/zdarzenie `RoundLost` vs `RoundFailed` (`RoundOutcome`) i planowane `GameEvent` `Packed`/`RunFailed` — rozróżniać po pliku/typie.

@@ -133,7 +133,7 @@
 - **Spec:** §3 pkt 1; D-005
 - **Pliki:** lib/infrastructure/input/ble_triki_simulator_input.dart, android/app/src/main/AndroidManifest.xml
 - **Zależy od:** R-013, R-014
-- **DoD:** skan z `withServices`; Notify → parser → `ControllerFrame`; Write Without Response dla LED; uprawnienia BLUETOOTH_SCAN/CONNECT; rozłączenie → powrót do domyślnego wejścia; nowy `ImuGestureDetector` na każde połączenie (brak `reset()`, D-018); przycisk ukryty bez BLE (Safari/Firefox); test ręczny z firmware (R-028) lub emulatorem nRF Connect.
+- **DoD:** skan z `withServices`; Notify → parser → `ControllerFrame`; Write Without Response dla LED; uprawnienia BLUETOOTH_SCAN/CONNECT; rozłączenie → powrót do domyślnego wejścia; `ImuGestureDetector.reset()` przy każdym nowym połączeniu (D-018); przycisk ukryty bez BLE (Safari/Firefox); test ręczny z firmware (R-028) lub emulatorem nRF Connect.
 
 ## Etap S5 — Grywalna pętla (na docelowych sprite'ach, D-014)
 

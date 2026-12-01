@@ -2,33 +2,18 @@ import 'dart:math' as math;
 
 import '../../config/game_config.dart';
 import 'controller_input_source.dart';
-
-/// Surowa próbka IMU: przyspieszenia w `g`, `gx` w rad/s, czas urządzenia.
-final class ImuSample {
-  const ImuSample({
-    required this.timestampMs,
-    required this.seqNum,
-    required this.ax,
-    required this.ay,
-    required this.az,
-    required this.gx,
-  });
-
-  final int timestampMs;
-  final int seqNum;
-  final double ax;
-  final double ay;
-  final double az;
-  final double gx;
-
-  bool get _isFinite =>
-      ax.isFinite && ay.isFinite && az.isFinite && gx.isFinite;
-}
+import 'imu_sample.dart';
 
 /// Wykrywa Tilt i Push z kolejnych próbek IMU (§2.4).
 ///
 /// Nazwa z prefiksem `Imu`, żeby nie kolidować z widgetem `GestureDetector`.
-/// Czas płynie wyłącznie z `timestampMs` próbek; cofnięty czas = `dt` 0.
+/// Czas płynie wyłącznie z `timestampMs` próbek. Cofnięty czas (reboot
+/// urządzenia, zawinięcie uint32 po ~49 dniach) liczy się jako `dt` 0 —
+/// tracimy jedną próbkę upływu czasu, potem liczenie idzie od nowej bazy.
+///
+/// Push to odchylenie modułu przyspieszenia od 1 g w obie strony; przy progu
+/// ≥ 1 g spadek swobodny (moduł → 0) nie może go wyzwolić — reaguje tylko
+/// wyraźne pchnięcie (zamierzone, D-018).
 final class ImuGestureDetector {
   ImuGestureDetector(this._config);
 
@@ -45,10 +30,19 @@ final class ImuGestureDetector {
   /// Pushem przy podłączaniu i przed wielokrotnym Pushem z jednego impulsu.
   bool _armed = false;
 
+  /// Zapomina stan poprzedniej sesji (nowe połączenie, zmiana źródła):
+  /// kolejna próbka inicjalizuje filtr, a Push wymaga ponownego uzbrojenia.
+  void reset() {
+    _lastTimestampMs = null;
+    _tilt = 0;
+    _cooldownLeftMs = 0;
+    _armed = false;
+  }
+
   /// Ramka dla [sample] albo `null`, gdy próbka ma wartości nieskończone/NaN
   /// (odrzucona, stan detektora bez zmian).
   ControllerFrame? process(ImuSample sample) {
-    if (!sample._isFinite) return null;
+    if (!sample.isFinite) return null;
     final isFirst = _lastTimestampMs == null;
     final dtMs = _advanceClock(sample.timestampMs);
     _tilt = _filterTilt(_targetTilt(sample.ax), dtMs, isFirst: isFirst);

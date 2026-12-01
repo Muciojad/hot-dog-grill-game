@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hot_dog_grill/config/game_config.dart';
 import 'package:hot_dog_grill/core/input/controller_input_source.dart';
 import 'package:hot_dog_grill/core/input/gesture_detector.dart';
+import 'package:hot_dog_grill/core/input/imu_sample.dart';
 
 const _frameMs = 20; // ~50 Hz jak w BLE Notify
 
@@ -100,6 +101,22 @@ void main() {
       ]);
 
       expect(_pushCount(frames), 2);
+    });
+
+    test('cooldown boundary: impulse exactly cooldown after Push fires', () {
+      // Push przy t=100, cooldown 250 ms → granica t=350.
+      List<ControllerFrame> run(int impulseAt) {
+        final d = ImuGestureDetector(_config());
+        return _feed(d, [
+          ..._span(0, 100),
+          _s(100, az: _impulseAz),
+          ..._span(120, 341),
+          _s(impulseAt, az: _impulseAz),
+        ]);
+      }
+
+      expect(_pushCount(run(349)), 1);
+      expect(_pushCount(run(350)), 2);
     });
 
     test('impulse started in cooldown and outlasting it does not fire', () {
@@ -250,6 +267,59 @@ void main() {
         expect(next.isPushTriggered, isFalse);
       });
     }
+
+    test('NaN sample mid-impulse does not re-arm → no second Push', () {
+      final d = ImuGestureDetector(_config());
+
+      final frames = [
+        ..._feed(d, [..._span(0, 100), ..._span(100, 400, az: _impulseAz)]),
+        ?d.process(_s(400, az: double.nan)),
+        ..._feed(d, _span(420, 500, az: _impulseAz)), // ten sam impuls trwa
+      ];
+
+      expect(_pushCount(frames), 1);
+    });
+
+    test('uint32 timestamp wrap (0xFFFFFFF0 → 5) keeps detector working', () {
+      final d = ImuGestureDetector(_config(tiltFilterTimeConstantMs: 0));
+      const beforeWrap = 0xFFFFFFF0;
+
+      final frames = _feed(d, [
+        _s(beforeWrap - 40),
+        _s(beforeWrap - 20),
+        _s(beforeWrap, az: _impulseAz),
+        _s(5), // zawinięcie licznika
+        ..._span(25, 300),
+        _s(300, az: _impulseAz),
+        _s(320, ax: 0.5),
+      ]);
+
+      expect(_pushCount(frames), 2);
+      expect(frames.last.tiltX, 1.0);
+    });
+
+    test('reset(): next sample initialises filter and requires re-arming', () {
+      final d = ImuGestureDetector(_config());
+      _feed(d, [..._span(0, 100), _s(100, az: _impulseAz), _s(120, ax: -0.5)]);
+
+      d.reset();
+      final first = d.process(_s(50, ax: 0.5, az: _impulseAz))!; // reconnect
+
+      expect(first.tiltX, 1.0); // bez rampy od starego tiltu
+      expect(first.isPushTriggered, isFalse); // brak fantomowego Push
+      expect(d.process(_s(70))!.isPushTriggered, isFalse);
+      expect(d.process(_s(90, az: _impulseAz))!.isPushTriggered, isTrue);
+    });
+
+    test('reset() clears cooldown', () {
+      final d = ImuGestureDetector(_config());
+      _feed(d, [..._span(0, 100), _s(100, az: _impulseAz)]);
+
+      d.reset();
+      final frames = _feed(d, [_s(120), _s(140, az: _impulseAz)]);
+
+      expect(_pushCount(frames), 1); // 40 ms po Pushu, a jednak odpala
+    });
 
     test('frame carries raw sample fields unchanged', () {
       final d = ImuGestureDetector(_config());

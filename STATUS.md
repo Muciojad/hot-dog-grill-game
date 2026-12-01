@@ -17,7 +17,7 @@ _Ostatnia aktualizacja: 2026-12-01_
 - `R-017` RunSession w grze + wizualizacja żaru
 
 ## ✅ Ostatnio zrobione (max 5, najnowsze na górze; starsze → `git log`)
-- 2026-12-01 · `R-011` · `ControllerInputSource`/`ControllerFrame`/`InputSnapshot`, `ImuGestureDetector` (tilt EMA + martwa strefa, Push z uzbrojeniem i cooldownem, odporny na NaN/cofnięty czas), `InputLatch`, sekcja `input` + reguła cooldown↔kadencja Anti-Cheat, 38 nowych testów · decyzje: D-018
+- 2026-12-01 · `R-011` · `ControllerInputSource`/`ControllerFrame`/`InputSnapshot`, `ImuSample`, `ImuGestureDetector` (tilt EMA + martwa strefa, Push z uzbrojeniem i cooldownem, `reset()`, odporny na NaN/cofnięty czas/zawinięcie uint32), `InputLatch`, sekcja `input` + reguła cooldown↔kadencja Anti-Cheat, 43 nowe testy · decyzje: D-018
 - 2026-12-01 · `R-010` · `RunSession` (`tick(dt, sausageX, push)` → sealed `GameEvent`: spawn, złote okno, flare, `Packed(streak)`, `RunFailed`), kolejka push → cook → tick, `restart()`, nowa sekcja configu `round`, 23 nowe testy · decyzje: D-017
 - 2026-12-01 · `R-009` · sealed `AppState` (StartMenu/Playing/RunSummary) i `RoundState` (Spawning/Grilling/Packing/Failed) z `on(event)`, niedozwolone przejście = no-op, pełna macierz przejść w testach (55) · decyzje: D-016
 - 2026-12-01 · `R-008` · `SausageCookModel` (`cook`, domknięte okno `gradeOf`, bez limitu doneness), `RoundRules` + sealed `RoundOutcome` (burnt > timeout, `>=` limit, wynik końcowy idempotentny), `FailReason`, 25 testów · decyzje: D-015

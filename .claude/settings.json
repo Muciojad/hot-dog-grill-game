@@ -1,0 +1,69 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(flutter test*)",
+      "Bash(flutter analyze*)",
+      "Bash(flutter pub get*)",
+      "Bash(dart analyze*)",
+      "Bash(dart format*)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git add -N*)"
+    ],
+    "deny": [
+      "Read(**/env.json)",
+      "Edit(**/env.json)",
+      "Write(**/env.json)",
+      "Bash(cat *env.json*)",
+      "Bash(head *env.json*)",
+      "Bash(tail *env.json*)",
+      "Bash(less *env.json*)",
+      "Bash(more *env.json*)",
+      "Bash(type *env.json*)",
+      "Bash(grep *env.json*)",
+      "Bash(git add *env.json*)",
+      "Bash(git add -f*)",
+      "PowerShell(Get-Content *env.json*)",
+      "PowerShell(gc *env.json*)",
+      "PowerShell(cat *env.json*)",
+      "PowerShell(type *env.json*)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git reset --hard*)",
+      "Bash(rm -rf*)",
+      "Bash(rm -fr*)",
+      "Bash(rm -r -f*)",
+      "PowerShell(Remove-Item *-Recurse*)",
+      "PowerShell(rm *-Recurse*)",
+      "PowerShell(rd *)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "dart run \"$CLAUDE_PROJECT_DIR/.claude/hooks/post_edit_guard.dart\"",
+            "timeout": 60,
+            "statusMessage": "Checking Dart layer boundaries & errors..."
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "dart run \"$CLAUDE_PROJECT_DIR/.claude/hooks/stop_analyze_guard.dart\"",
+            "timeout": 180,
+            "statusMessage": "dart analyze --fatal-infos (changed Dart files)..."
+          }
+        ]
+      }
+    ]
+  }
+}

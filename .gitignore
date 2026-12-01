@@ -1,0 +1,32 @@
+# Sekrety — NIGDY nie commitować
+env.json
+
+# Claude Code (lokalne)
+.claude/settings.local.json
+.claude/.cache/
+
+# Flutter / Dart
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+.idea/
+.vscode/
+coverage/
+
+# Platformy
+**/android/.gradle/
+**/android/local.properties
+**/android/**/GeneratedPluginRegistrant.java
+**/ios/Pods/
+**/ios/Flutter/Generated.xcconfig
+**/ios/Flutter/flutter_export_environment.sh
+**/ios/Runner/GeneratedPluginRegistrant.*
+
+# OS
+.DS_Store
+Thumbs.db

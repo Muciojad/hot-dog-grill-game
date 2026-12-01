@@ -101,7 +101,7 @@
 
 ## Etap S4 — Wejście
 
-### R-011 [ ] ControllerInputSource + GestureDetector — Etap S4
+### R-011 [x] ControllerInputSource + GestureDetector — Etap S4
 - **Cel:** wspólny kontrakt wejścia i czysta detekcja Push/Tilt z surowego IMU.
 - **Spec:** §3, §2.4
 - **Pliki:** lib/core/input/controller_input_source.dart, lib/core/input/gesture_detector.dart, test/core/gesture_detector_test.dart
@@ -133,7 +133,7 @@
 - **Spec:** §3 pkt 1; D-005
 - **Pliki:** lib/infrastructure/input/ble_triki_simulator_input.dart, android/app/src/main/AndroidManifest.xml
 - **Zależy od:** R-013, R-014
-- **DoD:** skan z `withServices`; Notify → parser → `ControllerFrame`; Write Without Response dla LED; uprawnienia BLUETOOTH_SCAN/CONNECT; rozłączenie → powrót do domyślnego wejścia; przycisk ukryty bez BLE (Safari/Firefox); test ręczny z firmware (R-028) lub emulatorem nRF Connect.
+- **DoD:** skan z `withServices`; Notify → parser → `ControllerFrame`; Write Without Response dla LED; uprawnienia BLUETOOTH_SCAN/CONNECT; rozłączenie → powrót do domyślnego wejścia; nowy `ImuGestureDetector` na każde połączenie (brak `reset()`, D-018); przycisk ukryty bez BLE (Safari/Firefox); test ręczny z firmware (R-028) lub emulatorem nRF Connect.
 
 ## Etap S5 — Grywalna pętla (na docelowych sprite'ach, D-014)
 

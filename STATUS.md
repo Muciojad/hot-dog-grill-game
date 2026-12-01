@@ -4,26 +4,26 @@
 _Ostatnia aktualizacja: 2026-12-01_
 
 ## ▶ Następny krok
-- **Task:** `R-011` — ControllerInputSource + GestureDetector
-- **Szczegóły:** `docs/ROADMAP.md` → `### R-011`
+- **Task:** `R-012` — Wirtualny kontroler (klawiatura + dotyk)
+- **Szczegóły:** `docs/ROADMAP.md` → `### R-012`
 - **W toku / przerwane:** —
 - **Otwarte pytania do użytkownika:** —
 
 ## ⏭ Kolejka (max 5, kolejność = priorytet)
-- `R-012` Wirtualny kontroler (klawiatura + dotyk)
 - `R-013` Żyroskop telefonu + automatyczny wybór wejścia
 - `R-014` BleImuPacketParser + kodowanie LED
 - `R-015` BleTrikiSimulatorInput + flow łączenia
 - `R-016` Composition root + Forge2DGame + ruch parówki
+- `R-017` RunSession w grze + wizualizacja żaru
 
 ## ✅ Ostatnio zrobione (max 5, najnowsze na górze; starsze → `git log`)
+- 2026-12-01 · `R-011` · `ControllerInputSource`/`ControllerFrame`/`InputSnapshot`, `ImuGestureDetector` (tilt EMA + martwa strefa, Push z uzbrojeniem i cooldownem, odporny na NaN/cofnięty czas), `InputLatch`, sekcja `input` + reguła cooldown↔kadencja Anti-Cheat, 38 nowych testów · decyzje: D-018
 - 2026-12-01 · `R-010` · `RunSession` (`tick(dt, sausageX, push)` → sealed `GameEvent`: spawn, złote okno, flare, `Packed(streak)`, `RunFailed`), kolejka push → cook → tick, `restart()`, nowa sekcja configu `round`, 23 nowe testy · decyzje: D-017
 - 2026-12-01 · `R-009` · sealed `AppState` (StartMenu/Playing/RunSummary) i `RoundState` (Spawning/Grilling/Packing/Failed) z `on(event)`, niedozwolone przejście = no-op, pełna macierz przejść w testach (55) · decyzje: D-016
 - 2026-12-01 · `R-008` · `SausageCookModel` (`cook`, domknięte okno `gradeOf`, bez limitu doneness), `RoundRules` + sealed `RoundOutcome` (burnt > timeout, `>=` limit, wynik końcowy idempotentny), `FailReason`, 25 testów · decyzje: D-015
 - 2026-12-01 · `R-007` · `HeatField` (szum 3 fal, `heatAt` z interpolacją/clampem, `sampleSausage`, read-only `cells`), `FlareCycle` + sealed `FlarePhase` (kolejkowanie, przeskok pełnych cykli), 3 nowe pola `HeatConfig`, 35 nowych testów · decyzje: D-013
-- 2026-12-01 · `R-006` · `DifficultyCurve` (lerp zakresów + fala oddechu z clampem, także po pełnej skali), `RoundParams` + sealed `FlareSchedule`, `fromGameConfig`, 19 testów · decyzje: D-012
 
 ## ⚠ Aktywne pułapki (max 3 jednolinijkowe; pełny kontekst → DECISIONS)
 - Material importuj z `package:material_ui/material_ui.dart` (Flutter 3.50), nie z `flutter/material.dart` — D-008.
 - APK jeszcze nie budowany — `minSdk` pod `universal_ble`/`sensors_plus` może wymagać korekty przy pierwszym buildzie Androida.
-- Live config: w RuntimeDeck wklej pełny JSON z §4.1 (brak pól `heat` D-013 i sekcji `round` → fallback do assetu); na Web `X-API-Key` → preflight CORS, sprawdzić przy R-016 — D-011, D-017.
+- Live config: w RuntimeDeck wklej pełny JSON z §4.1 (brak pól `heat` D-013 albo sekcji `round`/`input` → fallback do assetu); na Web `X-API-Key` → preflight CORS, sprawdzić przy R-016 — D-011, D-017, D-018.

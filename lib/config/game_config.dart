@@ -10,6 +10,7 @@ export 'range.dart';
 part 'anti_cheat_config.dart';
 part 'difficulty_config.dart';
 part 'heat_config.dart';
+part 'input_config.dart';
 part 'physics_config.dart';
 part 'round_config.dart';
 
@@ -45,6 +46,7 @@ final class GameConfig {
     required this.difficulty,
     required this.antiCheat,
     required this.round,
+    required this.input,
   });
 
   static const int supportedSchemaVersion = 1;
@@ -54,6 +56,7 @@ final class GameConfig {
   final DifficultyConfig difficulty;
   final AntiCheatConfig antiCheat;
   final RoundConfig round;
+  final InputConfig input;
 
   /// Parsuje surowy tekst (asset, odpowiedź RuntimeDeck, cache).
   static ConfigParseResult parse(String source) {
@@ -69,7 +72,7 @@ final class GameConfig {
   /// Parsuje zdekodowany JSON (mapy muszą być `Map<String, Object?>`, jak
   /// z `jsonDecode`); zatrzymuje się na pierwszym błędzie w kolejności:
   /// `schemaVersion`, `heat`, `physics`, `difficulty`, `antiCheat`, `round`,
-  /// reguły między sekcjami.
+  /// `input`, reguły między sekcjami.
   static ConfigParseResult fromJson(Object? json) {
     try {
       final root = JsonSection.root(json);
@@ -80,11 +83,13 @@ final class GameConfig {
         difficulty: DifficultyConfig._read(root.section('difficulty')),
         antiCheat: AntiCheatConfig._read(root.section('antiCheat')),
         round: RoundConfig._read(root.section('round')),
+        input: InputConfig._read(root.section('input')),
       );
       config.antiCheat._checkAgainst(
         config.difficulty,
         root.section('antiCheat'),
       );
+      config.input._checkAgainst(config.antiCheat, root.section('input'));
       return ConfigParsed(config);
     } on ConfigReadFailure catch (failure) {
       return ConfigInvalid(failure.error);

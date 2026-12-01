@@ -25,6 +25,7 @@
 | D-015 | 2026-12-01 | [sim] [gotcha] | Reguły rundy: kolejność push → tick, burnt > timeout, wynik końcowy idempotentny |
 | D-016 | 2026-12-01 | [arch] [sim] | Maszyny stanów App/Round: `on(event)`, niedozwolone przejście = no-op, bez powrotu do menu |
 | D-017 | 2026-12-01 | [arch] [sim] [config] [spec-change] | `RunSession`: `tick(dt, sausageX, push)` → `List<GameEvent>`, sekcja `round` w configu, nadwyżka `dt` przepada |
+| D-018 | 2026-12-01 | [arch] [input] [config] [anticheat] [spec-change] | Kontrakt wejścia, `ImuGestureDetector`, sekcja `input`, cooldown ≥ odstęp kadencji Anti-Cheat |
 
 ## Wpisy
 
@@ -112,3 +113,8 @@
 - **Kontekst:** R-010 — brak w configu czasów spawnu/animacji pakowania; `InputSnapshot` powstaje dopiero w R-011; nazwy `FlareTelegraph`/`FlareActive` z DoD kolidują z klasami `FlarePhase`.
 - **Decyzja:** nowa wymagana sekcja `round` (`spawnDurationSec`, `packAnimationSec`, oba > 0), dopisana do §4.1 (`schemaVersion` bez zmian). `RunSession.tick(dt, {sausageX, push})` → `List<GameEvent>`; R-011 adaptuje `InputSnapshot` do tego wywołania. Zdarzenia flare: `FlareTelegraphStarted`/`FlareActiveStarted(zoneCenter)`. Wszystkie zdarzenia (też `SausageSpawned` po konstrukcji/`restart()`) płyną tylko przez `tick` (kolejka pending). Jeden `tick` zmienia stan rundy max raz — nadwyżka `dt` za granicą spawnu/pakowania przepada. Nowe `RoundRules` na rundę; `restart()` = nowy run (stan ustawiany wprost, `Failed` z D-016 zostaje końcowy dla rundy). `sausageX` nieskończone/NaN → `ArgumentError` (zamyka gotcha NaN z D-015). `AppState` poza sesją — gra mapuje `RunFailed` → `RunEnded(streak: session.streak)`.
 - **Konsekwencje:** live config z RuntimeDeck musi zawierać pełny JSON z §4.1 (sekcja `round` + pola `heat` z D-013), inaczej fallback do assetu. Wykrywanie startu flare porównuje stan przed/po `tick` — fazy przeskoczone dużym `dt` nie emitują zdarzeń (pętla gry clampuje `dt`).
+
+### D-018 · 2026-12-01 · [arch] [input] [config] [anticheat] [spec-change] Kontrakt wejścia i detekcja gestów
+- **Kontekst:** R-011 — §3 nie określał, kto liczy `tiltX`/`isPushTriggered`, jak zbierać ramki ~50 Hz do ticków ~60 fps ani parametrów detekcji.
+- **Decyzja:** źródła IMU podają `ImuSample` (g, rad/s, czas urządzenia) do `ImuGestureDetector` (nazwa bez kolizji z widgetem `GestureDetector`) → `ControllerFrame`; próbka NaN/Inf → `null`, stan bez zmian. Tilt: `ax / tiltFullScaleG`, clamp, martwa strefa z przeskalowaniem, EMA `α = 1 − exp(−dt/τ)`, pierwsza próbka inicjalizuje filtr. Push: `|‖a‖ − 1 g| > pushThresholdG` (ściśle), uzbrojenie dopiero po próbce pod progiem, cooldown jako licznik malejący o `dt`; cofnięty czas (reboot, zawinięcie uint32) = `dt` 0. `InputLatch` trzyma Push do `take()` → `InputSnapshot`. Nowa wymagana sekcja `input` (dopisana do §4.1) + reguła `pushCooldownMs ≥ 1000 / antiCheat.maxPushCadenceHz`.
+- **Konsekwencje:** detektor nie ma `reset()` — R-015 tworzy nowy na każde połączenie (inaczej `_armed` z poprzedniej sesji pozwala na fantomowy Push). Przy progu ≥ 1 g spadek swobodny nigdy nie wyzwala Push (reaguje tylko pchnięcie). R-014: `timestampMs` czytać `getUint32`. Live config bez sekcji `input` → fallback do assetu.

@@ -58,6 +58,11 @@ void main() {
       expect(config.antiCheat.minHardwareGyroVariance, 0.00001);
       expect(config.round.spawnDurationSec, 0.5);
       expect(config.round.packAnimationSec, 0.35);
+      expect(config.input.tiltFullScaleG, 0.5);
+      expect(config.input.tiltDeadZone, 0.05);
+      expect(config.input.tiltFilterTimeConstantMs, 80);
+      expect(config.input.pushThresholdG, 1.2);
+      expect(config.input.pushCooldownMs, 250);
     });
 
     test('parse(String) accepts the raw asset text', () {
@@ -159,6 +164,15 @@ void main() {
       expect(
         _errorOf(GameConfig.fromJson(json)),
         _errorAt<MissingField>('round'),
+      );
+    });
+
+    test('missing input section → MissingField (old live/cache rejected)', () {
+      final json = _validJson()..remove('input');
+
+      expect(
+        _errorOf(GameConfig.fromJson(json)),
+        _errorAt<MissingField>('input'),
       );
     });
 
@@ -324,6 +338,9 @@ void main() {
       ('antiCheat', 'minRoundDurationMs', 0),
       ('antiCheat', 'cookIntegrityTolerance', 0.99),
       ('antiCheat', 'minHardwareGyroVariance', 0),
+      ('input', 'tiltDeadZone', 0.0),
+      ('input', 'tiltDeadZone', 0.99),
+      ('input', 'tiltFilterTimeConstantMs', 0),
     ];
     for (final (section, key, value) in accepted) {
       test('$section.$key = $value is accepted', () {
@@ -429,6 +446,17 @@ void main() {
         -1e-9,
         'antiCheat.minHardwareGyroVariance',
       ),
+      ('input', 'tiltFullScaleG', 0, 'input.tiltFullScaleG'),
+      ('input', 'tiltDeadZone', -0.01, 'input.tiltDeadZone'),
+      ('input', 'tiltDeadZone', 1.0, 'input.tiltDeadZone'),
+      (
+        'input',
+        'tiltFilterTimeConstantMs',
+        -1,
+        'input.tiltFilterTimeConstantMs',
+      ),
+      ('input', 'pushThresholdG', 0, 'input.pushThresholdG'),
+      ('input', 'pushCooldownMs', -1, 'input.pushCooldownMs'),
     ];
     for (final (section, key, value, path) in rejected) {
       test('$section.$key = $value → OutOfDomain', () {
@@ -495,6 +523,32 @@ void main() {
             _jsonWith('antiCheat', 'minRoundDurationMs', 5499),
           ),
           isA<ConfigParsed>(),
+        );
+      },
+    );
+
+    test('pushCooldownMs equal to anti-cheat min interval is accepted', () {
+      // maxPushCadenceHz = 8 → minimalny odstęp 125 ms.
+      expect(
+        GameConfig.fromJson(_jsonWith('input', 'pushCooldownMs', 125)),
+        isA<ConfigParsed>(),
+      );
+    });
+
+    test('pushCooldownMs below anti-cheat min interval → OutOfDomain', () {
+      expect(
+        _errorWith('input', 'pushCooldownMs', 124),
+        _errorAt<OutOfDomain>('input.pushCooldownMs'),
+      );
+    });
+
+    test(
+      'cadence limit lowered below cooldown rate → OutOfDomain on input',
+      () {
+        // 3 Hz → 333 ms > 250 ms cooldownu z assetu.
+        expect(
+          _errorWith('antiCheat', 'maxPushCadenceHz', 3),
+          _errorAt<OutOfDomain>('input.pushCooldownMs'),
         );
       },
     );

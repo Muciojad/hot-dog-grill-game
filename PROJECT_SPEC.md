@@ -90,8 +90,11 @@ Konfiguracja gry nie jest hardkodowana w logice. Wszystkie parametry pochodzą z
   "heat": {
     "cellCount": 16,
     "baseCookRate": 0.16,
+    "baseHeat": 1.0,
+    "noiseAmplitude": 0.45,
     "flareUpHeatMultiplier": 3.4,
     "flareUpDurationSec": 1.1,
+    "flareUpZoneHalfWidthNorm": 0.25,
     "flareUpStartRound": 3
   },
   "physics": {

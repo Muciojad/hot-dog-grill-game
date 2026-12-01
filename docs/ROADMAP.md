@@ -71,7 +71,7 @@
 - **DoD:** `RoundParams` (targetMin/Max, timeLimit, noiseSpeed, flare interval/telegraph lub brak, damping); fala oddechu; clamp ≥ `maxRoundForFullScale`; testy: #1, #15, #30, #100, trend rosnący, brak Flare-Upów przed `flareUpStartRound`, zawsze `targetMin < targetMax`.
 - **Uwagi:** fala oddechu przycinana do `[0,1]` tutaj, nie w parserze (D-010). Tabela §2.5 dla `d=0.5` (interwał `3.2 s`, `targetMin 0.80`) ≠ liniowy lerp zakresów §4.1 (`2.9 s`, `0.775`) — rozstrzygnięte: lerp (D-012).
 
-### R-007 [ ] HeatField + Flare-Upy — Etap S3
+### R-007 [x] HeatField + Flare-Upy — Etap S3
 - **Cel:** deterministyczne (seed) 1D pole ciepła z dryfującym szumem i cyklem Telegraph → Active.
 - **Spec:** §2.2
 - **Pliki:** lib/core/simulation/heat_field.dart, test/core/heat_field_test.dart

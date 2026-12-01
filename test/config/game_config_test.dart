@@ -47,6 +47,9 @@ void main() {
 
       expect(config.heat.cellCount, 16);
       expect(config.heat.flareUpStartRound, 3);
+      expect(config.heat.baseHeat, 1.0);
+      expect(config.heat.noiseAmplitude, 0.45);
+      expect(config.heat.flareUpZoneHalfWidthNorm, 0.25);
       expect(config.physics.tiltForce, 28.0);
       expect(config.difficulty.maxRoundForFullScale, 30);
       expect(config.difficulty.targetMinRange, const Range(0.68, 0.87));
@@ -296,6 +299,9 @@ void main() {
       ('heat', 'cellCount', 2),
       ('heat', 'flareUpHeatMultiplier', 1.0),
       ('heat', 'flareUpStartRound', 1),
+      ('heat', 'noiseAmplitude', 0.0),
+      ('heat', 'noiseAmplitude', 5.0),
+      ('heat', 'flareUpZoneHalfWidthNorm', 1.0),
       ('physics', 'wallRestitution', 0.0),
       ('physics', 'wallRestitution', 1.0),
       ('difficulty', 'maxRoundForFullScale', 1),
@@ -324,6 +330,15 @@ void main() {
       ('heat', 'flareUpHeatMultiplier', 0.99, 'heat.flareUpHeatMultiplier'),
       ('heat', 'flareUpDurationSec', 0, 'heat.flareUpDurationSec'),
       ('heat', 'flareUpStartRound', 0, 'heat.flareUpStartRound'),
+      ('heat', 'baseHeat', 0, 'heat.baseHeat'),
+      ('heat', 'noiseAmplitude', -0.01, 'heat.noiseAmplitude'),
+      ('heat', 'flareUpZoneHalfWidthNorm', 0, 'heat.flareUpZoneHalfWidthNorm'),
+      (
+        'heat',
+        'flareUpZoneHalfWidthNorm',
+        1.01,
+        'heat.flareUpZoneHalfWidthNorm',
+      ),
       ('physics', 'tiltForce', 0, 'physics.tiltForce'),
       ('physics', 'tiltForce', -1, 'physics.tiltForce'),
       ('physics', 'wallRestitution', -0.01, 'physics.wallRestitution'),

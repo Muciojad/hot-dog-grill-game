@@ -20,6 +20,7 @@
 | D-010 | 2026-12-01 | [config] [anticheat] [gotcha] | Parser `GameConfig`: fail-fast, granice walidacji w kodzie, reguły krzyżowe, int ≤ 2^53 |
 | D-011 | 2026-12-01 | [config] [arch] [gotcha] | Warstwowe repo configu: klucz `RUNTIMEDECK_CONFIG_KEY`, spóźniony live do cache, CORS/klucz na Web |
 | D-012 | 2026-12-01 | [spec-change] [sim] | `DifficultyCurve`: liniowy lerp zakresów, fala oddechu także po pełnej skali, flare od `flareUpStartRound` włącznie |
+| D-013 | 2026-12-01 | [config] [sim] [spec-change] | `HeatField`: 3 nowe pola `heat`, stały interwał flare z kolejkowaniem, miękka krawędź strefy |
 
 ## Wpisy
 
@@ -81,3 +82,8 @@
 - **Kontekst:** R-006 — tabela §2.5 dla `d=0.5` nie zgadzała się z liniowym lerpem zakresów §4.1.
 - **Decyzja:** parametry rundy = `Range.lerp(d)` zakresów z configu (tabela §2.5 orientacyjna, bez keyframe'ów). `base = (n−1)/(maxRoundForFullScale−1)` z clampem; `d = clamp(base + A·sin(2π·((n−1) mod period)/period), 0, 1)` — fala działa także od pełnej skali, więc #30+ oscyluje w `[1−A, 1]`. Flare-Upy dla `n ≥ flareUpStartRound`. `RoundParams` + sealed `FlareSchedule` (`FlaresDisabled | FlaresEnabled`) w `round_params.dart`.
 - **Konsekwencje:** po pełnej skali `RoundParams` powtarzają się bitowo co okres (faza modulo). Niezmienniki `targetMin < targetMax` i `telegraph < interval` wynikają z reguł krzyżowych parsera (D-010) — lerp ich nie łamie.
+
+### D-013 · 2026-12-01 · [config] [sim] [spec-change] Pole ciepła i cykl Flare-Upów
+- **Kontekst:** R-007 — §2.2 nie określał poziomu żaru, siły szumu ani szerokości strefy flare; zasada „zero hardkodu”.
+- **Decyzja:** nowe pola `heat.baseHeat` (>0), `heat.noiseAmplitude` (≥0, może > base → strefy 0.0), `heat.flareUpZoneHalfWidthNorm` (0,1] — dopisane do kontraktu §4.1, `schemaVersion` bez zmian. Kształt szumu (3 fale: liczba falowa/prędkość/waga) to stałe algorytmu w `heat_field.dart`. Flare: pierwszy Telegraph po `intervalSec`, potem stały interwał, losowa tylko strefa; gdy `telegraph + active > interval`, kolejny czeka (brak nakładania). Active: mnożnik `1 → flareUpHeatMultiplier` ze smoothstep od środka strefy; Telegraph nie zmienia ciepła. `FlareCycle` + sealed `FlarePhase` w `flare_cycle.dart`.
+- **Konsekwencje:** live config w RuntimeDeck i stary cache bez nowych pól są odrzucane (fallback do assetu) — trzeba dopisać pola w RuntimeDeck. Duże `dt` przeskakuje pełne cykle, zużywając po 1 losowaniu strefy, więc stan = wiele małych kroków; koszt O(dt/cykl) — pętla gry clampuje `dt`.

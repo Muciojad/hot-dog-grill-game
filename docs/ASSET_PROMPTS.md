@@ -47,7 +47,7 @@ perspective, 3/4 view, isometric, side view, tilted camera, vanishing point, pho
 | `grill_grate` | zielony chroma `#00FF00` | stal jest szara, brak zieleni |
 | `sausage_*` | zielony chroma `#00FF00` | parówki są różowe/brązowe/czarne |
 | `hotdog_bun_open` | niebieski chroma `#0047FF` | bułka jest ciepła; niebieski daje czystsze krawędzie miąższu niż zieleń |
-| `flame_glow`, `smoke_puff` | **czarne** `#000000` | maska alfa liczona z jasności (patrz §5) |
+| `flame_glow`, `smoke_puff` | **czarne** `#000000` | `flame_glow`: alfa z jasności; `smoke_puff`: wycięcie + desaturacja (patrz §5) |
 
 - Jeśli generator nie trzyma jednolitego tła — wygeneruj i tak, a tło usuń narzędziem (rembg / Photoshop „Remove Background” / Photopea), potem popraw krawędzie.
 
@@ -113,6 +113,7 @@ soft radial glow of fire light, pure white bright center smoothly fading to comp
 single cartoon puff of smoke made of 3 to 5 round fluffy lobes, pure white with soft light-grey shading for volume, stylized cel-shaded, soft edges, monochrome white and grey only, no color, centered, on a pure black #000000 background, with generous empty margin around the puff
 ```
 - **Uwaga:** tint w kodzie (biała para / złoty błysk / czarny dym) — asset musi być biały; czarny dym powstaje przez tint, nie przez osobny plik.
+- **Wyjątek postprocessingu:** `smoke_puff` **nie** dostaje alfy z jasności — RGB = skala szarości (zachowuje cieniowanie kłębów), alfa = maska z wycięcia; tint przez `BlendMode.modulate` (mnożenie).
 
 ---
 
@@ -134,7 +135,7 @@ Cross-fade opacity `sausage_raw` ↔ `sausage_cooked` ↔ `sausage_burnt` wymaga
 ## 5. Checklist postprocessingu (dla każdego pliku)
 
 - [ ] **Usunięcie tła:** chroma key (zielony/niebieski) lub rembg; brak obwódki w kolorze tła (defringe / „Decontaminate colors”, ew. erozja 1 px).
-- [ ] **`flame_glow` / `smoke_puff` / `spark_sheet` / `burst_star`:** konwersja do skali szarości → alfa = jasność (luminance to alpha), RGB = biały `#FFFFFF`. `flame_glow` może zostać na czarnym tle (BlendMode.plus ignoruje czerń), ale wersja z alfą jest bezpieczniejsza.
+- [ ] **`flame_glow` / `spark_sheet` / `burst_star`:** konwersja do skali szarości → alfa = jasność (luminance to alpha), RGB = biały `#FFFFFF`. `flame_glow` może zostać na czarnym tle (BlendMode.plus ignoruje czerń), ale wersja z alfą jest bezpieczniejsza. `smoke_puff`: tylko desaturacja RGB, alfa z wycięcia (patrz §3.8).
 - [ ] **Przycięcie / skalowanie do docelowego rozmiaru** (tabela niżej) — skaluj z wyższej rozdzielczości w dół (Lanczos/bicubic), nigdy w górę.
 - [ ] **Margines ≥ 8%** zachowany po przycięciu (poza `grill_bg_coals`).
 - [ ] **Pivot w centrum:** środek masy obiektu = środek kadru (wyrównaj Align Center H+V przed eksportem); parówki — oś pionowa dokładnie w `x = 128`.
@@ -153,7 +154,7 @@ Cross-fade opacity `sausage_raw` ↔ `sausage_cooked` ↔ `sausage_burnt` wymaga
 | `sausage_burnt.png` | 256×512 | tak | `#00FF00` (alfa z mastera) |
 | `hotdog_bun_open.png` | 512×512 | tak | `#0047FF` |
 | `flame_glow.png` | 256×256 | tak (z jasności) | `#000000` |
-| `smoke_puff.png` | 128×128 | tak (z jasności) | `#000000` |
+| `smoke_puff.png` | 128×128 | tak (z wycięcia, RGB szary) | `#000000` |
 | `spark_sheet.png` | 384×64 (6 × 64×64) | tak (z jasności) | `#000000` |
 | `burst_star.png` | 128×128 | tak (z jasności) | `#000000` |
 

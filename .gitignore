@@ -30,3 +30,6 @@ coverage/
 # OS
 .DS_Store
 Thumbs.db
+
+# Source art backups (not bundled)
+art_src/

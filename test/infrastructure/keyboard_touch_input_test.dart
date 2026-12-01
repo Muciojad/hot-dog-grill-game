@@ -14,6 +14,7 @@ InputConfig _config({int pushCooldownMs = _cooldownMs}) => InputConfig(
   pushThresholdG: 1.2,
   pushCooldownMs: pushCooldownMs,
   virtualTiltRampPerSec: _ramp,
+  gyroSampleTimeoutMs: 1000,
 );
 
 /// Collects frames; the broadcast stream delivers them asynchronously, so

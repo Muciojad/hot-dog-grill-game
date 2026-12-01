@@ -9,6 +9,7 @@ final class InputConfig {
     required this.pushThresholdG,
     required this.pushCooldownMs,
     required this.virtualTiltRampPerSec,
+    required this.gyroSampleTimeoutMs,
   });
 
   factory InputConfig._read(JsonSection s) => InputConfig(
@@ -30,6 +31,7 @@ final class InputConfig {
       _positive,
       '> 0',
     ),
+    gyroSampleTimeoutMs: s.intWhere('gyroSampleTimeoutMs', (v) => v > 0, '> 0'),
   );
 
   /// Tilt (`ax` component) at which the output reaches ±1.
@@ -50,6 +52,11 @@ final class InputConfig {
   /// Rate (tilt units per second) at which the virtual controller
   /// (keyboard/touch) moves tilt toward its target — also when returning to 0.
   final double virtualTiltRampPerSec;
+
+  /// Silence from the phone gyroscope longer than this (strictly) means the
+  /// device has no usable motion sensor — input falls back to virtual for
+  /// the rest of the session (D-021).
+  final int gyroSampleTimeoutMs;
 
   /// A cooldown shorter than the Anti-Cheat minimum interval would let an
   /// honest player exceed `maxPushCadenceHz` and get flagged.

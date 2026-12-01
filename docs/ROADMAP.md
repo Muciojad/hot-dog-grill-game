@@ -115,13 +115,13 @@
 - **DoD:** UI woła wyłącznie interfejs `VirtualInputSink` (bez importu infrastructure); płynny powrót tiltu do 0; test emisji ramek.
 - **Flame (D-019):** klawiatura przez mixin `KeyboardEvents` gry → `VirtualInputSink` (podpięcie w R-016); przyciski dotykowe jako overlay → ten sam sink; `keyboard_touch_input.dart` bez importu Flame.
 
-### R-013 [ ] Żyroskop telefonu + automatyczny wybór wejścia — Etap S4
+### R-013 [x] Żyroskop telefonu + automatyczny wybór wejścia — Etap S4
 - **Cel:** telefon z żyroskopem → gyro, reszta → wirtualny kontroler, połączone BLE → kontroler.
 - **Spec:** §3 pkt 2; D-005
 - **Pliki:** lib/infrastructure/input/phone_gyro_input.dart, lib/core/input/input_source_selector.dart, test/core/input_source_selector_test.dart
 - **Zależy od:** R-011, R-012
-- **DoD:** wstrzykiwane `InputCapabilities` (hasGyro, isMobile, bleAvailable); uprawnienie DeviceMotion na iOS web po geście; brak próbek przez N ms → fallback na wirtualny; testy macierzy wyboru.
-- **Decyzje:** D-005
+- **DoD:** wstrzykiwane `InputCapabilities` (hasGyro, isMobile, bleAvailable); ~~uprawnienie DeviceMotion na iOS web~~ (iOS poza zakresem, D-021); brak próbek przez N ms → fallback na wirtualny; testy macierzy wyboru.
+- **Decyzje:** D-005, D-021
 
 ### R-014 [ ] BleImuPacketParser + kodowanie LED — Etap S4
 - **Cel:** czysty parser 14-bajtowych ramek i enkoder stanu LED — kontrakt wspólny z firmware.

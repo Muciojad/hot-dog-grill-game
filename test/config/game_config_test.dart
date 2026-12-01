@@ -64,6 +64,7 @@ void main() {
       expect(config.input.pushThresholdG, 1.2);
       expect(config.input.pushCooldownMs, 250);
       expect(config.input.virtualTiltRampPerSec, 6.0);
+      expect(config.input.gyroSampleTimeoutMs, 1000);
     });
 
     test('parse(String) accepts the raw asset text', () {
@@ -183,6 +184,15 @@ void main() {
       expect(
         _errorOf(GameConfig.fromJson(json)),
         _errorAt<MissingField>('input.virtualTiltRampPerSec'),
+      );
+    });
+
+    test('missing input.gyroSampleTimeoutMs → MissingField (old live rejected)', () {
+      final json = _validJson();
+      _section(json, 'input').remove('gyroSampleTimeoutMs');
+      expect(
+        _errorOf(GameConfig.fromJson(json)),
+        _errorAt<MissingField>('input.gyroSampleTimeoutMs'),
       );
     });
 
@@ -469,6 +479,8 @@ void main() {
       ('input', 'pushCooldownMs', -1, 'input.pushCooldownMs'),
       ('input', 'virtualTiltRampPerSec', 0, 'input.virtualTiltRampPerSec'),
       ('input', 'virtualTiltRampPerSec', -1, 'input.virtualTiltRampPerSec'),
+      ('input', 'gyroSampleTimeoutMs', 0, 'input.gyroSampleTimeoutMs'),
+      ('input', 'gyroSampleTimeoutMs', -1, 'input.gyroSampleTimeoutMs'),
     ];
     for (final (section, key, value, path) in rejected) {
       test('$section.$key = $value → OutOfDomain', () {

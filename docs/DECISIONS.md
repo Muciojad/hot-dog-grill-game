@@ -28,6 +28,7 @@
 | D-018 | 2026-12-01 | [arch] [input] [config] [anticheat] [spec-change] | Kontrakt wejścia, `ImuGestureDetector`, sekcja `input`, cooldown ≥ odstęp kadencji Anti-Cheat |
 | D-019 | 2026-12-01 | [arch] [workflow] | Audyt Flame: kod S2–S4 zostaje bez zmian, idiomy Flame obowiązkowe w `lib/game` (`docs/FLAME_GUIDELINES.md`) |
 | D-020 | 2026-12-01 | [arch] [input] [config] [anticheat] [spec-change] | Wirtualny kontroler: rampa tiltu `virtualTiltRampPerSec`, Push z cooldownem bez bufora, ramki z `advance(dt)` |
+| D-021 | 2026-12-01 | [arch] [input] [ble] [config] [spec-change] | Wybór wejścia tylko w menu (`lock()`), wymuszone fallbacki w jedną stronę, `gyroSampleTimeoutMs`, portret, bez iOS |
 
 ## Wpisy
 
@@ -130,3 +131,8 @@
 - **Kontekst:** R-012 — §3 pkt 3 nie określał, jak wygładzać skokowe wejście z klawiszy, jak ograniczać spam Spacji ani skąd brać zegar ramek bez własnych timerów (D-019).
 - **Decyzja:** `VirtualInputSink` (`setTiltTarget` z clampem, NaN/Inf → 0, `releaseTilt`, `pressPush`) + osobny `FrameDrivenInput.advance(dtSec)` (ISP: overlaye nie tykają czasu). `KeyboardTouchInput`: tilt dąży do celu liniowo z nowym wymaganym polem `input.virtualTiltRampPerSec` (> 0, asset 6.0, dopisane do §4.1), bez przestrzelenia; Push trzymany do najbliższej ramki, cooldown `pushCooldownMs` liczony od ramki, w której Push wyszedł (nie od naciśnięcia — inaczej skok `dt` skracał odstęp poniżej progu), naciśnięcie w cooldownie przepada (bez bufora) — ta sama reguła kadencji Anti-Cheat co D-018. `advance` z `dt ≤ 0`/NaN/Inf → brak ramki; `timestampMs` = zsumowany czas gry, `seqNum` zawija się jak uint16, pola IMU = 0.
 - **Konsekwencje:** gra (R-016) mapuje klawisze na −1/0/+1 w `KeyboardEvents` i woła `advance(dt)` w `update` przed `InputLatch.take()`. Live config bez `virtualTiltRampPerSec` → fallback do assetu.
+
+### D-021 · 2026-12-01 · [arch] [input] [ble] [config] [spec-change] Wybór wejścia w menu i żyroskop telefonu
+- **Kontekst:** R-013 — kontroler M5Stack ma tylko autor, ale ma działać na Web i APK; menu główne widać raz po starcie (nie da się wrócić).
+- **Decyzja:** jeden build bez build option (D-005); przycisk BLE w menu, gdy platforma wspiera BLE, uprawnienia Androida dopiero po tapnięciu (R-015). `InputSourceSelector`: start mobile+gyro → `phoneGyro`, inaczej `virtual`; BLE nadpisuje. `lock()` przy wyjściu z menu → BLE niedostępne, po nim tylko wymuszone fallbacki w jedną stronę (rozłączenie BLE → domyślne; cisza czujnika > `input.gyroSampleTimeoutMs` (nowe wymagane pole, > 0, asset 1000, ściśle większe) → `virtual` do końca sesji). Czas z `advance(dt)`. `PhoneGyroInput`: `sensors_plus` 50 Hz, m/s² ÷ 9.80665, `ax = −x` (prawa krawędź w dół → tilt +), `gx` = gyro `y` (oś tiltu w portrecie), nieskończony odczyt gyro pomijany. Wymuszony portret „normalny” (`screenOrientation="portrait"`). Z DoD usunięte uprawnienie DeviceMotion na iOS (D-007).
+- **Konsekwencje:** R-016 woła `selector.onPhoneSensorFrame()` dla każdej ramki `PhoneGyroInput`, `advance(dt)` w `update`, `lock()` przy starcie gry; `probeInputCapabilities(bleTimeout:)` ze stałą bootstrapu. Znak tiltu do weryfikacji na urządzeniu w R-016. Live config bez `gyroSampleTimeoutMs` → fallback do assetu.

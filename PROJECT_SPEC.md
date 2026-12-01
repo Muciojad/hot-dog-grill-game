@@ -130,7 +130,8 @@ Konfiguracja gry nie jest hardkodowana w logice. Wszystkie parametry pochodzą z
     "tiltFilterTimeConstantMs": 80,
     "pushThresholdG": 1.2,
     "pushCooldownMs": 250,
-    "virtualTiltRampPerSec": 6.0
+    "virtualTiltRampPerSec": 6.0,
+    "gyroSampleTimeoutMs": 1000
   }
 }
 ```

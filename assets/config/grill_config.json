@@ -43,6 +43,7 @@
     "tiltFilterTimeConstantMs": 80,
     "pushThresholdG": 1.2,
     "pushCooldownMs": 250,
-    "virtualTiltRampPerSec": 6.0
+    "virtualTiltRampPerSec": 6.0,
+    "gyroSampleTimeoutMs": 1000
   }
 }

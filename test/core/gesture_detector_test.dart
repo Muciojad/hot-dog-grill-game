@@ -21,6 +21,7 @@ InputConfig _config({
   pushThresholdG: pushThresholdG,
   pushCooldownMs: pushCooldownMs,
   virtualTiltRampPerSec: 6,
+  gyroSampleTimeoutMs: 1000,
 );
 
 /// Rest = gravity on the z axis (`az = 1 g`).

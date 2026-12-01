@@ -119,6 +119,10 @@ Konfiguracja gry nie jest hardkodowana w logice. Wszystkie parametry pochodzą z
     "minRoundDurationMs": 900,
     "cookIntegrityTolerance": 0.12,
     "minHardwareGyroVariance": 0.00001
+  },
+  "round": {
+    "spawnDurationSec": 0.5,
+    "packAnimationSec": 0.35
   }
 }
 ```

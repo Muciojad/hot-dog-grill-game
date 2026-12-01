@@ -1,0 +1,345 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hot_dog_grill/config/game_config.dart';
+import 'package:hot_dog_grill/core/difficulty/difficulty_curve.dart';
+import 'package:hot_dog_grill/core/simulation/round_rules.dart';
+import 'package:hot_dog_grill/core/simulation/run_session.dart';
+import 'package:hot_dog_grill/core/state/round_state.dart';
+
+const _step = 0.02;
+
+/// Asset z płaskim polem ciepła (`noiseAmplitude = 0`, `baseHeat = 1`), więc
+/// `doneness = cookRate · czas grillowania` niezależnie od pozycji parówki.
+GameConfig _config({double cookRate = 0.16, int flareStartRound = 100}) {
+  final json = jsonDecode(
+    File('assets/config/grill_config.json').readAsStringSync(),
+  ) as Map<String, Object?>;
+  (json['heat']! as Map<String, Object?>)
+    ..['noiseAmplitude'] = 0.0
+    ..['baseHeat'] = 1.0
+    ..['baseCookRate'] = cookRate
+    ..['flareUpStartRound'] = flareStartRound;
+  return switch (GameConfig.fromJson(json)) {
+    ConfigParsed(:final config) => config,
+    ConfigInvalid(:final error) => throw StateError('$error'),
+  };
+}
+
+RunSession _session([GameConfig? config]) =>
+    RunSession.fromGameConfig(config ?? _config(), math.Random(1));
+
+List<GameEvent> _tick(RunSession s, double dt, {bool push = false}) =>
+    s.tick(dt, sausageX: 0, push: push);
+
+/// Drobne kroki aż [until] albo do limitu czasu; zwraca wszystkie zdarzenia.
+List<GameEvent> _runUntil(
+  RunSession s,
+  bool Function() until, {
+  double maxSec = 30,
+}) {
+  final events = <GameEvent>[];
+  for (var t = 0.0; t < maxSec && !until(); t += _step) {
+    events.addAll(_tick(s, _step));
+  }
+  return events;
+}
+
+List<GameEvent> _toGrilling(RunSession s) =>
+    _runUntil(s, () => s.roundState is Grilling);
+
+/// Grilluje do złotego okna, pakuje i czeka na kolejną parówkę.
+List<GameEvent> _packOnce(RunSession s) => [
+  ..._toGrilling(s),
+  ..._runUntil(s, () => s.doneness >= s.params.targetMin),
+  ..._tick(s, _step, push: true),
+  ..._runUntil(s, () => s.roundState is Spawning),
+];
+
+void main() {
+  final timing = _config().round;
+
+  group('spawn', () {
+    test('new session: round 1, Spawning, SausageSpawned(1) on first tick', () {
+      final s = _session();
+
+      expect(s.round, 1);
+      expect(s.streak, 0);
+      expect(s.roundState, const Spawning());
+      expect(_tick(s, 0), [const SausageSpawned(1)]);
+      expect(_tick(s, 0), isEmpty);
+    });
+
+    test('spawn lasts spawnDurationSec, then Grilling', () {
+      final s = _session();
+
+      _tick(s, timing.spawnDurationSec * 0.9);
+      expect(s.roundState, const Spawning());
+      _tick(s, timing.spawnDurationSec * 0.2);
+      expect(s.roundState, const Grilling());
+    });
+
+    test('no cooking, no order timer and Push ignored while Spawning', () {
+      final s = _session();
+      _tick(s, 0);
+
+      final events = _tick(s, timing.spawnDurationSec * 0.8, push: true);
+
+      expect(events, isEmpty);
+      expect(s.roundState, const Spawning());
+      expect(s.doneness, 0);
+      expect(s.remainingSec, s.params.timeLimitSec);
+    });
+
+    test('dt spike past spawn → Grilling, leftover dt is dropped', () {
+      final s = _session();
+
+      _tick(s, 5);
+
+      expect(s.roundState, const Grilling());
+      expect(s.doneness, 0);
+      expect(s.remainingSec, s.params.timeLimitSec);
+    });
+
+    test('dt = 0 changes nothing', () {
+      final s = _session();
+      _toGrilling(s);
+      _tick(s, 1);
+      final doneness = s.doneness;
+      final remaining = s.remainingSec;
+
+      expect(_tick(s, 0), isEmpty);
+      expect(s.doneness, doneness);
+      expect(s.remainingSec, remaining);
+      expect(s.roundState, const Grilling());
+    });
+  });
+
+  group('success', () {
+    test('EnteredGoldenWindow once, Push → Packed(1), next sausage fresh', () {
+      final s = _session();
+      _toGrilling(s);
+
+      final cooking = _runUntil(s, () => s.doneness >= s.params.targetMin);
+      final more = _runUntil(s, () => s.doneness >= s.params.targetMax - 0.02);
+      expect(
+        [...cooking, ...more].whereType<EnteredGoldenWindow>(),
+        hasLength(1),
+      );
+
+      expect(_tick(s, _step, push: true), [const Packed(1)]);
+      expect(s.roundState, const Packing());
+      expect(s.streak, 1);
+
+      expect(_tick(s, timing.packAnimationSec * 0.9), isEmpty);
+      expect(_tick(s, timing.packAnimationSec * 0.2), [
+        const SausageSpawned(2),
+      ]);
+      expect(s.round, 2);
+      expect(s.roundState, const Spawning());
+      expect(s.doneness, 0);
+      expect(s.remainingSec, s.params.timeLimitSec);
+    });
+
+    test('Push ignored during Packing — no double pack', () {
+      final s = _session();
+      _toGrilling(s);
+      _runUntil(s, () => s.doneness >= s.params.targetMin);
+      _tick(s, _step, push: true);
+
+      expect(_tick(s, timing.packAnimationSec * 0.5, push: true), isEmpty);
+      expect(s.streak, 1);
+      expect(s.roundState, const Packing());
+    });
+
+    test('streak counts packs; round N gets paramsFor(N)', () {
+      final config = _config();
+      final s = _session(config);
+
+      final events = [
+        _packOnce(s),
+        _packOnce(s),
+        _packOnce(s),
+      ].expand((e) => e);
+
+      expect(events.whereType<Packed>(), const [
+        Packed(1),
+        Packed(2),
+        Packed(3),
+      ]);
+      expect(events.whereType<SausageSpawned>().last, const SausageSpawned(4));
+      expect(s.streak, 3);
+      expect(s.round, 4);
+      expect(s.params, DifficultyCurve.fromGameConfig(config).paramsFor(4));
+    });
+  });
+
+  group('failure', () {
+    test('Push on raw sausage → RunFailed(undercooked)', () {
+      final s = _session();
+      _toGrilling(s);
+      _tick(s, 1);
+
+      expect(_tick(s, _step, push: true), [
+        const RunFailed(FailReason.undercooked),
+      ]);
+      expect(s.roundState, const Failed(FailReason.undercooked));
+    });
+
+    test('overcooking → LeftGoldenWindow then RunFailed(burnt)', () {
+      final s = _session();
+      _toGrilling(s);
+
+      final events = _runUntil(s, () => s.roundState is Failed);
+
+      expect(events.whereType<EnteredGoldenWindow>(), hasLength(1));
+      expect(events.sublist(events.length - 2), [
+        const LeftGoldenWindow(),
+        const RunFailed(FailReason.burnt),
+      ]);
+      expect(s.doneness, greaterThan(s.params.targetMax));
+    });
+
+    test('order time running out → RunFailed(timeout)', () {
+      // 0.08/s → w chwili timeoutu (11 s) doneness 0.88, czyli w oknie.
+      final s = _session(_config(cookRate: 0.08));
+      _toGrilling(s);
+
+      final events = _tick(s, s.params.timeLimitSec + 0.5);
+
+      expect(events.last, const RunFailed(FailReason.timeout));
+      expect(s.roundState, const Failed(FailReason.timeout));
+    });
+
+    test('Push in the timeout frame wins (push before tick, D-015)', () {
+      final s = _session(_config(cookRate: 0.08));
+      _toGrilling(s);
+      _tick(s, s.params.timeLimitSec - 0.1);
+
+      expect(_tick(s, 0.2, push: true), [const Packed(1)]);
+    });
+
+    test('after failure every tick is a no-op', () {
+      final s = _session();
+      _toGrilling(s);
+      _tick(s, 1);
+      _tick(s, _step, push: true);
+      final doneness = s.doneness;
+
+      expect(_tick(s, 1, push: true), isEmpty);
+      expect(_tick(s, 20), isEmpty);
+      expect(s.roundState, const Failed(FailReason.undercooked));
+      expect(s.doneness, doneness);
+      expect(s.streak, 0);
+    });
+  });
+
+  group('restart', () {
+    test(
+      'resets streak, round, doneness and timer; emits SausageSpawned(1)',
+      () {
+        final config = _config();
+        final s = _session(config);
+        _packOnce(s);
+        _packOnce(s);
+        _toGrilling(s);
+        _tick(s, 1);
+        _tick(s, _step, push: true);
+        expect(s.roundState, isA<Failed>());
+
+        s.restart();
+
+        expect(s.streak, 0);
+        expect(s.round, 1);
+        expect(s.roundState, const Spawning());
+        expect(s.doneness, 0);
+        expect(s.params, DifficultyCurve.fromGameConfig(config).paramsFor(1));
+        expect(s.remainingSec, s.params.timeLimitSec);
+        expect(_tick(s, 0), [const SausageSpawned(1)]);
+      },
+    );
+  });
+
+  group('restart edge cases', () {
+    test('double restart mid-Packing → SausageSpawned(1) exactly once', () {
+      final s = _session();
+      _toGrilling(s);
+      _runUntil(s, () => s.doneness >= s.params.targetMin);
+      _tick(s, _step, push: true);
+      expect(s.roundState, const Packing());
+
+      s
+        ..restart()
+        ..restart();
+
+      expect(_tick(s, 0), [const SausageSpawned(1)]);
+      expect(s.roundState, const Spawning());
+      expect(s.streak, 0);
+    });
+
+    test('restart inside golden window → next entry emits again', () {
+      final s = _session();
+      _toGrilling(s);
+      final first = _runUntil(s, () => s.doneness >= s.params.targetMin);
+      expect(first.whereType<EnteredGoldenWindow>(), hasLength(1));
+
+      s.restart();
+      _toGrilling(s);
+      final second = _runUntil(s, () => s.doneness >= s.params.targetMin);
+
+      expect(second.whereType<EnteredGoldenWindow>(), hasLength(1));
+    });
+  });
+
+  group('flare events', () {
+    test('Telegraph then Active, once per phase, same zone', () {
+      // Runda 1: interwał 4.2 s, telegraph 0.9 s, active 1.1 s →
+      // Telegraph @4.2, Active @5.1, Telegraph @8.4, Active @9.3.
+      final s = _session(_config(cookRate: 0.01, flareStartRound: 1));
+
+      final events = _runUntil(s, () => false, maxSec: 10)
+          .where((e) => e is FlareTelegraphStarted || e is FlareActiveStarted)
+          .toList();
+
+      expect(events.map((e) => e.runtimeType), [
+        FlareTelegraphStarted,
+        FlareActiveStarted,
+        FlareTelegraphStarted,
+        FlareActiveStarted,
+      ]);
+      final first = events[0] as FlareTelegraphStarted;
+      final second = events[1] as FlareActiveStarted;
+      expect(second.zoneCenter, first.zoneCenter);
+    });
+
+    test('no flare events before flareUpStartRound', () {
+      final s = _session(_config(cookRate: 0.01));
+
+      final events = _runUntil(s, () => false, maxSec: 10);
+
+      expect(
+        events.where(
+          (e) => e is FlareTelegraphStarted || e is FlareActiveStarted,
+        ),
+        isEmpty,
+      );
+    });
+  });
+
+  group('invalid input', () {
+    test('non-finite sausageX or negative dt → ArgumentError', () {
+      final s = _session();
+      _toGrilling(s);
+
+      expect(() => s.tick(_step, sausageX: double.nan), throwsArgumentError);
+      expect(
+        () => s.tick(_step, sausageX: double.infinity),
+        throwsArgumentError,
+      );
+      expect(() => s.tick(-_step, sausageX: 0), throwsArgumentError);
+      expect(() => s.tick(double.nan, sausageX: 0), throwsArgumentError);
+    });
+  });
+}

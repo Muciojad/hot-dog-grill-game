@@ -91,7 +91,7 @@
 - **Pliki:** lib/core/state/app_state.dart, lib/core/state/round_state.dart, test/core/state_machine_test.dart
 - **DoD:** polityka niedozwolonych przejść ustalona w planie taska; exhaustive `switch` bez `default`; testy wszystkich przejść dozwolonych i niedozwolonych.
 
-### R-010 [ ] RunSession + zdarzenia domenowe — Etap S3
+### R-010 [x] RunSession + zdarzenia domenowe — Etap S3
 - **Cel:** czysty orkiestrator runu: `tick(dt, InputSnapshot)` składa difficulty + heat + cook + rules i emituje zdarzenia dla warstwy juice.
 - **Spec:** §2.3–§2.5; D-006
 - **Pliki:** lib/core/simulation/run_session.dart, lib/core/simulation/game_event.dart, test/core/run_session_test.dart

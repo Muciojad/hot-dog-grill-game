@@ -56,6 +56,8 @@ void main() {
       expect(config.difficulty.roundTimeLimitRangeSec, const Range(11.0, 5.5));
       expect(config.antiCheat.minRoundDurationMs, 900);
       expect(config.antiCheat.minHardwareGyroVariance, 0.00001);
+      expect(config.round.spawnDurationSec, 0.5);
+      expect(config.round.packAnimationSec, 0.35);
     });
 
     test('parse(String) accepts the raw asset text', () {
@@ -148,6 +150,15 @@ void main() {
       expect(
         _errorOf(GameConfig.fromJson(json)),
         _errorAt<MissingField>('heat'),
+      );
+    });
+
+    test('missing round section → MissingField (old live/cache rejected)', () {
+      final json = _validJson()..remove('round');
+
+      expect(
+        _errorOf(GameConfig.fromJson(json)),
+        _errorAt<MissingField>('round'),
       );
     });
 
@@ -345,6 +356,9 @@ void main() {
       ('physics', 'wallRestitution', 1.01, 'physics.wallRestitution'),
       ('physics', 'sausageHalfWidthNorm', 0, 'physics.sausageHalfWidthNorm'),
       ('physics', 'sausageHalfWidthNorm', 0.5, 'physics.sausageHalfWidthNorm'),
+      ('round', 'spawnDurationSec', 0, 'round.spawnDurationSec'),
+      ('round', 'packAnimationSec', 0, 'round.packAnimationSec'),
+      ('round', 'packAnimationSec', -0.1, 'round.packAnimationSec'),
       (
         'difficulty',
         'maxRoundForFullScale',

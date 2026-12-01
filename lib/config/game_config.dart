@@ -11,6 +11,7 @@ part 'anti_cheat_config.dart';
 part 'difficulty_config.dart';
 part 'heat_config.dart';
 part 'physics_config.dart';
+part 'round_config.dart';
 
 // Granice walidacji to niezmienniki schematu (poprawność fizyczna / logiczna),
 // nie parametry balansu — te żyją wyłącznie w JSON (D-010).
@@ -43,6 +44,7 @@ final class GameConfig {
     required this.physics,
     required this.difficulty,
     required this.antiCheat,
+    required this.round,
   });
 
   static const int supportedSchemaVersion = 1;
@@ -51,6 +53,7 @@ final class GameConfig {
   final PhysicsConfig physics;
   final DifficultyConfig difficulty;
   final AntiCheatConfig antiCheat;
+  final RoundConfig round;
 
   /// Parsuje surowy tekst (asset, odpowiedź RuntimeDeck, cache).
   static ConfigParseResult parse(String source) {
@@ -65,8 +68,8 @@ final class GameConfig {
 
   /// Parsuje zdekodowany JSON (mapy muszą być `Map<String, Object?>`, jak
   /// z `jsonDecode`); zatrzymuje się na pierwszym błędzie w kolejności:
-  /// `schemaVersion`, `heat`, `physics`, `difficulty`, `antiCheat`, reguły
-  /// między sekcjami.
+  /// `schemaVersion`, `heat`, `physics`, `difficulty`, `antiCheat`, `round`,
+  /// reguły między sekcjami.
   static ConfigParseResult fromJson(Object? json) {
     try {
       final root = JsonSection.root(json);
@@ -76,6 +79,7 @@ final class GameConfig {
         physics: PhysicsConfig._read(root.section('physics')),
         difficulty: DifficultyConfig._read(root.section('difficulty')),
         antiCheat: AntiCheatConfig._read(root.section('antiCheat')),
+        round: RoundConfig._read(root.section('round')),
       );
       config.antiCheat._checkAgainst(
         config.difficulty,

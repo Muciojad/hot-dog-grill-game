@@ -24,6 +24,7 @@
 | D-014 | 2026-12-01 | [workflow] [ui] | Pętla S5 od razu na docelowych sprite'ach, bez greyboxów; R-022 wchłonięty |
 | D-015 | 2026-12-01 | [sim] [gotcha] | Reguły rundy: kolejność push → tick, burnt > timeout, wynik końcowy idempotentny |
 | D-016 | 2026-12-01 | [arch] [sim] | Maszyny stanów App/Round: `on(event)`, niedozwolone przejście = no-op, bez powrotu do menu |
+| D-017 | 2026-12-01 | [arch] [sim] [config] [spec-change] | `RunSession`: `tick(dt, sausageX, push)` → `List<GameEvent>`, sekcja `round` w configu, nadwyżka `dt` przepada |
 
 ## Wpisy
 
@@ -106,3 +107,8 @@
 - **Kontekst:** R-009 — §2.6 nie określał polityki niedozwolonych przejść; `Push` i timery przychodzą asynchronicznie.
 - **Decyzja:** sealed stan + sealed zdarzenie; `S on(E)` w bazie = zagnieżdżone exhaustive `switch` (stan, potem zdarzenie) z jawną listą zdarzeń, bez `default`/`_`. Niedozwolone przejście → no-op, zwraca `this` (ta sama instancja; wywołujący może sprawdzić `identical`). `RunSummary` → tylko `RetryRequested` → `Playing` (brak powrotu do `StartMenu`). `Failed` końcowy. Nazwy zdarzeń: `SpawnCompleted`, `PackAccepted`, `RoundLost`, `PackAnimationCompleted`, `PlayRequested`, `RunEnded`, `RetryRequested`.
 - **Konsekwencje:** czas spawnu/animacji pakowania i streak liczy `RunSession` (R-010). Uwaga na bliskie nazwy: stan `Failed`/zdarzenie `RoundLost` vs `RoundFailed` (`RoundOutcome`) i planowane `GameEvent` `Packed`/`RunFailed` — rozróżniać po pliku/typie.
+
+### D-017 · 2026-12-01 · [arch] [sim] [config] [spec-change] RunSession i zdarzenia domenowe
+- **Kontekst:** R-010 — brak w configu czasów spawnu/animacji pakowania; `InputSnapshot` powstaje dopiero w R-011; nazwy `FlareTelegraph`/`FlareActive` z DoD kolidują z klasami `FlarePhase`.
+- **Decyzja:** nowa wymagana sekcja `round` (`spawnDurationSec`, `packAnimationSec`, oba > 0), dopisana do §4.1 (`schemaVersion` bez zmian). `RunSession.tick(dt, {sausageX, push})` → `List<GameEvent>`; R-011 adaptuje `InputSnapshot` do tego wywołania. Zdarzenia flare: `FlareTelegraphStarted`/`FlareActiveStarted(zoneCenter)`. Wszystkie zdarzenia (też `SausageSpawned` po konstrukcji/`restart()`) płyną tylko przez `tick` (kolejka pending). Jeden `tick` zmienia stan rundy max raz — nadwyżka `dt` za granicą spawnu/pakowania przepada. Nowe `RoundRules` na rundę; `restart()` = nowy run (stan ustawiany wprost, `Failed` z D-016 zostaje końcowy dla rundy). `sausageX` nieskończone/NaN → `ArgumentError` (zamyka gotcha NaN z D-015). `AppState` poza sesją — gra mapuje `RunFailed` → `RunEnded(streak: session.streak)`.
+- **Konsekwencje:** live config z RuntimeDeck musi zawierać pełny JSON z §4.1 (sekcja `round` + pola `heat` z D-013), inaczej fallback do assetu. Wykrywanie startu flare porównuje stan przed/po `tick` — fazy przeskoczone dużym `dt` nie emitują zdarzeń (pętla gry clampuje `dt`).

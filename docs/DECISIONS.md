@@ -17,6 +17,7 @@
 | D-007 | 2026-12-01 | [spec-change] [ci] | Scope: Web + Android, audio SFX, firmware w `firmware/` |
 | D-008 | 2026-12-01 | [config] [ci] [gotcha] | Klucze env RuntimeDeck, dokładne wersje zależności, `material_ui` zamiast `flutter/material` |
 | D-009 | 2026-12-01 | [ui] | Dodatkowe assety efektów: `spark_sheet` (6 klatek) i `burst_star`, animacja z configu |
+| D-010 | 2026-12-01 | [config] [anticheat] [gotcha] | Parser `GameConfig`: fail-fast, granice walidacji w kodzie, reguły krzyżowe, int ≤ 2^53 |
 
 ## Wpisy
 
@@ -61,3 +62,9 @@
 - **Kontekst:** R-003 — lista assetów nie miała iskier (Flare-Up, §2.2) ani rozbłysku przy udanym `Push`; użytkownik zgodził się je dodać.
 - **Decyzja:** `spark_sheet.png` 384×64 = 6 klatek 64×64 w rzędzie (`SpriteAnimationData.sequenced`, emitowane przez `ParticleSystemComponent`); `burst_star.png` 128×128, jedna klatka, animacja (skala/obrót/fade/tint) w kodzie. Oba białe, tintowane w kodzie.
 - **Konsekwencje:** liczba klatek = 6 zapisana w `docs/assets.txt` (zmiana = aktualizacja listy); `stepTime`, liczba iskier i parametry rozbłysku w `GameConfig.juice` (R-023), nie w kodzie.
+
+### D-010 · 2026-12-01 · [config] [anticheat] [gotcha] Kontrakt parsera `GameConfig`
+- **Kontekst:** R-004 — walidacja configu z assetu / RuntimeDeck / cache; review wskazał wartości po cichu wyłączające Anti-Cheat.
+- **Decyzja:** `GameConfig.parse(String)` / `fromJson(Object?)` → sealed `ConfigParsed | ConfigInvalid(ConfigError)`; pierwszy błąd wygrywa (kolejność: `schemaVersion`, heat, physics, difficulty, antiCheat, reguły między sekcjami); nieznane klucze ignorowane. Granice dziedzin (np. `cellCount ≥ 2`) to niezmienniki schematu w kodzie, nie balans. Reguły krzyżowe na obu końcach `d`: `targetMin < targetMax`, `telegraph < interval`, `minRoundDurationMs < roundTimeLimit`. `cookIntegrityTolerance ∈ (0,1)`; `minHardwareGyroVariance = 0` = celowo wyłączona kontrola żyroskopu.
+- **Gotcha:** pola int przyjmują każdą całkowitą liczbę `|v| ≤ 2^53−1` (Web dekoduje `3.0` jako int); `fromJson` wymaga `Map<String, Object?>` (jak z `jsonDecode`) — cache w R-005 podawać przez `parse`.
+- **Konsekwencje:** fala oddechu może wypchnąć okno poza `[0,1]` — przycina `DifficultyCurve` (R-006). Nowe sekcje (`input`/`juice`/`audio`) = nowy plik `part` + wpis w kolejności fail-fast.

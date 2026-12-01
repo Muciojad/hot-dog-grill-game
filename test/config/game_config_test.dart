@@ -1,0 +1,493 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hot_dog_grill/config/game_config.dart';
+
+// Testy czytają asset z dysku (dart:io), więc działają na VM, nie na
+// `--platform chrome`; parytet z Webem symulujemy wartościami typu 3.0.
+const _assetPath = 'assets/config/grill_config.json';
+
+String _assetText() => File(_assetPath).readAsStringSync();
+
+/// Świeża, głęboka kopia assetu — każdy test może ją dowolnie psuć.
+Map<String, Object?> _validJson() =>
+    jsonDecode(_assetText()) as Map<String, Object?>;
+
+Map<String, Object?> _section(Map<String, Object?> json, String name) =>
+    json[name]! as Map<String, Object?>;
+
+GameConfig _configOf(Object? json) => switch (GameConfig.fromJson(json)) {
+  ConfigParsed(:final config) => config,
+  ConfigInvalid(:final error) => fail('expected valid config, got $error'),
+};
+
+ConfigError _errorOf(ConfigParseResult result) => switch (result) {
+  ConfigParsed() => fail('expected ConfigInvalid'),
+  ConfigInvalid(:final error) => error,
+};
+
+Map<String, Object?> _jsonWith(String section, String key, Object? value) {
+  final json = _validJson();
+  _section(json, section)[key] = value;
+  return json;
+}
+
+ConfigError _errorWith(String section, String key, Object? value) =>
+    _errorOf(GameConfig.fromJson(_jsonWith(section, key, value)));
+
+/// Błąd danego rodzaju wskazujący dokładnie [path].
+TypeMatcher<T> _errorAt<T extends ConfigError>(String path) =>
+    isA<T>().having((e) => e.path, 'path', path);
+
+void main() {
+  group('bundled asset', () {
+    test('parses into values from spec §4.1', () {
+      final config = _configOf(_validJson());
+
+      expect(config.heat.cellCount, 16);
+      expect(config.heat.flareUpStartRound, 3);
+      expect(config.physics.tiltForce, 28.0);
+      expect(config.difficulty.maxRoundForFullScale, 30);
+      expect(config.difficulty.targetMinRange, const Range(0.68, 0.87));
+      expect(config.difficulty.roundTimeLimitRangeSec, const Range(11.0, 5.5));
+      expect(config.antiCheat.minRoundDurationMs, 900);
+      expect(config.antiCheat.minHardwareGyroVariance, 0.00001);
+    });
+
+    test('parse(String) accepts the raw asset text', () {
+      expect(GameConfig.parse(_assetText()), isA<ConfigParsed>());
+    });
+  });
+
+  group('malformed input', () {
+    test('truncated JSON text → MalformedJson at root', () {
+      final text = _assetText();
+
+      expect(
+        _errorOf(GameConfig.parse(text.substring(0, text.length ~/ 2))),
+        _errorAt<MalformedJson>(r'$'),
+      );
+    });
+
+    test('empty string → MalformedJson', () {
+      expect(_errorOf(GameConfig.parse('')), _errorAt<MalformedJson>(r'$'));
+    });
+
+    test('1e999 in text decodes to Infinity → OutOfDomain (finite)', () {
+      final text = _assetText().replaceFirst(
+        '"tiltForce": 28.0',
+        '"tiltForce": 1e999',
+      );
+
+      expect(
+        _errorOf(GameConfig.parse(text)),
+        _errorAt<OutOfDomain>('physics.tiltForce')
+            .having((e) => e.constraint, 'constraint', 'finite number'),
+      );
+    });
+
+    for (final root in <Object?>[null, <Object?>[], 'config', 42]) {
+      test('root $root is not an object → WrongType at \$', () {
+        expect(_errorOf(GameConfig.fromJson(root)), _errorAt<WrongType>(r'$'));
+      });
+    }
+
+    test('untyped Map<dynamic, dynamic> root → WrongType (contract: jsonDecode maps)', () {
+      final untyped = Map<dynamic, dynamic>.from(_validJson());
+
+      expect(_errorOf(GameConfig.fromJson(untyped)), _errorAt<WrongType>(r'$'));
+    });
+  });
+
+  group('schemaVersion', () {
+    test('missing → MissingField', () {
+      final json = _validJson()..remove('schemaVersion');
+
+      expect(
+        _errorOf(GameConfig.fromJson(json)),
+        _errorAt<MissingField>('schemaVersion'),
+      );
+    });
+
+    test('string "1" → WrongType', () {
+      final json = _validJson()..['schemaVersion'] = '1';
+
+      expect(
+        _errorOf(GameConfig.fromJson(json)),
+        _errorAt<WrongType>('schemaVersion'),
+      );
+    });
+
+    for (final version in [0, 2]) {
+      test(
+        '$version → UnsupportedSchemaVersion, checked before other sections',
+        () {
+          final json = _validJson()
+            ..['schemaVersion'] = version
+            ..remove('heat');
+
+          expect(
+            _errorOf(GameConfig.fromJson(json)),
+            isA<UnsupportedSchemaVersion>()
+                .having((e) => e.found, 'found', version)
+                .having((e) => e.supported, 'supported', 1),
+          );
+        },
+      );
+    }
+  });
+
+  group('missing fields and wrong types', () {
+    test('missing section → MissingField with section name', () {
+      final json = _validJson()..remove('heat');
+
+      expect(
+        _errorOf(GameConfig.fromJson(json)),
+        _errorAt<MissingField>('heat'),
+      );
+    });
+
+    test('missing nested field → MissingField with full path', () {
+      final json = _validJson();
+      _section(json, 'difficulty').remove('noiseSpeedRange');
+
+      expect(
+        _errorOf(GameConfig.fromJson(json)),
+        _errorAt<MissingField>('difficulty.noiseSpeedRange'),
+      );
+    });
+
+    test('section that is not an object → WrongType', () {
+      final json = _validJson()..['physics'] = 5;
+
+      expect(
+        _errorOf(GameConfig.fromJson(json)),
+        _errorAt<WrongType>('physics'),
+      );
+    });
+
+    test('explicit null value → WrongType, not MissingField', () {
+      expect(
+        _errorWith('physics', 'tiltForce', null),
+        _errorAt<WrongType>('physics.tiltForce'),
+      );
+    });
+
+    for (final bad in <Object>[
+      '28',
+      true,
+      <Object?>[28],
+    ]) {
+      test('number field holding $bad → WrongType with full path', () {
+        expect(
+          _errorWith('physics', 'tiltForce', bad),
+          _errorAt<WrongType>('physics.tiltForce'),
+        );
+      });
+    }
+
+    test('int field rejects 3.5 but accepts integral 3.0 (Web parity)', () {
+      expect(
+        _errorWith('heat', 'cellCount', 3.5),
+        _errorAt<WrongType>('heat.cellCount'),
+      );
+      expect(_configOf(_jsonWith('heat', 'cellCount', 3.0)).heat.cellCount, 3);
+    });
+
+    test(
+      'int field rejects integral values beyond 2^53 (imprecise on Web)',
+      () {
+        expect(
+          _errorWith('heat', 'cellCount', 1e30),
+          _errorAt<WrongType>('heat.cellCount'),
+        );
+      },
+    );
+
+    test('int field treats -0.0 as 0 and applies the domain rule', () {
+      expect(
+        _errorWith('heat', 'cellCount', -0.0),
+        _errorAt<OutOfDomain>('heat.cellCount'),
+      );
+    });
+
+    test('double field accepts int literal', () {
+      expect(
+        _configOf(_jsonWith('physics', 'tiltForce', 28)).physics.tiltForce,
+        28.0,
+      );
+    });
+
+    test('non-finite numbers are rejected', () {
+      expect(
+        _errorWith('physics', 'tiltForce', double.infinity),
+        _errorAt<OutOfDomain>('physics.tiltForce'),
+      );
+      expect(
+        _errorWith('physics', 'tiltForce', double.nan),
+        _errorAt<OutOfDomain>('physics.tiltForce'),
+      );
+    });
+
+    test('first error wins, in section order', () {
+      final json = _validJson();
+      _section(json, 'heat').remove('cellCount');
+      _section(json, 'antiCheat').remove('maxPushCadenceHz');
+
+      expect(
+        _errorOf(GameConfig.fromJson(json)),
+        _errorAt<MissingField>('heat.cellCount'),
+      );
+    });
+
+    test('unknown sections and keys are ignored', () {
+      final json = _validJson()..['juice'] = {'sparkCount': 12};
+      _section(json, 'heat')['futureKnob'] = 1;
+
+      expect(GameConfig.fromJson(json), isA<ConfigParsed>());
+    });
+  });
+
+  group('ranges', () {
+    for (final bad in <Object>[
+      <Object?>[0.5],
+      <Object?>[0.5, 0.6, 0.7],
+      0.5,
+    ]) {
+      test('$bad is not a pair → WrongType', () {
+        expect(
+          _errorWith('difficulty', 'noiseSpeedRange', bad),
+          _errorAt<WrongType>('difficulty.noiseSpeedRange'),
+        );
+      });
+    }
+
+    for (final bad in <Object?>['fast', null]) {
+      test('element $bad → WrongType pointing at the element', () {
+        expect(
+          _errorWith('difficulty', 'noiseSpeedRange', <Object?>[0.35, bad]),
+          _errorAt<WrongType>('difficulty.noiseSpeedRange[1]'),
+        );
+      });
+    }
+
+    test('out-of-domain end reports its index, value and constraint', () {
+      expect(
+        _errorWith('difficulty', 'roundTimeLimitRangeSec', <Object?>[11.0, 0]),
+        _errorAt<OutOfDomain>('difficulty.roundTimeLimitRangeSec[1]')
+            .having((e) => e.value, 'value', 0.0)
+            .having((e) => e.constraint, 'constraint', '> 0'),
+      );
+    });
+
+    test('descending pair is valid and lerps between ends', () {
+      final range = _configOf(_validJson()).difficulty.roundTimeLimitRangeSec;
+
+      expect(range.lerp(0), 11.0);
+      expect(range.lerp(0.5), closeTo(8.25, 1e-9));
+      expect(range.lerp(1), 5.5);
+    });
+  });
+
+  group('domain boundaries', () {
+    // (sekcja, klucz, wartość na granicy dziedziny) — musi przejść.
+    const accepted = <(String, String, Object)>[
+      ('heat', 'cellCount', 2),
+      ('heat', 'flareUpHeatMultiplier', 1.0),
+      ('heat', 'flareUpStartRound', 1),
+      ('physics', 'wallRestitution', 0.0),
+      ('physics', 'wallRestitution', 1.0),
+      ('difficulty', 'maxRoundForFullScale', 1),
+      ('difficulty', 'breathWavePeriod', 1),
+      ('difficulty', 'breathWaveAmplitude', 0.0),
+      ('difficulty', 'breathWaveAmplitude', 0.5),
+      ('difficulty', 'noiseSpeedRange', <Object?>[0, 0]),
+      ('difficulty', 'linearDampingRange', <Object?>[0, 0]),
+      ('antiCheat', 'minRoundDurationMs', 0),
+      ('antiCheat', 'cookIntegrityTolerance', 0.99),
+      ('antiCheat', 'minHardwareGyroVariance', 0),
+    ];
+    for (final (section, key, value) in accepted) {
+      test('$section.$key = $value is accepted', () {
+        expect(
+          GameConfig.fromJson(_jsonWith(section, key, value)),
+          isA<ConfigParsed>(),
+        );
+      });
+    }
+
+    // (sekcja, klucz, wartość tuż za granicą, oczekiwany path).
+    const rejected = <(String, String, Object, String)>[
+      ('heat', 'cellCount', 1, 'heat.cellCount'),
+      ('heat', 'baseCookRate', 0, 'heat.baseCookRate'),
+      ('heat', 'flareUpHeatMultiplier', 0.99, 'heat.flareUpHeatMultiplier'),
+      ('heat', 'flareUpDurationSec', 0, 'heat.flareUpDurationSec'),
+      ('heat', 'flareUpStartRound', 0, 'heat.flareUpStartRound'),
+      ('physics', 'tiltForce', 0, 'physics.tiltForce'),
+      ('physics', 'tiltForce', -1, 'physics.tiltForce'),
+      ('physics', 'wallRestitution', -0.01, 'physics.wallRestitution'),
+      ('physics', 'wallRestitution', 1.01, 'physics.wallRestitution'),
+      ('physics', 'sausageHalfWidthNorm', 0, 'physics.sausageHalfWidthNorm'),
+      ('physics', 'sausageHalfWidthNorm', 0.5, 'physics.sausageHalfWidthNorm'),
+      (
+        'difficulty',
+        'maxRoundForFullScale',
+        0,
+        'difficulty.maxRoundForFullScale',
+      ),
+      ('difficulty', 'breathWavePeriod', 0, 'difficulty.breathWavePeriod'),
+      (
+        'difficulty',
+        'breathWaveAmplitude',
+        -0.01,
+        'difficulty.breathWaveAmplitude',
+      ),
+      (
+        'difficulty',
+        'breathWaveAmplitude',
+        0.51,
+        'difficulty.breathWaveAmplitude',
+      ),
+      (
+        'difficulty',
+        'targetMaxRange',
+        <Object?>[1.01, 0.96],
+        'difficulty.targetMaxRange[0]',
+      ),
+      (
+        'difficulty',
+        'targetMinRange',
+        <Object?>[-0.01, 0.87],
+        'difficulty.targetMinRange[0]',
+      ),
+      (
+        'difficulty',
+        'noiseSpeedRange',
+        <Object?>[0.35, -0.01],
+        'difficulty.noiseSpeedRange[1]',
+      ),
+      (
+        'difficulty',
+        'linearDampingRange',
+        <Object?>[-1, 2.2],
+        'difficulty.linearDampingRange[0]',
+      ),
+      (
+        'difficulty',
+        'flareUpIntervalRangeSec',
+        <Object?>[4.2, 0],
+        'difficulty.flareUpIntervalRangeSec[1]',
+      ),
+      ('antiCheat', 'maxPushCadenceHz', 0, 'antiCheat.maxPushCadenceHz'),
+      ('antiCheat', 'maxPushCadenceHz', -8, 'antiCheat.maxPushCadenceHz'),
+      ('antiCheat', 'minRoundDurationMs', -1, 'antiCheat.minRoundDurationMs'),
+      (
+        'antiCheat',
+        'cookIntegrityTolerance',
+        0,
+        'antiCheat.cookIntegrityTolerance',
+      ),
+      (
+        'antiCheat',
+        'cookIntegrityTolerance',
+        1.0,
+        'antiCheat.cookIntegrityTolerance',
+      ),
+      (
+        'antiCheat',
+        'minHardwareGyroVariance',
+        -1e-9,
+        'antiCheat.minHardwareGyroVariance',
+      ),
+    ];
+    for (final (section, key, value, path) in rejected) {
+      test('$section.$key = $value → OutOfDomain', () {
+        expect(_errorWith(section, key, value), _errorAt<OutOfDomain>(path));
+      });
+    }
+  });
+
+  group('cross-field rules', () {
+    const minPath = 'difficulty.targetMinRange';
+    const telegraphPath = 'difficulty.flareUpTelegraphRangeSec';
+
+    test('zero-width success window at d=1 → OutOfDomain', () {
+      expect(
+        _errorWith('difficulty', 'targetMinRange', <Object?>[0.68, 0.96]),
+        _errorAt<OutOfDomain>(minPath),
+      );
+    });
+
+    test('inverted success window at d=0 → OutOfDomain', () {
+      expect(
+        _errorWith('difficulty', 'targetMinRange', <Object?>[1.0, 0.87]),
+        _errorAt<OutOfDomain>(minPath),
+      );
+      expect(
+        _errorWith('difficulty', 'targetMaxRange', <Object?>[0.60, 0.96]),
+        _errorAt<OutOfDomain>(minPath),
+      );
+    });
+
+    test('success window narrowed to d=1 via targetMaxRange → OutOfDomain', () {
+      expect(
+        _errorWith('difficulty', 'targetMaxRange', <Object?>[1.0, 0.87]),
+        _errorAt<OutOfDomain>(minPath),
+      );
+    });
+
+    test('telegraph not shorter than interval at d=1 → OutOfDomain', () {
+      expect(
+        _errorWith('difficulty', 'flareUpTelegraphRangeSec', <Object?>[
+          0.9,
+          1.6,
+        ]),
+        _errorAt<OutOfDomain>(telegraphPath),
+      );
+    });
+
+    test('telegraph not shorter than interval at d=0 → OutOfDomain', () {
+      expect(
+        _errorWith('difficulty', 'flareUpTelegraphRangeSec', <Object?>[
+          4.2,
+          0.35,
+        ]),
+        _errorAt<OutOfDomain>(telegraphPath),
+      );
+    });
+
+    test(
+      'minRoundDurationMs just below the shortest round limit is accepted',
+      () {
+        // Najkrótszy limit w assecie: 5.5 s (d=1).
+        expect(
+          GameConfig.fromJson(
+            _jsonWith('antiCheat', 'minRoundDurationMs', 5499),
+          ),
+          isA<ConfigParsed>(),
+        );
+      },
+    );
+
+    test('minRoundDurationMs equal to the round limit → OutOfDomain', () {
+      expect(
+        _errorWith('antiCheat', 'minRoundDurationMs', 5500),
+        _errorAt<OutOfDomain>('antiCheat.minRoundDurationMs'),
+      );
+    });
+
+    test(
+      'round limit shrunk below minRoundDurationMs → OutOfDomain on antiCheat',
+      () {
+        expect(
+          _errorWith('difficulty', 'roundTimeLimitRangeSec', <Object?>[
+            11.0,
+            0.5,
+          ]),
+          _errorAt<OutOfDomain>('antiCheat.minRoundDurationMs'),
+        );
+      },
+    );
+  });
+}

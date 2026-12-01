@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "heat": {
+    "cellCount": 16,
+    "baseCookRate": 0.16,
+    "flareUpHeatMultiplier": 3.4,
+    "flareUpDurationSec": 1.1,
+    "flareUpStartRound": 3
+  },
+  "physics": {
+    "tiltForce": 28.0,
+    "wallRestitution": 0.35,
+    "sausageHalfWidthNorm": 0.08
+  },
+  "difficulty": {
+    "maxRoundForFullScale": 30,
+    "breathWavePeriod": 5,
+    "breathWaveAmplitude": 0.08,
+    "targetMinRange": [0.68, 0.87],
+    "targetMaxRange": [1.00, 0.96],
+    "roundTimeLimitRangeSec": [11.0, 5.5],
+    "noiseSpeedRange": [0.35, 1.50],
+    "flareUpIntervalRangeSec": [4.2, 1.6],
+    "flareUpTelegraphRangeSec": [0.90, 0.35],
+    "linearDampingRange": [4.5, 2.2]
+  },
+  "antiCheat": {
+    "maxPushCadenceHz": 8.0,
+    "minRoundDurationMs": 900,
+    "cookIntegrityTolerance": 0.12,
+    "minHardwareGyroVariance": 0.00001
+  }
+}

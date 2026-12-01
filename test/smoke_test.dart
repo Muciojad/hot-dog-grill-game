@@ -15,26 +15,46 @@ void main() {
       expect(const AppEnv.fromEnvironment().hasRuntimeDeck, isFalse);
     });
 
-    test('requires both url and key', () {
-      const neither = AppEnv(runtimeDeckBaseUrl: '', runtimeDeckApiKey: '');
-      const urlOnly = AppEnv(
+    test('requires url, api key and config key', () {
+      const none = AppEnv(
+        runtimeDeckBaseUrl: '',
+        runtimeDeckApiKey: '',
+        runtimeDeckConfigKey: '',
+      );
+      const noUrl = AppEnv(
+        runtimeDeckBaseUrl: '',
+        runtimeDeckApiKey: 'k',
+        runtimeDeckConfigKey: 'c',
+      );
+      const noApiKey = AppEnv(
         runtimeDeckBaseUrl: 'https://x',
         runtimeDeckApiKey: '',
+        runtimeDeckConfigKey: 'c',
       );
-      const keyOnly = AppEnv(runtimeDeckBaseUrl: '', runtimeDeckApiKey: 'k');
-      const both = AppEnv(
+      const noConfigKey = AppEnv(
         runtimeDeckBaseUrl: 'https://x',
         runtimeDeckApiKey: 'k',
+        runtimeDeckConfigKey: '',
+      );
+      const all = AppEnv(
+        runtimeDeckBaseUrl: 'https://x',
+        runtimeDeckApiKey: 'k',
+        runtimeDeckConfigKey: 'c',
       );
 
-      expect(neither.hasRuntimeDeck, isFalse);
-      expect(urlOnly.hasRuntimeDeck, isFalse);
-      expect(keyOnly.hasRuntimeDeck, isFalse);
-      expect(both.hasRuntimeDeck, isTrue);
+      expect(none.hasRuntimeDeck, isFalse);
+      expect(noUrl.hasRuntimeDeck, isFalse);
+      expect(noApiKey.hasRuntimeDeck, isFalse);
+      expect(noConfigKey.hasRuntimeDeck, isFalse);
+      expect(all.hasRuntimeDeck, isTrue);
     });
 
     test('treats whitespace-only values as missing', () {
-      const blank = AppEnv(runtimeDeckBaseUrl: '  ', runtimeDeckApiKey: ' ');
+      const blank = AppEnv(
+        runtimeDeckBaseUrl: '  ',
+        runtimeDeckApiKey: ' ',
+        runtimeDeckConfigKey: '\t',
+      );
 
       expect(blank.hasRuntimeDeck, isFalse);
     });
@@ -43,6 +63,7 @@ void main() {
       const padded = AppEnv(
         runtimeDeckBaseUrl: ' https://x ',
         runtimeDeckApiKey: ' k ',
+        runtimeDeckConfigKey: ' c ',
       );
 
       expect(padded.hasRuntimeDeck, isTrue);

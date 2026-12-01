@@ -52,13 +52,14 @@
 - **Pliki:** lib/config/game_config.dart, assets/config/grill_config.json, test/config/game_config_test.dart
 - **DoD:** podmodele `HeatConfig/PhysicsConfig/DifficultyConfig/AntiCheatConfig` (sekcje `input`/`juice`/`audio` dochodzą w swoich taskach); `fromJson` zwraca wynik lub sealed błąd (brak pola, zły typ, wartość poza dziedziną, nieobsługiwany `schemaVersion`); `Range<double>` dla par `[d0, d1]`; testy: poprawny JSON z assetu, każdy rodzaj błędu, wartości brzegowe.
 
-### R-005 [ ] Repozytoria configu: live → cache → asset — Etap S2
+### R-005 [x] Repozytoria configu: live → cache → asset — Etap S2
 - **Cel:** gra zawsze startuje z poprawnym configiem; live wygrywa, ostatni poprawny live jest cache'owany, asset to ostateczny fallback.
 - **Spec:** §4; D-004
 - **Pliki:** lib/config/config_repository.dart (`GameConfigRepository`, `ConfigSourceReader`, `ConfigCache`, `ConfigLoadResult`, `ConfigSource {live, cachedLive, bundled}`), lib/config/layered_config_repository.dart, lib/infrastructure/config/{asset_json_config_repository.dart, runtime_deck_config_reader.dart, prefs_config_cache.dart}, test/config/layered_config_repository_test.dart
 - **Zależy od:** R-004
 - **DoD:** testy na fake'ach: live OK → zapis do cache + `source=live`; live timeout / błąd HTTP / niepoprawny JSON → cache; cache pusty lub uszkodzony → asset; niepoprawny live nie nadpisuje cache; brak kluczy RuntimeDeck → od razu `bundled` bez zapytania sieciowego; timeout wstrzykiwany z bootstrapu.
-- **Decyzje:** D-004
+- **Decyzje:** D-004, D-011
+- **Uwagi:** plik assetu to `asset_config_reader.dart` (`AssetConfigReader`), nie `asset_json_config_repository.dart` — D-011.
 
 ## Etap S3 — Symulacja (czysty Dart)
 
@@ -142,6 +143,7 @@
 - **Pliki:** lib/app/app_bootstrap.dart, lib/main.dart, lib/game/hotdog_forge_game.dart, lib/game/components/sausage_body_component.dart, lib/game/components/grill_background_component.dart
 - **Zależy od:** R-005, R-013
 - **DoD:** Constructor DI w `AppBootstrap` (config → input → game); siła = `tilt * tiltForce`; damping/restitution z configu; ruch tylko w osi X; działa w Chrome z klawiaturą.
+- **Uwagi (z R-005, D-011):** `LayeredConfigRepository(live: env.hasRuntimeDeck ? RuntimeDeckConfigReader(...) : null, …, liveTimeout: <stała bootstrapu>)`; bootstrap jest właścicielem `http.Client` i woła `close()` (timeout nie anuluje żądania); ręczny smoke live configu w Chrome (CORS dla `X-API-Key`).
 
 ### R-017 [ ] RunSession w grze + wizualizacja żaru — Etap S5
 - **Cel:** gra tyka `RunSession`; 16 komórek żaru i kolor parówki pokazują stan symulacji.

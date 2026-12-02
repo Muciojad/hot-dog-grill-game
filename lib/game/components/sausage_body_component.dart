@@ -1,12 +1,15 @@
 import 'dart:math' as math;
 
 import 'package:flame/components.dart';
+import 'package:flame/effects.dart';
 import 'package:flame_forge2d/flame_forge2d.dart';
+import 'package:flutter/animation.dart' show Curves;
 
 import '../../config/game_config.dart';
 import '../game_assets.dart';
 import '../view_mapping.dart';
 import 'debug_paint.dart';
+import 'sausage_sprites_component.dart';
 
 /// The sausage: a dynamic capsule rolling along the X axis only (§2.1).
 ///
@@ -29,14 +32,20 @@ final class SausageBodyComponent extends BodyComponent {
   final double _restitution;
   final double _linearDamping;
   final Vector2 _force = Vector2.zero();
-  late final SpriteComponent _cooked;
-  late final SpriteComponent _burnt;
+  late final SausageSpritesComponent _sprites;
 
   /// Body centre in the simulation's `x ∈ [-1, 1]` (grill edge = ±1).
   double get normX => body.position.x / _halfGrill;
 
+  /// Sprite size: the transparent margins stick out of the body, the opaque
+  /// part fits it.
+  Vector2 get spriteSize => Vector2(
+    2 * _halfWidth / ArtMetrics.sausageOpaqueWidth,
+    2 * _halfHeight / ArtMetrics.sausageOpaqueHeight,
+  );
+
   /// The body keeps the proportions of the visible sausage in the art.
-  double get _halfHeight => _halfWidth * ArtMetrics.sausageHeightToWidth;
+  double get _halfHeight => ArtMetrics.sausageLength(_halfWidth) / 2;
 
   /// Vertical capsule: radius = half-width, caps inside the half-height.
   double get _capOffset => _halfHeight - _halfWidth;
@@ -72,28 +81,12 @@ final class SausageBodyComponent extends BodyComponent {
   @override
   Future<void> onLoad() async {
     await super.onLoad();
-    // Same silhouette in all three images: cooked and burnt fade in over raw.
-    _cooked = _layer(GameAssets.sausageCooked);
-    _burnt = _layer(GameAssets.sausageBurnt);
-    await addAll([_layer(GameAssets.sausageRaw), _cooked, _burnt]);
-    showLayers((cooked: 0, burnt: 0));
+    _sprites = SausageSpritesComponent(spriteSize: spriteSize);
+    await add(_sprites);
   }
-
-  SpriteComponent _layer(String image) => SpriteComponent(
-    sprite: Sprite(game.images.fromCache(image)),
-    // Transparent margins stick out of the body; the opaque part fits it.
-    size: Vector2(
-      2 * _halfWidth / ArtMetrics.sausageOpaqueWidth,
-      2 * _halfHeight / ArtMetrics.sausageOpaqueHeight,
-    ),
-    anchor: Anchor.center,
-  );
 
   /// Call only once loaded.
-  void showLayers(SausageLayers layers) {
-    _cooked.opacity = layers.cooked;
-    _burnt.opacity = layers.burnt;
-  }
+  void showLayers(SausageLayers layers) => _sprites.showLayers(layers);
 
   /// Per-round rolling resistance; call only once loaded.
   void setDamping(double linearDamping) => body.linearDamping = linearDamping;
@@ -102,6 +95,37 @@ final class SausageBodyComponent extends BodyComponent {
   void applyTilt(double tilt) {
     body.applyForce(_force..setValues(tilt * _tiltForce, 0));
     _lockToXAxis();
+  }
+
+  /// Packed: a flight copy takes over the look, so the body leaves the
+  /// simulation and hides until [respawn].
+  void pack() {
+    body
+      ..linearVelocity = Vector2.zero()
+      ..isEnabled = false;
+    _sprites.isVisible = false;
+  }
+
+  /// Puts a fresh sausage at rest at [normX] and lets it land over [landSec].
+  void respawn(
+    double normX, {
+    required double landSec,
+    double fromScale = 0.6,
+  }) {
+    body
+      ..isEnabled = true
+      ..setTransform(Vector2(normX * _halfGrill, 0), const Rot.identity())
+      ..linearVelocity = Vector2.zero();
+    _sprites
+      ..isVisible = true
+      ..removeAll(_sprites.children.whereType<Effect>().toList())
+      ..scale.setAll(fromScale)
+      ..add(
+        ScaleEffect.to(
+          Vector2.all(1),
+          EffectController(duration: landSec, curve: Curves.easeOutBack),
+        ),
+      );
   }
 
   void _lockToXAxis() {

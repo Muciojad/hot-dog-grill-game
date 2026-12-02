@@ -39,7 +39,7 @@ Każda parówka ma wartość `doneness ∈ [0.0, 1.2+]` (gdzie `1.0` = 100%):
 ### 2.4. Sterowanie (2 gesty)
 1. **`Tilt` (lewo–prawo):** ciągły wektor `[-1.0, 1.0]` sterujący turlaniem parówki po ruszcie.
 2. **`Push` / `Punch` (wyraźny impuls akcelerometru):** pakuje parówkę z rusztu prosto do bułki!
-   - W oknie `[targetMin, targetMax]`: animacja przelotu do bułki (~0.35 s), **+1 do licznika (Streak)**, burst cząsteczek, spawn kolejnej parówki.
+   - W oknie `[targetMin, targetMax]`: parówka przelatuje (~0.35 s), malejąc, do licznika hot-dogów w prawym górnym rogu kadru; po dolocie **+1 do licznika (Streak)** z pop-em, burst cząsteczek, spawn kolejnej parówki.
    - Poniżej `targetMin`: natychmiastowy Fail (`FailReason.undercooked`).
 
 ### 2.5. Skalowanie trudności (Difficulty Curve)

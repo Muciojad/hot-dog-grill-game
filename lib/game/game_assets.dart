@@ -7,6 +7,7 @@ abstract final class GameAssets {
   static const String sausageRaw = 'sausage_raw.png';
   static const String sausageCooked = 'sausage_cooked.png';
   static const String sausageBurnt = 'sausage_burnt.png';
+  static const String bun = 'hotdog_bun_open.png';
 
   /// Images loaded up front by the game, before any component needs them.
   static const List<String> preload = [
@@ -15,6 +16,7 @@ abstract final class GameAssets {
     sausageRaw,
     sausageCooked,
     sausageBurnt,
+    bun,
   ];
 }
 
@@ -23,9 +25,14 @@ abstract final class GameAssets {
 /// (D-014) — re-measure after regenerating the art.
 abstract final class ArtMetrics {
   /// `sausage_*.png`: opaque 75×397 px of 256×512.
+  static const double sausageAspect = 256 / 512;
   static const double sausageOpaqueWidth = 75 / 256;
   static const double sausageOpaqueHeight = 397 / 512;
   static const double sausageHeightToWidth = 397 / 75;
+
+  /// Visible sausage length (= body height) for a body [halfWidth].
+  static double sausageLength(double halfWidth) =>
+      2 * halfWidth * sausageHeightToWidth;
 
   /// `grill_grate.png` is 1152×2048 (9:16) and fills the whole game frame:
   /// opening between the side rails 1004 px wide and centred, frame from
@@ -34,6 +41,12 @@ abstract final class ArtMetrics {
   static const double grateInnerWidth = 1004 / 1152;
   static const double grateFrameTop = 97 / 2048;
   static const double grateFrameBottom = 1688 / 2048;
+
+  /// `hotdog_bun_open.png` is 512×512, opaque 220×426 px, vertical like
+  /// the sausage.
+  static const double bunAspect = 1;
+  static const double bunOpaqueWidth = 220 / 512;
+  static const double bunOpaqueHeight = 426 / 512;
 }
 
 /// World placement of the grate sprite, which is also the whole visible
@@ -69,4 +82,7 @@ final class GrateLayout {
 
   /// Height of the grate frame, from the top bar to the bottom one.
   final double frameHeight;
+
+  /// Top edge of the visible world.
+  double get top => centerY - height / 2;
 }

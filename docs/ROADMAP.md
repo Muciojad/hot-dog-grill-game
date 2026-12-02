@@ -159,14 +159,14 @@
 - **Decyzje:** D-014
 - **Uwagi (z R-016, D-024):** usunąć `DifficultyCurve.paramsFor(1)` z `HotdogForgeGame.onLoad` — `linearDamping` parówki ustawiany z `session.params` przy każdej rundzie; `sausageX` = `body.position.x / (grillWidthM / 2)` (sprawdzić zakres oczekiwany przez `RunSession`); przy zmianie konstruktora gry rozważyć wąskie interfejsy `core` zamiast konkretnych `ActiveInputRouter`/`InputSourceSelector`.
 
-### R-018 [ ] Push → bułka, spawn, porażki — Etap S5
-- **Cel:** kompletna pętla: pakowanie w złotym oknie, przelot do bułki, kolejna parówka, porażka kończy run.
+### R-018 [x] Push → licznik, spawn, porażki — Etap S5
+- **Cel:** kompletna pętla: pakowanie w złotym oknie, przelot do licznika w rogu, kolejna parówka, porażka kończy run.
 - **Spec:** §2.4, §2.3
-- **Pliki:** lib/game/components/bun_target_component.dart, lib/game/hotdog_forge_game.dart
+- **Pliki:** lib/game/components/{streak_counter,sausage_flight,sausage_sprites,sausage_body}_component.dart, lib/game/streak_counter_layout.dart, lib/game/hotdog_forge_game.dart
 - **Zależy od:** R-017
-- **DoD:** bułka jako sprite `hotdog_bun_open`; przelot ~0.35 s (z configu), body wyłączone z fizyki na czas lotu; restart runu bez przeładowania gry (< 0.3 s); grywalne od początku do porażki.
+- **DoD:** ~~bułka jako sprite `hotdog_bun_open`~~ → licznik streak (ikonka hot-doga + liczba) w prawym górnym rogu, parówka leci do niego i maleje, pop licznika po dolocie (D-028); przelot ~0.35 s (z configu), body wyłączone z fizyki na czas lotu; restart runu bez przeładowania gry (< 0.3 s); grywalne od początku do porażki.
 - **Flame (D-019):** lot = `MoveEffect` + `EffectController(duration: z configu)`; restart = `RunSession.restart()` + reset body, bez przebudowy gry.
-- **Decyzje:** D-014
+- **Decyzje:** D-014, D-028
 
 ### R-030 [x] Kadr gry 9:16 (letterbox) — Etap S5
 - **Cel:** content gry zawsze 9:16 na każdej platformie (także Web); skaluje się do rozmiaru okna, reszta to puste tło strony.
@@ -195,6 +195,7 @@
 - **DoD:** niemutowalne UiState; menu pokazuje źródło configu (`LIVE • RuntimeDeck` / `CACHED` / `LOCAL`) i aktywne wejście; testy mapowania zdarzeń → UiState; zero importów Material/Flame (hook).
 
 - **Uwagi (z R-016, D-024):** rozważyć przeniesienie timeoutów bootstrapu (live config 3 s, sonda BLE 2 s, skan 30 s, connect 10 s) do `GameConfig.input` — wymaga decyzji (D-023 wybrał stałe bootstrapu); przycisk BLE woła `connect()` przed `selector.lock()`.
+- **Uwagi (z R-018, D-028):** usunąć tymczasowe „Push w `Failed` → `restartRun()`” z `HotdogForgeGame.update` (Retry z Summary woła `restartRun()`); regułę „kiedy parówka może się toczyć” (`_canRoll`) przenieść do `RunSession`/`RoundState`; nowe reakcje na `GameEvent` wydzielić z `HotdogForgeGame._onEvent` (klasa ~190 linii).
 ### R-020 [ ] Overlaye + kontrolki ekranowe — Etap S6
 - **Cel:** głupie widgety: menu, HUD (pasek wysmażenia ze złotym oknem, timer, streak), podsumowanie, przyciski dotykowe.
 - **Spec:** §2.6
@@ -202,6 +203,7 @@
 - **Zależy od:** R-019, R-012
 - **DoD:** PLAY / Push startuje; TAP/PUSH TO RETRY < 0.3 s; kontrolki dotykowe tylko przy wirtualnym wejściu; czytelne na 360 px i desktopie.
 - **Flame (D-019):** overlaye przez `GameWidget.overlayBuilderMap` + `game.overlays.add/remove`.
+- **Uwagi (z R-018, D-028):** licznik streak jest już w Flame (`StreakCounterComponent`, prawy górny róg) — HUD go nie dubluje; dołożyć pod licznik ramkę/tło, żeby tekst nie wisiał nad polem gry; ograniczyć szerokość liczby (3+ cyfry rosną w lewo); przycisk dźwięku z mockupu koliduje z rogiem — przenieść.
 
 ### R-021 [ ] Best Score — Etap S6
 - **Cel:** trwały rekord i badge NEW RECORD.
@@ -240,6 +242,7 @@
 - **DoD:** `flame_audio`; SFX wyzwalane przez `GameEvent`; odblokowanie audio po pierwszym geście na web; mute w menu; licencje dźwięków w CREDITS.
 - **Flame (D-019):** `AudioPool` dla krótkich SFX, `FlameAudio.bgm` dla pętli skwierczenia.
 - **Decyzje:** D-007
+- **Uwagi (z R-018):** SFX pakowania w `HotdogForgeGame._onSausageArrived` (dolot do licznika), nie na `Packed`.
 
 ## Etap S8 — Anti-Cheat, firmware, CI/CD
 

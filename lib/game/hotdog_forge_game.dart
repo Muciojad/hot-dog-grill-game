@@ -9,13 +9,17 @@ import '../core/input/controller_input_source.dart';
 import '../core/input/virtual_input_sink.dart';
 import '../core/simulation/frame_dt.dart';
 import '../core/simulation/run_session.dart';
+import '../core/state/round_state.dart';
 import 'components/coal_bed_component.dart';
 import 'components/grill_background_component.dart';
 import 'components/grill_walls_component.dart';
 import 'components/run_debug_text_component.dart';
 import 'components/sausage_body_component.dart';
+import 'components/sausage_flight_component.dart';
+import 'components/streak_counter_component.dart';
 import 'game_assets.dart';
 import 'keyboard_controls.dart';
+import 'streak_counter_layout.dart';
 import 'view_mapping.dart';
 
 /// Thin Forge2D coordinator and the single place that ticks the game (D-019).
@@ -34,6 +38,9 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
   static const LogicalKeyboardKey _debugToggleKey = LogicalKeyboardKey.f3;
   static const SausageLook _sausageLook = SausageLook();
 
+  /// Every sausage lands in the middle of the grill.
+  static const double _spawnNormX = 0;
+
   final GameConfig _config;
   final RunSession _session;
   final InputSnapshotReader _input;
@@ -42,6 +49,8 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
   final FpsTextComponent _fps = FpsTextComponent(position: Vector2.all(8));
   final RunDebugTextComponent _runText;
   SausageBodyComponent? _sausage;
+  late final StreakCounterComponent _counter;
+  late final double _flightEndScale;
 
   @override
   Future<void> onLoad() async {
@@ -58,6 +67,14 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
       physics: _config.physics,
       linearDamping: _session.params.linearDamping,
     );
+    final counterLayout = StreakCounterLayout(
+      grate: grate,
+      sausageLength: ArtMetrics.sausageLength(
+        _config.physics.sausageHalfWidthM,
+      ),
+    );
+    _flightEndScale = counterLayout.flightEndScale;
+    _counter = StreakCounterComponent(counterLayout);
     await world.addAll([
       GrillBackgroundComponent(
         grate: grate,
@@ -69,6 +86,7 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
       ),
       GrillWallsComponent(_config.physics),
       sausage,
+      _counter,
     ]);
     _sausage = sausage;
   }
@@ -82,7 +100,9 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
     final input = _input.take();
     final sausage = _sausage;
     if (sausage != null && sausage.isLoaded) {
-      sausage.applyTilt(input.tilt);
+      // Until R-019 brings the summary screen, Push retries a failed run.
+      if (input.push && _session.roundState is Failed) restartRun();
+      if (_canRoll) sausage.applyTilt(input.tilt);
       final events = _session.tick(
         dtc,
         sausageX: sausage.normX,
@@ -91,24 +111,61 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
       for (final event in events) {
         _onEvent(event, sausage);
       }
-      final params = _session.params;
-      sausage.showLayers(
-        _sausageLook.layersFor(
-          _session.doneness,
-          targetMin: params.targetMin,
-          targetMax: params.targetMax,
-        ),
-      );
+      sausage.showLayers(_currentLayers());
     }
     super.update(dtc);
   }
 
-  // Push → bun, spawn and failure reactions arrive in R-018, juice in R-023.
+  SausageLayers _currentLayers() {
+    final params = _session.params;
+    return _sausageLook.layersFor(
+      _session.doneness,
+      targetMin: params.targetMin,
+      targetMax: params.targetMax,
+    );
+  }
+
+  /// Starts a new run in place, without rebuilding the game; the sausage
+  /// resets on the `SausageSpawned` of the next tick.
+  void restartRun() => _session.restart();
+
+  bool get _canRoll => switch (_session.roundState) {
+    Spawning() || Grilling() => true,
+    Packing() || Failed() => false,
+  };
+
+  // Juice (particles, shake, smoke) arrives in R-023.
   void _onEvent(GameEvent event, SausageBodyComponent sausage) {
-    if (event is SausageSpawned) {
-      sausage.setDamping(_session.params.linearDamping);
+    switch (event) {
+      case SausageSpawned(:final round):
+        if (round == 1) _counter.show(0);
+        sausage
+          ..setDamping(_session.params.linearDamping)
+          ..respawn(_spawnNormX, landSec: _config.round.spawnDurationSec);
+      case Packed(:final streak):
+        world.add(
+          SausageFlightComponent(
+            from: sausage.body.position,
+            to: _counter.target.clone(),
+            spriteSize: sausage.spriteSize,
+            layers: _currentLayers(),
+            durationSec: _config.round.packAnimationSec,
+            endScale: _flightEndScale,
+            onArrived: () => _onSausageArrived(streak),
+          ),
+        );
+        sausage.pack();
+      case EnteredGoldenWindow() ||
+          LeftGoldenWindow() ||
+          FlareTelegraphStarted() ||
+          FlareActiveStarted() ||
+          RunFailed():
+        break;
     }
   }
+
+  // R-025: the packing SFX plays here, on arrival, via `SfxPort`.
+  void _onSausageArrived(int streak) => _counter.pop(streak);
 
   @override
   KeyEventResult onKeyEvent(

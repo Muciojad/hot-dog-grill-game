@@ -222,6 +222,24 @@
 - **Zależy od:** R-019
 - **DoD:** zapis tylko przy poprawie; uszkodzona wartość → 0; rekord w menu i podsumowaniu.
 
+## Etap S6.5 — Balans: dynamika rozgrywki (D-034)
+
+### R-032 [ ] Losowe, zwężające się okno wysmażenia — Etap S6.5
+- **Cel:** złote okno na każdej parówce ma losową pozycję w `[0.65, 0.90]` i szerokość z pasma zależnego od `d` (start ~21–25%, cap ~4–9%), zamiast stałego przesuwania granic ku 100%.
+- **Spec:** §2.5, §4.1 (`difficulty`) — do aktualizacji w tasku
+- **Pliki:** lib/config/difficulty_config.dart, lib/core/difficulty/difficulty_curve.dart, lib/core/simulation/run_session.dart, assets/config/grill_config.json, test/config/*, test/core/difficulty/*
+- **DoD:** `targetMinRange`/`targetMaxRange` zastąpione przez `windowBounds` + pasma szerokości (start/koniec) z walidacją krzyżową (najszersze okno mieści się w granicach); `DifficultyCurve` losuje okno wstrzykniętym `Random` (deterministycznie przy tym samym seedzie — pod R-026); fala oddechu i `roundTimeLimitRangeSec` bez zmian; testy rozkładu (granice, szerokości, zwężanie z `d`); przepisanie dotychczasowych testów okna za zgodą (zmiana spec).
+- **Decyzje:** D-034, D-012
+
+### R-033 [ ] Kapiący tłuszcz: płonąca plama pod stojącą parówką — Etap S6.5
+- **Cel:** parówka stale kapie tłuszczem; postój ≥ ~1–1.5 s zapala komórki pod nią (silny, ale ograniczony mnożnik ciepła), plama dogasa 1–2 s po odjechaniu; z każdą parówką w runie kapie szybciej i mocniej, do capa.
+- **Spec:** §2.2, §2.5, §4.1 (nowe pola) — do aktualizacji w tasku
+- **Pliki:** lib/core/simulation/grease_field.dart (nowy), lib/core/simulation/heat_field.dart, lib/core/simulation/run_session.dart, lib/core/simulation/game_event.dart, lib/config/*, lib/game/juice/*, assets/config/grill_config.json, test/core/simulation/*
+- **Zależy od:** R-032 (wspólne strojenie okna i mnożnika)
+- **DoD:** deterministyczny `GreaseField` (bez losowości: tylko pozycja + `dt`) mnożony w `HeatField._recompute`, więc żar/para renderują się same, a wysmażenie zostaje w jednym modelu ciepła (pod R-026); progi zapłonu, dogasanie, mnożnik i skalowanie po runie w configu z capem; event zapłonu → `JuiceDirector`; testy: postój zapala, ruch nie zapala, dogasanie w czasie, cap nie przekroczony, reset między runami.
+- **Uwagi:** cel balansu — postój to opłacalny „boost” dla kontrolującego gracza (odjazd / szybki Push), ale długofalowo prowadzi do spalenia; nie ×5. Sprawdzić osiągalność najwęższego okna przy capie mnożnika.
+- **Decyzje:** D-034
+
 ## Etap S7 — Juice, grafika, audio
 
 ### R-022 [-] Sprite'y zamiast placeholderów — Etap S7

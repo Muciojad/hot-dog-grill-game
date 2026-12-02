@@ -4,14 +4,15 @@
 _Ostatnia aktualizacja: 2026-12-02_
 
 ## ▶ Następny krok
-- **Task:** `R-024` — Juice UI + haptyka + LED
-- **Szczegóły:** `docs/ROADMAP.md` → `### R-024` (pop licznika, pulsowanie złotego okna, animacje podsumowania + podpowiedź blokady retry, `HapticFeedback`, LED kontrolera)
+- **Task:** `R-032` — losowe, zwężające się okno wysmażenia (etap S6.5 balansu, D-034)
+- **Szczegóły:** `docs/ROADMAP.md` → `### R-032` (okno w `[0.65, 0.90]`, szerokość 21–25% → 4–9%, `Random` w `DifficultyCurve`; przepisanie testów okna wymaga zgody użytkownika na starcie R-032)
 - **W toku / przerwane:** —
 - **Otwarte pytania do użytkownika (PRZYPOMNIJ na starcie sesji):** —
 - **Kierunek wyglądu:** mockup `art_src/look-reference.png` (9:16); żar = shader `coal_bed.frag` (strojenie w `CoalShaderTuning`); iskry proceduralne i ogień = `SparkParticles`/`VfxParticles` (strojenie w `juice`, wygląd w `VfxLook`); fioletowy glif współrzędnych sprite'ów parówki w F3 — do decyzji (`debugCoordinatesPrecision = null`).
 
 ## ⏭ Kolejka (max 5, kolejność = priorytet)
-- —
+- `R-033` — kapiący tłuszcz: płonąca plama pod stojącą parówką (D-034)
+- `R-024` — Juice UI + haptyka + LED
 
 ## ✅ Ostatnio zrobione (max 5, najnowsze na górze; starsze → `git log`)
 - 2026-12-02 · `R-023` · juice: `JuiceDirector` (event → `VfxCue`) + `VfxManager` w budżecie cząsteczek (para/dym/ogień ze stanu), iskry proceduralne (smugi + błysk, `spark_sheet` usunięty), shake (`CameraShaker`), hitstop na `GrillWorld`, squash lotu, złoty połysk, pochylenie od `vx`; porażka = `RunEnding` przez `round.failRevealSec` 1 s (parówka płonie), węgle żyją w `Failed`; sekcja `juice` w configu · ~110 nowych testów · decyzje: D-033

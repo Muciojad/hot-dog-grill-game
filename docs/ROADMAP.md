@@ -215,7 +215,7 @@
 - **Uwagi (z R-019):** presentery gotowe w `AppBootstrap` (`flow`, `menu`, `hud`, `summary`) — overlaye tylko renderują ich `state` i wołają intencje (`playTapped`, `connectBleTapped`, `retryTapped`); `GameScreen` ma przejść z `HudPreview` na `hud.state` (wymaga dopisania parametru w `test/app/game_screen_test.dart`). Sprawdzić przypadkowy retry seryjnym Pushem tuż po porażce — jeśli realny, opóźnienie akceptacji retry z configu (< 0.3 s) albo po animacji porażki z R-023. Z review R-019: brak testu bramkowania `HotdogForgeGame.update` (`!isRunning` ⇒ bez `tick`/tiltu, Push tylko do `onIdlePush`, kolejność obserwatorów) — rozważyć wydzielenie do czystej funkcji; HUD przez 1 klatkę po retry pokazuje stare wartości (do pierwszego `onRunTick`).
 - **Uwagi (z R-031, D-029):** widgety HUD/kontrolek już są (`lib/ui/widgets`, `GameScreen`) — podmienić `HudPreview` na dane z presentera; ukrywać przyciski przy BLE/żyroskopie (panel zostaje); arbitraż klawiatura + dotyk na wspólnym `VirtualInputSink` (puszczenie przycisku nie może zerować trzymanego klawisza); `precacheImage` dla panelu/9-slice'ów (pierwsza klatka bez tła); nazwać proporcje w `cook_progress_bar.dart`, `TimerBadgeLayout` obok `StreakCounterLayout`; rozważyć przeniesienie `lib/ui/art` do neutralnego `lib/art`.
 
-### R-021 [ ] Best Score — Etap S6
+### R-021 [x] Best Score — Etap S6
 - **Cel:** trwały rekord i badge NEW RECORD.
 - **Spec:** §2.6, §5 (`core/persistence`)
 - **Pliki:** lib/core/persistence/score_repository.dart, lib/infrastructure/persistence/local_score_repository.dart, test/infrastructure/local_score_repository_test.dart

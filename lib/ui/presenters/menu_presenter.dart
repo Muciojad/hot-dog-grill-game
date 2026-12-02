@@ -15,9 +15,13 @@ final class MenuUiState {
     required this.activeInput,
     required this.bleOffered,
     required this.bleStatus,
+    required this.best,
   });
 
   final ConfigSource configSource;
+
+  /// Best score stored before this session (the menu is shown only once).
+  final int best;
   final InputKind activeInput;
 
   /// The "connect controller" button is shown at all.
@@ -38,11 +42,17 @@ final class MenuUiState {
       other.configSource == configSource &&
       other.activeInput == activeInput &&
       other.bleOffered == bleOffered &&
-      _statusKey(other.bleStatus) == _statusKey(bleStatus);
+      _statusKey(other.bleStatus) == _statusKey(bleStatus) &&
+      other.best == best;
 
   @override
-  int get hashCode =>
-      Object.hash(configSource, activeInput, bleOffered, _statusKey(bleStatus));
+  int get hashCode => Object.hash(
+    configSource,
+    activeInput,
+    bleOffered,
+    _statusKey(bleStatus),
+    best,
+  );
 
   /// Payload-free statuses have no `==` of their own.
   static Object _statusKey(BleLinkStatus status) => switch (status) {
@@ -55,7 +65,8 @@ final class MenuUiState {
 
   @override
   String toString() =>
-      'MenuUiState($configSource, $activeInput, ble: $bleOffered $bleStatus)';
+      'MenuUiState($configSource, $activeInput, ble: $bleOffered $bleStatus, '
+      'best: $best)';
 }
 
 /// Re-reads the input selector every frame ([advance]), because it may fall
@@ -64,6 +75,7 @@ final class MenuPresenter implements LoopDriven {
   /// [connectBle] is `null` when the platform has no BLE controller support.
   MenuPresenter({
     required ConfigSource configSource,
+    required int best,
     required this._selector,
     required this._onPlay,
     this._connectBle,
@@ -73,6 +85,7 @@ final class MenuPresenter implements LoopDriven {
            activeInput: _selector.active,
            bleOffered: _connectBle != null && _selector.canOfferBle,
            bleStatus: const BleIdle(),
+           best: best,
          ),
        );
 
@@ -109,6 +122,7 @@ final class MenuPresenter implements LoopDriven {
       activeInput: _selector.active,
       bleOffered: bleOffered,
       bleStatus: status,
+      best: current.best,
     );
   }
 

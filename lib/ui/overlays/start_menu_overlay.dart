@@ -22,6 +22,8 @@ String menuStatusLabel(MenuUiState state) {
   return '$input  ·  $config';
 }
 
+String bestScoreLabel(int best) => 'BEST  $best';
+
 String bleButtonLabel(BleLinkStatus status) => switch (status) {
   BleIdle() => 'CONNECT CONTROLLER',
   BleConnecting() => 'CONNECTING…',
@@ -69,6 +71,14 @@ class StartMenuOverlay extends StatelessWidget {
                     height: 1.05,
                     fontWeight: FontWeight.w900,
                     color: UiPalette.accent,
+                  ),
+                ),
+                SizedBox(height: w * 0.04),
+                Text(
+                  bestScoreLabel(state.best),
+                  style: TextStyle(
+                    fontSize: w * 0.05,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
                 const Spacer(),

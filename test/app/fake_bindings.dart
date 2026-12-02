@@ -20,11 +20,13 @@ MenuUiState menuSample({
   bool bleOffered = false,
   BleLinkStatus bleStatus = const BleIdle(),
   ConfigSource source = ConfigSource.bundled,
+  int best = 0,
 }) => MenuUiState(
   configSource: source,
   activeInput: input,
   bleOffered: bleOffered,
   bleStatus: bleStatus,
+  best: best,
 );
 
 /// Screen inputs as plain notifiers; intents are counted.

@@ -52,9 +52,19 @@ void main() {
     );
   }
 
-  void showSummary(FailReason reason, {int streak = 4}) {
+  void showSummary(
+    FailReason reason, {
+    int streak = 4,
+    int best = 9,
+    bool isNewRecord = false,
+  }) {
     screen.flow.value = RunSummary(streak: streak, reason: reason);
-    screen.summary.value = SummaryUiState(streak: streak, reason: reason);
+    screen.summary.value = SummaryUiState(
+      streak: streak,
+      reason: reason,
+      best: best,
+      isNewRecord: isNewRecord,
+    );
   }
 
   group('start menu', () {
@@ -94,6 +104,12 @@ void main() {
       expect(screen.bleConnects, 1);
     });
 
+    testWidgets('shows the best score', (tester) async {
+      screen.menu.value = menuSample(best: 23);
+      await pump(tester);
+      expect(find.text(bestScoreLabel(23)), findsOneWidget);
+    });
+
     test('status line names the input and the config source', () {
       expect(
         menuStatusLabel(
@@ -120,6 +136,21 @@ void main() {
   });
 
   group('run summary', () {
+    testWidgets('NEW RECORD badge replaces the best line on a record', (
+      tester,
+    ) async {
+      await pump(tester);
+      showSummary(FailReason.burnt, streak: 12, best: 12, isNewRecord: true);
+      await tester.pump();
+      expect(find.text(SummaryOverlay.newRecordLabel), findsOneWidget);
+      expect(find.text(bestScoreLabel(12)), findsNothing);
+
+      showSummary(FailReason.burnt, streak: 3, best: 12);
+      await tester.pump();
+      expect(find.text(SummaryOverlay.newRecordLabel), findsNothing);
+      expect(find.text(bestScoreLabel(12)), findsOneWidget);
+    });
+
     testWidgets('shows the reason and streak; a tap anywhere retries', (
       tester,
     ) async {
@@ -180,6 +211,15 @@ void main() {
       expect(tester.takeException(), isNull);
 
       showSummary(FailReason.undercooked, streak: 999);
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+
+      showSummary(
+        FailReason.undercooked,
+        streak: 999,
+        best: 999,
+        isNewRecord: true,
+      );
       await tester.pump();
       expect(tester.takeException(), isNull);
     });

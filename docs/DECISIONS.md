@@ -39,6 +39,7 @@
 | D-029 | 2026-12-02 | [arch] [ui] [spec-change] [gotcha] | Kadr = pole gry w metalowej ramie (70%) + stały panel dolny (30%); UI kit w `lib/ui/art` i `lib/ui/widgets`; przyciski dotykowe → `VirtualInputSink` |
 | D-030 | 2026-12-02 | [arch] [ui] [input] | Przepływ ekranów przez presentery: `RunHost`/`RunObserver`/`RunReadout`, Push poza grą = PLAY/retry, `BleLinkStatus` w core |
 | D-031 | 2026-12-02 | [arch] [ui] [input] [config] [spec-change] | Overlaye jako `Stack` + `ValueListenableBuilder` (nie `overlayBuilderMap`), `round.retryLockSec`, `VirtualTiltMixer` klawiatura + dotyk |
+| D-032 | 2026-12-02 | [arch] [ui] | Best Score: werdykt rekordu w pamięci (`BestScoreBook`), zapis w tle tylko przy poprawie, remis ≠ rekord |
 
 ## Wpisy
 
@@ -198,3 +199,8 @@
 - **Kontekst:** R-020 — D-019 zakładał `overlayBuilderMap` + `game.overlays`, ale stan ekranów żyje już w presenterach (D-030); seryjny Push tuż po porażce przeskakiwał podsumowanie; puszczenie przycisku dotykowego zerowało trzymany klawisz (D-029).
 - **Decyzja:** overlaye (menu, podsumowanie, HUD) w `Stack` nad polem gry w `GameScreen`, każdy przez `ValueListenableBuilder` na stanie presentera (decyzja użytkownika — jedno źródło prawdy, testy widgetów bez Flame); `GameScreen` zna tylko `ScreenBindings` (stany + intencje). Przyciski dotykowe (`TouchControlsOverlay`) w slocie `BottomPanel.controls` tylko przy `InputKind.virtual`. Nowe wymagane `round.retryLockSec` ∈ [0, 0.3) (asset 0.25, §4.1): `AppFlowPresenter` jest `LoopDriven`, uzbraja blokadę przy wejściu w podsumowanie i ignoruje retry (Push i tap), dopóki nie upłynie. `VirtualTiltMixer` (`lib/core/input`): kanały klawiatury i dotyku, cel = clamp sumy, `releaseTilt` dopiero gdy wszystkie puszczone. Retry od razu odświeża HUD (`HudPresenter.refresh`). Teksty UI po angielsku.
 - **Konsekwencje:** brak sterowania overlayami z Flame — nowe ekrany dodaje się w `GameScreen`. `hud_overlay.dart` importuje `lib/game/streak_counter_layout.dart` (czyste stałe) — przy przenosinach `lib/ui/art` do neutralnego `lib/art` przenieść też układ licznika.
+
+### D-032 · 2026-12-02 · [arch] [ui] Best Score
+- **Kontekst:** R-021 — DoD: zapis tylko przy poprawie, uszkodzona wartość → 0, rekord w menu i podsumowaniu; zapis prefs jest asynchroniczny, a badge musi być natychmiast.
+- **Decyzja:** `ScoreRepository` (`loadBest`/`saveBest`) + czysty `BestScoreBook` w `lib/core/persistence`: rekord w pamięci, `record(streak)` od razu zwraca `RecordResult`, zapisy łańcuchowo w tle tylko przy `streak > best` (remis nie jest rekordem — decyzja użytkownika); błąd zapisu → `onSaveError` (log), rekord w pamięci zostaje. `LocalScoreRepository` (klucz `score.best.v1`): brak/zły typ/ujemna/wyjątek → 0, uszkodzonej wartości nie czyści. `record` woła `SummaryPresenter` przy każdym wejściu w `RunSummary`; `MenuUiState.best` to migawka ze startu (do menu nie ma powrotu, D-016). Testy prefs na `InMemorySharedPreferencesAsync` (dev dep `shared_preferences_platform_interface`).
+- **Konsekwencje:** przy dodaniu powrotu do menu odświeżać `best` z księgi. Z review odłożone: przeniesienie `record` do `AppFlowPresenter` (presenter podsumowania bez efektu), wspólny plik etykiet overlayów, try/catch wokół `onSaveError`, brak limitu górnego rekordu.

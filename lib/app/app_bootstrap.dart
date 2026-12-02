@@ -15,6 +15,7 @@ import '../core/input/input_latch.dart';
 import '../core/input/input_source_selector.dart';
 import '../core/input/virtual_input_sink.dart';
 import '../core/input/virtual_tilt_mixer.dart';
+import '../core/persistence/best_score_book.dart';
 import '../core/simulation/run_session.dart';
 import '../game/hotdog_forge_game.dart';
 import '../infrastructure/config/asset_config_reader.dart';
@@ -25,6 +26,7 @@ import '../infrastructure/input/ble_triki_simulator_input.dart';
 import '../infrastructure/input/input_capabilities_probe.dart';
 import '../infrastructure/input/keyboard_touch_input.dart';
 import '../infrastructure/input/phone_gyro_input.dart';
+import '../infrastructure/persistence/local_score_repository.dart';
 import '../ui/presenters/app_flow_presenter.dart';
 import '../ui/presenters/hud_presenter.dart';
 import '../ui/presenters/menu_presenter.dart';
@@ -90,6 +92,10 @@ final class AppBootstrap {
     try {
       final loaded = await _loadConfig(env, httpClient);
       final config = loaded.config;
+      final bestScores = await BestScoreBook.load(
+        LocalScoreRepository(SharedPreferencesAsync()),
+        onSaveError: (error, _) => debugPrint('Best score save failed: $error'),
+      );
       final capabilities = await probeInputCapabilities(
         bleTimeout: _bleProbeTimeout,
       );
@@ -121,6 +127,7 @@ final class AppBootstrap {
       );
       final menu = MenuPresenter(
         configSource: loaded.source,
+        best: bestScores.best,
         selector: selector,
         onPlay: flow.play,
         connectBle: ble?.connect,
@@ -141,7 +148,11 @@ final class AppBootstrap {
         flow: flow,
         menu: menu,
         hud: hud,
-        summary: SummaryPresenter(flow: flow.state, onRetry: flow.retry),
+        summary: SummaryPresenter(
+          flow: flow.state,
+          bestScores: bestScores,
+          onRetry: flow.retry,
+        ),
         httpClient: httpClient,
         router: router,
         sources: sources.values.toList(),

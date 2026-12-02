@@ -44,9 +44,11 @@ void main() {
     InputSourceSelector selector, {
     ConfigSource source = ConfigSource.bundled,
     bool withBle = true,
+    int best = 0,
   }) {
     final presenter = MenuPresenter(
       configSource: source,
+      best: best,
       selector: selector,
       onPlay: () => plays++,
       connectBle: withBle ? () async => connects++ : null,
@@ -62,6 +64,14 @@ void main() {
         source,
       );
     }
+  });
+
+  test('shows the stored best score and keeps it across refreshes', () {
+    final presenter = menu(_selector(), best: 17);
+    expect(presenter.state.value.best, 17);
+
+    presenter.onBleStatus(const BleConnecting());
+    expect(presenter.state.value.best, 17);
   });
 
   test('shows the input chosen at startup', () {

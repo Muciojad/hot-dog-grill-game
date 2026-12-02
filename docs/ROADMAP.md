@@ -187,6 +187,14 @@
 
 ## Etap S6 — UI (idiomatyczne MVP)
 
+### R-031 [x] UI kit + układ: pole gry w ramie, panel dolny — Etap S6
+- **Cel:** wizualne klocki UI z `art_src/raw/ui-elements` i układ ekranu wg mockupu (`art_src/look-reference.png`), zanim R-019/R-020 podepną dane.
+- **Spec:** §2.1, §2.6; D-026 (do zmiany: ruszt nie wypełnia już całego kadru), D-028 (tło pod licznik, przycisk dźwięku)
+- **Pliki:** assets/images/ui/*, lib/game/game_assets.dart, lib/app/game_frame.dart, lib/game/components/game_field_frame_component.dart, lib/ui/widgets/*, test/ui/widgets/*, test/game/*
+- **Zależy od:** R-030, R-018
+- **DoD:** 9-slice'y (`9slice_bar_generic`, `9slice_frame`, `game-field-frame`) bez cięcia plików — prostokąty środka jako stałe zmierzone w PNG (test wymiarów); kadr 9:16 = pole gry (ruszt przycięty w pionie, metalowa rama na krawędziach) + stały panel dolny; przyciski z efektem wciśnięcia (zapadnięcie + lekkie ściemnienie); przełącznik dźwięku on/off (off = mniejszy i przyciemniony; samo wyciszanie w R-025); tło pod licznik streak; stałe układu w `lib/game`/`lib/ui`, nie w `GameConfig`.
+- **Uwagi:** dodany 2026-12-02 na prośbę użytkownika (nowe assety UI); panel zawsze widoczny, układ stały niezależnie od wejścia.
+
 ### R-019 [ ] Presentery Menu / HUD / Summary + przepływ AppState — Etap S6
 - **Cel:** czyste presentery z `ValueNotifier<UiState>` sterowane `AppState` i `GameEvent`.
 - **Spec:** §2.6; §5 (`ui/presenters`)
@@ -204,6 +212,7 @@
 - **DoD:** PLAY / Push startuje; TAP/PUSH TO RETRY < 0.3 s; kontrolki dotykowe tylko przy wirtualnym wejściu; czytelne na 360 px i desktopie.
 - **Flame (D-019):** overlaye przez `GameWidget.overlayBuilderMap` + `game.overlays.add/remove`.
 - **Uwagi (z R-018, D-028):** licznik streak jest już w Flame (`StreakCounterComponent`, prawy górny róg) — HUD go nie dubluje; dołożyć pod licznik ramkę/tło, żeby tekst nie wisiał nad polem gry; ograniczyć szerokość liczby (3+ cyfry rosną w lewo); przycisk dźwięku z mockupu koliduje z rogiem — przenieść.
+- **Uwagi (z R-031, D-029):** widgety HUD/kontrolek już są (`lib/ui/widgets`, `GameScreen`) — podmienić `HudPreview` na dane z presentera; ukrywać przyciski przy BLE/żyroskopie (panel zostaje); arbitraż klawiatura + dotyk na wspólnym `VirtualInputSink` (puszczenie przycisku nie może zerować trzymanego klawisza); `precacheImage` dla panelu/9-slice'ów (pierwsza klatka bez tła); nazwać proporcje w `cook_progress_bar.dart`, `TimerBadgeLayout` obok `StreakCounterLayout`; rozważyć przeniesienie `lib/ui/art` do neutralnego `lib/art`.
 
 ### R-021 [ ] Best Score — Etap S6
 - **Cel:** trwały rekord i badge NEW RECORD.

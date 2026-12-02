@@ -2,8 +2,10 @@ import 'package:flame/components.dart';
 import 'package:flame/effects.dart';
 import 'package:flutter/painting.dart';
 
+import '../../ui/art/ui_art.dart';
 import '../game_assets.dart';
 import '../streak_counter_layout.dart';
+import 'nine_slice_component.dart';
 
 /// Hot-dog icon with the packed-sausage count in the top-right corner.
 /// Shows what the game tells it — the count is the run's streak.
@@ -58,7 +60,19 @@ final class StreakCounterComponent extends PositionComponent
       position: Vector2(_layout.labelRight - _layout.iconCenterX, 0),
       children: [_label],
     );
-    await addAll([_icon, _labelPivot]);
+    await addAll([_background(), _icon, _labelPivot]);
+  }
+
+  NineSliceComponent _background() {
+    final layout = _layout;
+    return NineSliceComponent(
+      slice: UiArt.bar,
+      borderScale: layout.barHeight / UiArt.bar.height,
+      position: Vector2(layout.barLeft - layout.iconCenterX, 0),
+      size: Vector2(layout.barRight - layout.barLeft, layout.barHeight),
+      anchor: Anchor.centerLeft,
+      priority: -1,
+    );
   }
 
   static const TextStyle _labelStyle = TextStyle(

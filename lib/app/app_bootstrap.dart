@@ -12,6 +12,7 @@ import '../core/input/active_input_router.dart';
 import '../core/input/controller_input_source.dart';
 import '../core/input/input_latch.dart';
 import '../core/input/input_source_selector.dart';
+import '../core/input/virtual_input_sink.dart';
 import '../core/simulation/run_session.dart';
 import '../game/hotdog_forge_game.dart';
 import '../infrastructure/config/asset_config_reader.dart';
@@ -28,6 +29,7 @@ import 'app_env.dart';
 final class AppBootstrap {
   AppBootstrap._({
     required this.game,
+    required this.touchInput,
     required this._httpClient,
     required this._router,
     required this._sources,
@@ -45,6 +47,9 @@ final class AppBootstrap {
   static const Duration _bleConnectTimeout = Duration(seconds: 10);
 
   final HotdogForgeGame game;
+
+  /// The virtual controller, driven by the on-screen buttons.
+  final VirtualInputSink touchInput;
 
   // Kept open after loading: a late live response is still cached (D-011).
   final http.Client _httpClient;
@@ -86,6 +91,7 @@ final class AppBootstrap {
           inputClocks: [keyboard, selector],
           virtualInput: keyboard,
         ),
+        touchInput: keyboard,
         httpClient: httpClient,
         router: router,
         sources: sources.values.toList(),

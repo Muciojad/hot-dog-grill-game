@@ -29,5 +29,6 @@ flutter:
   assets:
     - assets/config/grill_config.json
     - assets/images/
+    - assets/images/ui/
   shaders:
     - shaders/coal_bed.frag

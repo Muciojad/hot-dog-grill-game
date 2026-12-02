@@ -1,0 +1,187 @@
+import 'package:flutter/widgets.dart';
+
+import '../art/ui_art.dart';
+import 'nine_slice_box.dart';
+
+/// Track fractions of the cook bar; the track shows 0–100 %, so an
+/// overcooked sausage simply fills it.
+final class CookBarGeometry {
+  factory CookBarGeometry({
+    required double doneness,
+    required double targetMin,
+    required double targetMax,
+  }) {
+    final start = _unit(targetMin);
+    return CookBarGeometry._(
+      fill: _unit(doneness),
+      windowStart: start,
+      windowEnd: _unit(targetMax).clamp(start, 1),
+      percent: doneness.isNaN ? 0 : (doneness * 100).clamp(0, 999).round(),
+      windowLabel: '${_percent(targetMin)}% - ${_percent(targetMax)}%',
+    );
+  }
+
+  const CookBarGeometry._({
+    required this.fill,
+    required this.windowStart,
+    required this.windowEnd,
+    required this.percent,
+    required this.windowLabel,
+  });
+
+  final double fill;
+  final double windowStart;
+  final double windowEnd;
+  final int percent;
+  final String windowLabel;
+
+  static double _unit(double value) => value.isNaN ? 0 : value.clamp(0, 1);
+  static int _percent(double value) => (_unit(value) * 100).round();
+}
+
+/// Cook progress: title and percent, the track with the golden window
+/// bracket, and the window range under it.
+class CookProgressBar extends StatelessWidget {
+  const CookProgressBar({
+    required this.doneness,
+    required this.targetMin,
+    required this.targetMax,
+    this.title = 'Wysmażenie',
+    super.key,
+  });
+
+  final double doneness;
+  final double targetMin;
+  final double targetMax;
+  final String title;
+
+  static const Color _text = Color(0xFFFFFFFF);
+  static const Color _window = Color(0xFF5BE36B);
+
+  @override
+  Widget build(BuildContext context) {
+    final bar = CookBarGeometry(
+      doneness: doneness,
+      targetMin: targetMin,
+      targetMax: targetMax,
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final h = constraints.maxHeight;
+        final w = constraints.maxWidth;
+        final label = TextStyle(
+          fontSize: h * 0.17,
+          fontWeight: FontWeight.w800,
+          color: _text,
+        );
+        return NineSliceBox(
+          slice: UiArt.bar,
+          fit: NineSliceFit.width,
+          padding: EdgeInsets.fromLTRB(w * 0.05, h * 0.1, w * 0.05, h * 0.04),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Text(title, style: label),
+                  const Spacer(),
+                  Text('${bar.percent}%', style: label),
+                ],
+              ),
+              SizedBox(height: h * 0.05),
+              Expanded(child: CustomPaint(painter: _CookTrackPainter(bar))),
+              SizedBox(height: h * 0.03),
+              Align(
+                alignment: Alignment((bar.windowStart + bar.windowEnd) - 1, 0),
+                child: Text(
+                  bar.windowLabel,
+                  style: label.copyWith(fontSize: h * 0.13, color: _window),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _CookTrackPainter extends CustomPainter {
+  _CookTrackPainter(this._bar);
+
+  final CookBarGeometry _bar;
+
+  static const Color _track = Color(0xFF0B0E13);
+  static const Color _trackEdge = Color(0xFF3A3F4A);
+  static const Color _fillTop = Color(0xFFFFB524);
+  static const Color _fillBottom = Color(0xFFF08A00);
+  static const Color _window = Color(0x8C1E7A33);
+  static const Color _windowEdge = Color(0xFF5BE36B);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final radius = Radius.circular(size.height / 2);
+    final track = RRect.fromRectAndRadius(Offset.zero & size, radius);
+    canvas
+      ..drawRRect(track, Paint()..color = _track)
+      ..drawRRect(
+        track,
+        Paint()
+          ..color = _trackEdge
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = size.height * 0.08,
+      );
+
+    final inset = size.height * 0.15;
+    final inner = Rect.fromLTRB(
+      inset,
+      inset,
+      size.width - inset,
+      size.height - inset,
+    );
+    double x(double fraction) => inner.left + inner.width * fraction;
+
+    final window = Rect.fromLTRB(
+      x(_bar.windowStart),
+      0,
+      x(_bar.windowEnd),
+      size.height,
+    );
+    canvas.drawRect(window, Paint()..color = _window);
+
+    if (_bar.fill > 0) {
+      final fill = Rect.fromLTRB(
+        inner.left,
+        inner.top,
+        x(_bar.fill),
+        inner.bottom,
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(fill, Radius.circular(inner.height / 2)),
+        Paint()
+          ..shader = const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [_fillTop, _fillBottom],
+          ).createShader(fill),
+      );
+    }
+
+    final edge = Paint()
+      ..color = _windowEdge
+      ..strokeWidth = size.height * 0.1;
+    for (final dx in [window.left, window.right]) {
+      canvas.drawLine(
+        Offset(dx, -size.height * 0.08),
+        Offset(dx, size.height * 1.08),
+        edge,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_CookTrackPainter oldDelegate) =>
+      oldDelegate._bar.fill != _bar.fill ||
+      oldDelegate._bar.windowStart != _bar.windowStart ||
+      oldDelegate._bar.windowEnd != _bar.windowEnd;
+}

@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hot_dog_grill/game/field_layout.dart';
 import 'package:hot_dog_grill/game/game_assets.dart';
 import 'package:hot_dog_grill/game/streak_counter_layout.dart';
 
@@ -36,7 +37,7 @@ void main() {
     group('StreakCounterLayout(grill $grillWidth)', () {
       final grate = GrateLayout(grillWidth);
       final length = shippedLength * grillWidth / 10;
-      final layout = StreakCounterLayout(grate: grate, sausageLength: length);
+      final layout = StreakCounterLayout(view: grate, sausageLength: length);
       final viewRight = grate.width / 2;
 
       test('icon lies fully inside the view', () {
@@ -83,11 +84,32 @@ void main() {
     });
   }
 
+  group('background bar in the field view', () {
+    final field = FieldLayout(10);
+    final layout = StreakCounterLayout(
+      view: field,
+      sausageLength: shippedLength,
+    );
+    final margin = field.width * StreakCounterLayout.defaultMarginToViewWidth;
+
+    test('right end keeps the same margin as the timer on the left', () {
+      expect(layout.barRight, closeTo(field.width / 2 - margin, 1e-12));
+    });
+
+    test('bar holds the icon and a 3-digit count', () {
+      expect(layout.barRight, greaterThan(layout.iconCenterX + layout.iconWidth / 2));
+      expect(layout.barHeight, greaterThan(layout.iconHeight));
+      final threeDigits = 3 * 0.5 * layout.labelHeight;
+      expect(layout.barLeft, lessThan(layout.labelRight - threeDigits));
+      expect(layout.barLeft, greaterThan(0));
+    });
+  });
+
   test('non-positive or non-finite sausage length → ArgumentError', () {
     final grate = GrateLayout(10);
     for (final length in [0.0, -1.0, double.nan, double.infinity]) {
       expect(
-        () => StreakCounterLayout(grate: grate, sausageLength: length),
+        () => StreakCounterLayout(view: grate, sausageLength: length),
         throwsArgumentError,
         reason: '$length',
       );

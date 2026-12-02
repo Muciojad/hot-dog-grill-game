@@ -10,13 +10,16 @@ import '../core/input/virtual_input_sink.dart';
 import '../core/simulation/frame_dt.dart';
 import '../core/simulation/run_session.dart';
 import '../core/state/round_state.dart';
+import '../ui/art/ui_art.dart';
 import 'components/coal_bed_component.dart';
 import 'components/grill_background_component.dart';
 import 'components/grill_walls_component.dart';
+import 'components/nine_slice_component.dart';
 import 'components/run_debug_text_component.dart';
 import 'components/sausage_body_component.dart';
 import 'components/sausage_flight_component.dart';
 import 'components/streak_counter_component.dart';
+import 'field_layout.dart';
 import 'game_assets.dart';
 import 'keyboard_controls.dart';
 import 'streak_counter_layout.dart';
@@ -52,15 +55,20 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
   late final StreakCounterComponent _counter;
   late final double _flightEndScale;
 
+  /// Outside the field frame's rounded corners the app background shows.
+  @override
+  Color backgroundColor() => const Color(0x00000000);
+
   @override
   Future<void> onLoad() async {
     await super.onLoad();
     final grillWidth = _config.physics.grillWidthM;
-    // The app frames the game at the grate's 9:16, so the grate fills it.
     final grate = GrateLayout(grillWidth);
+    // The app sizes the game widget to the field's aspect (FieldLayout).
+    final field = FieldLayout(grillWidth);
     camera.viewfinder
-      ..visibleGameSize = Vector2(grate.width, grate.height)
-      ..position = Vector2(0, grate.centerY);
+      ..visibleGameSize = Vector2(field.width, field.height)
+      ..position = Vector2(0, field.centerY);
     await images.loadAll(GameAssets.preload);
 
     final sausage = SausageBodyComponent(
@@ -68,7 +76,7 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
       linearDamping: _session.params.linearDamping,
     );
     final counterLayout = StreakCounterLayout(
-      grate: grate,
+      view: field,
       sausageLength: ArtMetrics.sausageLength(
         _config.physics.sausageHalfWidthM,
       ),
@@ -78,6 +86,7 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
     await world.addAll([
       GrillBackgroundComponent(
         grate: grate,
+        field: field,
         coalBed: CoalBedComponent(
           session: _session,
           heat: _config.heat,
@@ -86,6 +95,15 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
       ),
       GrillWallsComponent(_config.physics),
       sausage,
+      NineSliceComponent(
+        slice: UiArt.fieldFrame,
+        borderScale: field.frameScale,
+        position: Vector2(0, field.centerY),
+        size: Vector2(field.width, field.height),
+        anchor: Anchor.center,
+        // Below the flying sausage (also 1, added later) and the counter.
+        priority: 1,
+      ),
       _counter,
     ]);
     _sausage = sausage;

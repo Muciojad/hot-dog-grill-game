@@ -16,7 +16,7 @@ Projekt demonstruje:
 
 ### 2.1. Perspektywa i orientacja
 - **Widok:** Strictly Top-Down (kamera 90° z góry na ruszt grilla).
-- **Kadr:** zawsze 9:16 na każdej platformie (także Web) — wyśrodkowany, skalowany do okna ("contain"); poza kadrem neutralne tło strony. Ruszt (asset 9:16) wypełnia kadr, dolny margines rusztu = strefa HUD.
+- **Kadr:** zawsze 9:16 na każdej platformie (także Web) — wyśrodkowany, skalowany do okna ("contain"); poza kadrem neutralne tło strony. Górne 70% kadru = pole gry: ruszt (asset 9:16) przycięty w pionie w metalowej ramie, której otwór = szerokość rusztu; dolne 30% = stały panel HUD (pasek wysmażenia, dźwięk, przyciski dotykowe) — D-029.
 - **Orientacja parówki:** Pionowa (`|`). Gracz turla ją w osi poziomej **X (lewo–prawo)** po ruszcie.
 - **Fizyka (Forge2D):** Parówka jest ciałem dynamicznym (`BodyType.dynamic`) poruszającym się po osi X (ograniczonym niewidzialnymi bandami rusztu z lekkim odbiciem i tłumieniem `linearDamping`). Przechylenie kontrolera (`Tilt`) przekłada się na poziomą siłę działającą na parówkę. Wizualne „turlanie się” parówki wynika z jej prędkości liniowej `vx`.
 

@@ -1,3 +1,6 @@
+import '../ui/art/ui_art.dart';
+import 'view_bounds.dart';
+
 /// Image file names under `assets/images/` (Flame's default image prefix).
 abstract final class GameAssets {
   /// Glowing coals, 9:16 like the grate; the coal shader derives the cold
@@ -17,7 +20,12 @@ abstract final class GameAssets {
     sausageCooked,
     sausageBurnt,
     bun,
+    fieldFrame,
+    bar,
   ];
+
+  static const String fieldFrame = UiArt.fieldFrameAsset;
+  static const String bar = UiArt.barAsset;
 }
 
 /// Opaque bounds measured in the PNGs, as fractions of the image size; all
@@ -49,10 +57,10 @@ abstract final class ArtMetrics {
   static const double bunOpaqueHeight = 426 / 512;
 }
 
-/// World placement of the grate sprite, which is also the whole visible
-/// world: its opening spans the walls (`±grillWidth / 2`) and its frame is
-/// centred on `y = 0`, where the sausage rolls.
-final class GrateLayout {
+/// World placement of the 9:16 grate sprite: its opening spans the walls
+/// (`±grillWidth / 2`) and its frame is centred on `y = 0`, where the
+/// sausage rolls. The camera shows only the part inside [FieldLayout].
+final class GrateLayout implements ViewBounds {
   factory GrateLayout(double grillWidth) {
     final width = grillWidth / ArtMetrics.grateInnerWidth;
     final height = width / ArtMetrics.grateAspect;
@@ -74,7 +82,9 @@ final class GrateLayout {
     required this.frameHeight,
   });
 
+  @override
   final double width;
+  @override
   final double height;
 
   /// Sprite centre below the origin (Flame's `y` grows downwards).
@@ -83,6 +93,7 @@ final class GrateLayout {
   /// Height of the grate frame, from the top bar to the bottom one.
   final double frameHeight;
 
-  /// Top edge of the visible world.
+  /// Top edge of the sprite.
+  @override
   double get top => centerY - height / 2;
 }

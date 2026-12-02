@@ -33,10 +33,18 @@ final class PhysicsConfig {
   /// Acceleration (m/s²) at full tilt — the sausage body has a mass of 1 kg.
   final double tiltForce;
   final double wallRestitution;
+  /// Sausage half-width as a fraction of the full grill width.
   final double sausageHalfWidthNorm;
 
   /// Distance between the grill walls in Forge2D world units (metres).
   final double grillWidthM;
+
+  /// Sausage half-width in the heat field's `x ∈ [-1, 1]`, which spans the
+  /// full grill width twice over.
+  double get sausageHalfWidthX => 2 * sausageHalfWidthNorm;
+
+  /// Sausage half-width in metres.
+  double get sausageHalfWidthM => sausageHalfWidthNorm * grillWidthM;
 
   /// Upper clamp of the frame `dt` fed to the simulation and physics (D-019).
   final double maxFrameDtSec;

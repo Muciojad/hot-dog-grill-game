@@ -1,19 +1,26 @@
 import 'dart:math' as math;
 
 import '../config/game_config.dart';
+import '../core/simulation/flare_cycle.dart';
 
-/// How coal heat shows on screen: glow opacity per cell and the Flare-Up
-/// zone highlight. Look tuning only — no game rules.
+/// Flare-Up zone glow fed to the coal shader: telegraph and active levels
+/// in `[0, 1]`; the shader fades them out across the zone itself.
+typedef FlareGlow = ({double zoneCenter, double telegraph, double active});
+
+/// How coal heat shows on screen: glow intensity per cell and the Flare-Up
+/// zone levels. Look tuning only — no game rules.
 final class CoalGlowLook {
   const CoalGlowLook({
     required this.restHeat,
     required this.fullHeat,
     required this.zoneHalfWidth,
-    this.restOpacity = 0.4,
+    this.restLevel = 0.4,
+    this.telegraphPeak = 1,
     this.telegraphBlinks = 3,
+    this.telegraphPulseDepth = 0.35,
   });
 
-  /// Normal coals glow at [restOpacity]; a full Flare-Up at full opacity.
+  /// Normal coals glow at [restLevel]; a full Flare-Up at full intensity.
   CoalGlowLook.fromHeatConfig(HeatConfig heat)
     : this(
         restHeat: heat.baseHeat,
@@ -21,39 +28,54 @@ final class CoalGlowLook {
         zoneHalfWidth: heat.flareUpZoneHalfWidthNorm,
       );
 
+  static const FlareGlow _noFlare = (zoneCenter: 0, telegraph: 0, active: 0);
+
   final double restHeat;
   final double fullHeat;
   final double zoneHalfWidth;
-  final double restOpacity;
+  final double restLevel;
+
+  /// Telegraph level at its end; the shader heats the zone by this weight
+  /// up to just below its flame threshold, so a warning shows embers but
+  /// no flames.
+  final double telegraphPeak;
   final int telegraphBlinks;
 
-  /// `0` for cold (or invalid) heat, [restOpacity] at [restHeat], `1` from
+  /// How deep the warning pulse dips, relative to the rising level.
+  final double telegraphPulseDepth;
+
+  /// `0` for cold (or invalid) heat, [restLevel] at [restHeat], `1` from
   /// [fullHeat] up; linear in between.
-  double opacityFor(double heat) {
+  double intensityFor(double heat) {
     if (!(heat > 0)) return 0;
     // Rest first: with a 1× flare multiplier the two heats coincide.
-    if (heat <= restHeat) return restOpacity * heat / restHeat;
+    if (heat <= restHeat) return restLevel * heat / restHeat;
     if (heat >= fullHeat) return 1;
-    return restOpacity +
-        (1 - restOpacity) * (heat - restHeat) / (fullHeat - restHeat);
+    return restLevel +
+        (1 - restLevel) * (heat - restHeat) / (fullHeat - restHeat);
   }
 
-  /// How much a cell centred at [cellX] belongs to the flare zone: `1` at
-  /// [zoneCenter], fading smoothly to `0` at the zone edge.
-  double zoneWeight(double cellX, double zoneCenter) {
-    if (!(zoneHalfWidth > 0)) return 0;
-    final distance = (cellX - zoneCenter).abs() / zoneHalfWidth;
-    if (!(distance < 1)) return 0;
-    final w = 1 - distance;
-    return w * w * (3 - 2 * w);
-  }
+  /// Telegraph: the zone heats up towards [telegraphPeak] with a pulse that
+  /// deepens as it rises; active: the zone burns at full level.
+  FlareGlow flareGlow(FlarePhase phase) => switch (phase) {
+    FlareIdle() => _noFlare,
+    FlareTelegraph(:final zoneCenter, :final progress) => (
+      zoneCenter: zoneCenter,
+      telegraph: _telegraphLevel(progress),
+      active: 0,
+    ),
+    FlareActive(:final zoneCenter) => (
+      zoneCenter: zoneCenter,
+      telegraph: 0,
+      active: 1,
+    ),
+  };
 
-  /// Warning blink in `[0, 1]`: [telegraphBlinks] pulses over the telegraph,
-  /// dark at its start and end.
-  double telegraphPulse(double progress) {
-    if (progress.isNaN) return 0;
-    final p = progress.clamp(0.0, 1.0);
-    return 0.5 - 0.5 * math.cos(2 * math.pi * telegraphBlinks * p);
+  /// [p] is already clamped to `[0, 1]` by [FlarePhase.progress].
+  double _telegraphLevel(double p) {
+    final rise = p * p * (3 - 2 * p);
+    final dip = 0.5 - 0.5 * math.cos(2 * math.pi * telegraphBlinks * p);
+    return telegraphPeak * rise * (1 - telegraphPulseDepth * rise * dip);
   }
 }
 

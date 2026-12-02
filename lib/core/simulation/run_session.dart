@@ -35,7 +35,7 @@ final class RunSession {
         heat: HeatField(config: config.heat, random: random),
         cook: SausageCookModel(baseCookRate: config.heat.baseCookRate),
         timing: config.round,
-        sausageHalfWidth: config.physics.sausageHalfWidthNorm,
+        sausageHalfWidth: config.physics.sausageHalfWidthX,
       );
 
   final DifficultyCurve _curve;

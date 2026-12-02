@@ -75,6 +75,29 @@ void main() {
     });
   });
 
+  group('sausage half-width units', () {
+    final physics = _configOf(
+      _validJson()..['physics'] = {
+        ...(_validJson()['physics']! as Map<String, Object?>),
+        'sausageHalfWidthNorm': 0.1,
+        'grillWidthM': 8.0,
+      },
+    ).physics;
+
+    test('fraction of the full grill width → metres', () {
+      expect(physics.sausageHalfWidthM, closeTo(0.8, 1e-12));
+    });
+
+    test('heat-field half-width covers the same span of x ∈ [-1, 1]', () {
+      // x spans 2 units over grillWidthM metres.
+      final halfGrillM = physics.grillWidthM / 2;
+      expect(
+        physics.sausageHalfWidthX,
+        closeTo(physics.sausageHalfWidthM / halfGrillM, 1e-12),
+      );
+    });
+  });
+
   group('malformed input', () {
     test('truncated JSON text → MalformedJson at root', () {
       final text = _assetText();

@@ -1,47 +1,26 @@
-import 'dart:math' as math;
-
 import 'package:flame/components.dart';
 
 import '../game_assets.dart';
 import '../hotdog_forge_game.dart';
 
-/// Coal bed covering the whole visible world, then [_coalGlow], with the
-/// grate on top placed by [GrateLayout].
+/// [_coalBed] under the grate, both covering the whole visible world as
+/// placed by [GrateLayout].
 final class GrillBackgroundComponent extends Component
     with HasGameReference<HotdogForgeGame> {
-  GrillBackgroundComponent({required this._grate, required this._coalGlow})
+  GrillBackgroundComponent({required this._grate, required this._coalBed})
     : super(priority: -1);
 
   final GrateLayout _grate;
-  final Component _coalGlow;
-  late final SpriteComponent _coals;
-  double _coalsSide = 0;
+  final Component _coalBed;
 
   @override
   Future<void> onLoad() async {
-    _coals = SpriteComponent(
-      sprite: Sprite(game.images.fromCache(GameAssets.grillCoals)),
-      anchor: Anchor.center,
-    );
     final grate = SpriteComponent(
       sprite: Sprite(game.images.fromCache(GameAssets.grillGrate)),
       size: Vector2(_grate.width, _grate.height),
       position: Vector2(0, _grate.centerY),
       anchor: Anchor.center,
     );
-    await addAll([_coals, _coalGlow, grate]);
-  }
-
-  // The camera zoom settles after resize events, so the visible rect is
-  // checked every frame; resizing happens only when it actually changed.
-  @override
-  void update(double dt) {
-    final visible = game.camera.visibleWorldRect;
-    final side = math.max(visible.width, visible.height);
-    if (side == _coalsSide) return;
-    _coalsSide = side;
-    _coals
-      ..size.setAll(side)
-      ..position.setValues(visible.center.dx, visible.center.dy);
+    await addAll([_coalBed, grate]);
   }
 }

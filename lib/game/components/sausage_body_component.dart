@@ -17,7 +17,7 @@ final class SausageBodyComponent extends BodyComponent {
   SausageBodyComponent({
     required PhysicsConfig physics,
     required this._linearDamping,
-  }) : _halfWidth = physics.sausageHalfWidthNorm * physics.grillWidthM,
+  }) : _halfWidth = physics.sausageHalfWidthM,
        _halfGrill = physics.grillWidthM / 2,
        _tiltForce = physics.tiltForce,
        _restitution = physics.wallRestitution,

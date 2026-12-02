@@ -1,20 +1,20 @@
 /// Image file names under `assets/images/` (Flame's default image prefix).
 abstract final class GameAssets {
-  static const String grillCoals = 'grill_bg_coals.png';
+  /// Glowing coals, 9:16 like the grate; the coal shader derives the cold
+  /// look and the heat masks from it.
+  static const String coals = 'coals_burning.jpg';
   static const String grillGrate = 'grill_grate.png';
   static const String sausageRaw = 'sausage_raw.png';
   static const String sausageCooked = 'sausage_cooked.png';
   static const String sausageBurnt = 'sausage_burnt.png';
-  static const String flameGlow = 'flame_glow.png';
 
   /// Images loaded up front by the game, before any component needs them.
   static const List<String> preload = [
-    grillCoals,
+    coals,
     grillGrate,
     sausageRaw,
     sausageCooked,
     sausageBurnt,
-    flameGlow,
   ];
 }
 
@@ -43,7 +43,8 @@ final class GrateLayout {
   factory GrateLayout(double grillWidth) {
     final width = grillWidth / ArtMetrics.grateInnerWidth;
     final height = width / ArtMetrics.grateAspect;
-    const frameMid = (ArtMetrics.grateFrameTop + ArtMetrics.grateFrameBottom) / 2;
+    const frameMid =
+        (ArtMetrics.grateFrameTop + ArtMetrics.grateFrameBottom) / 2;
     return GrateLayout._(
       width: width,
       height: height,

@@ -176,7 +176,7 @@
 - **Uwagi:** mockup `art_src/look-reference.png` (1152×2048) jest 9:16 — HUD z R-020 projektowany pod ten kadr.
 - **Decyzje:** D-026
 
-### R-029 [ ] Żar v2: shader węgli wg mockupu — Etap S5
+### R-029 [x] Żar v2: shader węgli wg mockupu — Etap S5
 - **Cel:** zastąpić rozciągnięte `flame_glow` shaderem, w którym żarzą się same węgle (szczeliny/krawędzie) wg pola ciepła, jak na `art_src/look-reference.png`.
 - **Spec:** §2.2; D-025 (do zastąpienia)
 - **Pliki:** shaders/coal_bed.frag, lib/game/components/coal_bed_component.dart, lib/game/view_mapping.dart, assets/images/ (nowy asset węgli), test/game/view_mapping_test.dart

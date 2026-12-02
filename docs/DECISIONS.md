@@ -34,6 +34,7 @@
 | D-024 | 2026-12-01 | [arch] [config] [input] [ui] [spec-change] [gotcha] | Świat Forge2D w metrach (`grillWidthM`, `maxFrameDtSec`), masa 1 kg, kapsuła wg `ArtMetrics`, `ActiveInputRouter` |
 | D-025 | 2026-12-01 | [arch] [input] [ui] | Gra na wąskich interfejsach (`InputSnapshotReader`, `LoopDriven`), wygląd żaru/parówki w `view_mapping.dart` (stałe w `lib/game`) |
 | D-026 | 2026-12-02 | [arch] [ui] [spec-change] | Kadr 9:16 przez `GameFrame` (Flutter), ruszt 9:16 = cały widok kamery (`GrateLayout`) |
+| D-027 | 2026-12-02 | [arch] [ui] [config] [spec-change] [gotcha] | Żar = shader `coal_bed.frag` na assecie węgli (zastępuje wygląd z D-025); parówka 0.09 i jedna jednostka szerokości |
 
 ## Wpisy
 
@@ -166,3 +167,9 @@
 - **Kontekst:** R-030 — użytkownik: gra zawsze 9:16 (także Web), reszta okna = puste tło; nowy asset `grill_grate.png` 1152×2048 (9:16) z miejscem na HUD pod ramą.
 - **Decyzja:** letterbox w Flutterze, nie w kamerze Flame: `GameFrame` (`lib/app`) = `ColoredBox(#101010)` → `Center` → `AspectRatio(9/16)` → `GameWidget`, więc overlaye HUD/kontrolki (R-020) też siedzą w kadrze. Ruszt wypełnia cały widok: `GrateLayout` (`lib/game/game_assets.dart`) — otwór (1004/1152) = `grillWidthM`, środek ramy (y 97–1688 z 2048) w `y = 0`; kamera `visibleGameSize` = sprite, `position` = środek sprite'a. Proporcja i kolor kadru to stałe układu (nie `GameConfig`); test pilnuje `GameFrame.aspectRatio == ArtMetrics.grateAspect` i wymiarów PNG. §2.1 specu uzupełniony o kadr.
 - **Konsekwencje:** podmiana assetu rusztu ⇒ ponowny pomiar `ArtMetrics` (test PNG to wyłapie dla proporcji/szerokości otworu). Na wysokich telefonach cienkie pasy góra/dół. Dotyk w pasach letterboxu nie trafia do gry. `flame_glow` rozciągnięty na wysoką ramę wygląda jeszcze gorzej — do usunięcia w R-029; parówka wizualnie mała względem nowego rusztu (strojenie wyglądu później).
+
+### D-027 · 2026-12-02 · [arch] [ui] [config] [spec-change] [gotcha] Shader żaru i rozmiar parówki
+- **Kontekst:** R-029 — 16 rozciągniętych `flame_glow` wyglądało źle (D-025); użytkownik: żar za słaby/statyczny, parówka za mała na ruszcie 9:16.
+- **Decyzja:** `shaders/coal_bed.frag` na `coals_burning.jpg` (JPEG q90 z `art_src/raw/coals-burning.png`): wersja zimna + maski czerwień/żółć z koloru, intensywność wygładzona kernelem po 16 komórkach (`vec4`×4, `resampleCells` dla innego `cellCount`), oddychanie szumem (multiplikatywnie — zimne = czarne), poświata 12 próbek maski. Telegraph = narastanie z pogłębiającym się pulsem do progu płomieni (bez płomieni), active = pełny żar (§2.2 zmieniony). Logika i układ uniformów w czystym Darcie (`view_mapping.dart`, `coal_bed_uniforms.dart`, test synchronizacji z `.frag`), stałe wyglądu w `CoalShaderTuning` (lib/game). Usunięte `grill_bg_coals`/`flame_glow`, `zoneWeight`/`telegraphPulse` (za zgodą). `sausageHalfWidthNorm` 0.03 → 0.09 (§4.1).
+- **Gotcha:** próbkowanie ciepła brało `sausageHalfWidthNorm` jako jednostki `x ∈ [-1, 1]`, fizyka jako ułamek pełnej szerokości ⇒ teraz `PhysicsConfig.sausageHalfWidthX` (= 2×norm) i `sausageHalfWidthM`. `FlutterFragCoord` w Flame = współrzędne lokalne rysowanego prostokąta (zweryfikowane przy letterboxie). `NaN.clamp` w Darcie = górna granica.
+- **Konsekwencje:** ~14 próbek tekstury/piksel — sprawdzić wydajność na Androidzie; błąd ładowania shadera = brak żaru (log), nie crash gry. Szerszy uśredniany pas ciepła — do ogrania balansu.

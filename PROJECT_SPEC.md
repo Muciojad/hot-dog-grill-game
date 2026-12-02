@@ -25,7 +25,7 @@ Projekt demonstruje:
 - Wartość ciepła w każdej komórce (`0.0` – wygaszone, `1.0` – normalny żar, `3.5` – buchnięcie płomienia) jest generowana w czasie rzeczywistym przez:
   1. **Bazowy szum węgielków:** wygładzony 1D szum (suma fal sinusoidalnych / 1D value noise) dryfujący w czasie — płynnie przesuwa gorące i chłodniejsze strefy (lewa/środek/prawa) i przekłada się bezpośrednio na świecenie węgielków pod rusztem.
   2. **Flare-Ups (Buchnięcia ognia):** okresowe zdarzenia w losowym przedziale X:
-     - Faza 1 (`Telegraph`): strefa mruga ostrzegawczo przez `telegraphDuration` (pulsujący pomarańczowy blask).
+     - Faza 1 (`Telegraph`): strefa narastająco się rozżarza przez `telegraphDuration` (pomarańczowy blask z lekkim, pogłębiającym się pulsem; żółte płomienie dopiero w fazie `Active`).
      - Faza 2 (`Active`): gwałtowny skok temperatury (płomień + iskry + lekki screen shake) przez `flareDuration`.
 - **Próbkowanie ciepła przez parówkę:** `heat = average(heatAt(x - halfWidth), heatAt(x), heatAt(x + halfWidth))`, `doneness += heat * baseCookRate * dt`. Parówka leżąca na granicy stref naturalnie przyjmuje średnią z obu.
 
@@ -101,7 +101,7 @@ Konfiguracja gry nie jest hardkodowana w logice. Wszystkie parametry pochodzą z
   "physics": {
     "tiltForce": 28.0,
     "wallRestitution": 0.35,
-    "sausageHalfWidthNorm": 0.03,
+    "sausageHalfWidthNorm": 0.09,
     "grillWidthM": 10.0,
     "maxFrameDtSec": 0.05
   },

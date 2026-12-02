@@ -1,49 +1,50 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hot_dog_grill/core/simulation/flare_cycle.dart';
 import 'package:hot_dog_grill/game/view_mapping.dart';
 
 void main() {
-  group('CoalGlowLook.opacityFor', () {
+  group('CoalGlowLook.intensityFor', () {
     const look = CoalGlowLook(
       restHeat: 1,
       fullHeat: 3.4,
       zoneHalfWidth: 0.25,
-      restOpacity: 0.5,
+      restLevel: 0.5,
     );
 
     test('cold, negative or NaN heat → no glow', () {
-      expect(look.opacityFor(0), 0);
-      expect(look.opacityFor(-0.5), 0);
-      expect(look.opacityFor(double.nan), 0);
+      expect(look.intensityFor(0), 0);
+      expect(look.intensityFor(-0.5), 0);
+      expect(look.intensityFor(double.nan), 0);
     });
 
-    test('normal coals glow at restOpacity, a full flare at 1', () {
-      expect(look.opacityFor(1), closeTo(0.5, 1e-12));
-      expect(look.opacityFor(3.4), 1);
+    test('normal coals glow at restLevel, a full flare at 1', () {
+      expect(look.intensityFor(1), closeTo(0.5, 1e-12));
+      expect(look.intensityFor(3.4), 1);
     });
 
     test('hotter than a full flare is clamped to 1', () {
-      expect(look.opacityFor(10), 1);
-      expect(look.opacityFor(double.infinity), 1);
+      expect(look.intensityFor(10), 1);
+      expect(look.intensityFor(double.infinity), 1);
     });
 
     test(
-      '1× flare multiplier (fullHeat == restHeat): rest still at restOpacity',
+      '1× flare multiplier (fullHeat == restHeat): rest still at restLevel',
       () {
         const flat = CoalGlowLook(
           restHeat: 1,
           fullHeat: 1,
           zoneHalfWidth: 0.25,
-          restOpacity: 0.5,
+          restLevel: 0.5,
         );
-        expect(flat.opacityFor(1), closeTo(0.5, 1e-12));
-        expect(flat.opacityFor(1.2), 1);
+        expect(flat.intensityFor(1), closeTo(0.5, 1e-12));
+        expect(flat.intensityFor(1.2), 1);
       },
     );
 
     test('monotonic and continuous across restHeat', () {
-      var previous = look.opacityFor(0);
+      var previous = look.intensityFor(0);
       for (var heat = 0.0; heat <= 4; heat += 0.01) {
-        final opacity = look.opacityFor(heat);
+        final opacity = look.intensityFor(heat);
         expect(opacity, greaterThanOrEqualTo(previous), reason: 'heat $heat');
         expect(opacity - previous, lessThan(0.05), reason: 'heat $heat');
         previous = opacity;
@@ -51,51 +52,82 @@ void main() {
     });
   });
 
-  group('CoalGlowLook.zoneWeight', () {
-    const look = CoalGlowLook(restHeat: 1, fullHeat: 3.4, zoneHalfWidth: 0.25);
-
-    test('1 at the zone center, 0 at and beyond its edge', () {
-      expect(look.zoneWeight(0.3, 0.3), 1);
-      expect(look.zoneWeight(0.55, 0.3), 0);
-      expect(look.zoneWeight(-0.9, 0.3), 0);
-    });
-
-    test('symmetric and between 0 and 1 inside the zone', () {
-      final weight = look.zoneWeight(0.4, 0.3);
-      expect(weight, inExclusiveRange(0, 1));
-      expect(look.zoneWeight(0.2, 0.3), closeTo(weight, 1e-12));
-    });
-
-    test('zero zone width highlights nothing', () {
-      const flat = CoalGlowLook(restHeat: 1, fullHeat: 3.4, zoneHalfWidth: 0);
-      expect(flat.zoneWeight(0.3, 0.3), 0);
-    });
-  });
-
-  group('CoalGlowLook.telegraphPulse', () {
+  group('CoalGlowLook.flareGlow', () {
     const look = CoalGlowLook(
       restHeat: 1,
       fullHeat: 3.4,
       zoneHalfWidth: 0.25,
-      telegraphBlinks: 2,
+      telegraphPeak: 0.6,
+      telegraphPulseDepth: 0.4,
     );
 
-    test('dark at the start and end of the telegraph', () {
-      expect(look.telegraphPulse(0), closeTo(0, 1e-12));
-      expect(look.telegraphPulse(1), closeTo(0, 1e-12));
+    FlareTelegraph telegraph(double elapsed, {double center = 0.3}) =>
+        FlareTelegraph(zoneCenter: center, elapsedSec: elapsed, durationSec: 2);
+
+    test('idle grill has no flare glow', () {
+      final glow = look.flareGlow(
+        const FlareIdle(elapsedSec: 1, durationSec: 4),
+      );
+      expect(glow.telegraph, 0);
+      expect(glow.active, 0);
     });
 
-    test('peaks once per blink', () {
-      for (final peak in [1 / 4, 3 / 4]) {
-        expect(look.telegraphPulse(peak), closeTo(1, 1e-12));
+    test('telegraph starts dark and ends at telegraphPeak', () {
+      expect(look.flareGlow(telegraph(0)).telegraph, closeTo(0, 1e-12));
+      expect(look.flareGlow(telegraph(2)).telegraph, closeTo(0.6, 1e-12));
+    });
+
+    test('telegraph stays in [0, peak], never activates and rises overall', () {
+      var firstHalf = 0.0;
+      var secondHalf = 0.0;
+      for (var i = 0; i <= 200; i++) {
+        final t = i / 100;
+        final glow = look.flareGlow(telegraph(t));
+        expect(glow.telegraph, inInclusiveRange(0, 0.6 + 1e-12));
+        expect(glow.active, 0);
+        if (t < 1) {
+          firstHalf += glow.telegraph;
+        } else {
+          secondHalf += glow.telegraph;
+        }
       }
-      expect(look.telegraphPulse(1 / 2), closeTo(0, 1e-12));
+      expect(secondHalf, greaterThan(firstHalf * 2));
     });
 
-    test('out-of-range or NaN progress stays in [0, 1]', () {
-      expect(look.telegraphPulse(-1), closeTo(0, 1e-12));
-      expect(look.telegraphPulse(2), closeTo(0, 1e-12));
-      expect(look.telegraphPulse(double.nan), 0);
+    test('telegraph pulses: the level dips at least once on the way up', () {
+      var dipped = false;
+      var previous = 0.0;
+      for (var i = 1; i <= 200; i++) {
+        final level = look.flareGlow(telegraph(i / 100)).telegraph;
+        if (level < previous - 1e-9) dipped = true;
+        previous = level;
+      }
+      expect(dipped, isTrue);
+    });
+
+    test('telegraph past its duration stays at the peak, within [0, 1]', () {
+      final glow = look.flareGlow(telegraph(5));
+      expect(glow.telegraph, closeTo(0.6, 1e-12));
+    });
+
+    test('zero-length telegraph counts as finished: peak, still in [0, 1]', () {
+      final glow = look.flareGlow(
+        const FlareTelegraph(zoneCenter: 0, elapsedSec: 0, durationSec: 0),
+      );
+      expect(glow.telegraph, closeTo(0.6, 1e-12));
+    });
+
+    test('active flare burns at full level in its zone', () {
+      final glow = look.flareGlow(
+        const FlareActive(zoneCenter: -0.7, elapsedSec: 0.5, durationSec: 1),
+      );
+      expect(glow.active, 1);
+      expect(glow.telegraph, 0);
+      expect(glow.zoneCenter, -0.7);
+    });
+
+    test('zone center passes through for the telegraph', () {
+      expect(look.flareGlow(telegraph(1, center: 0.9)).zoneCenter, 0.9);
     });
   });
 

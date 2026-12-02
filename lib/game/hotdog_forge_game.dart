@@ -61,11 +61,10 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
     await world.addAll([
       GrillBackgroundComponent(
         grate: grate,
-        coalGlow: CoalBedComponent(
+        coalBed: CoalBedComponent(
           session: _session,
           heat: _config.heat,
-          grillWidth: grillWidth,
-          height: grate.frameHeight,
+          grate: grate,
         ),
       ),
       GrillWallsComponent(_config.physics),

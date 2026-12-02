@@ -13,7 +13,7 @@
   "physics": {
     "tiltForce": 28.0,
     "wallRestitution": 0.35,
-    "sausageHalfWidthNorm": 0.03,
+    "sausageHalfWidthNorm": 0.09,
     "grillWidthM": 10.0,
     "maxFrameDtSec": 0.05
   },

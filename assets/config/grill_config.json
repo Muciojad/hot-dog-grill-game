@@ -107,5 +107,13 @@
     "goldenShimmerOpacity": 0.55,
     "leanRadPerMps": 0.04,
     "maxLeanRad": 0.22
+  },
+  "audio": {
+    "musicVolume": 0.65,
+    "sfxVolume": 0.95,
+    "maxVoicesPerCue": 3,
+    "fireMinGapSec": 0.35,
+    "dripsPerSecAtBaseHeat": 1.2,
+    "maxDripsPerSec": 4.0
   }
 }

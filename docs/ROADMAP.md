@@ -264,7 +264,7 @@
 - **DoD:** `sendHapticOrLedState` odzwierciedla idle/cooking/sweet_spot/danger; `HapticFeedback` na Androidzie; animacje nie opóźniają retry.
 - **Uwagi (z R-023, D-033):** podpowiedź blokady retry (`round.retryLockSec`) — wejście podsumowania z animacją / przygaszony napis na czas blokady; haptyka może słuchać `VfxCue` z `JuiceDirector`; ułamki układu overlayów nadal w plikach widgetów.
 
-### R-025 [ ] Audio SFX — Etap S7
+### R-025 [x] Audio SFX — Etap S7
 - **Cel:** skwierczenie (głośność ∝ ciepło), buchnięcie flare, pakowanie, porażka, nowy rekord.
 - **Spec:** — (rozszerzenie scope, D-007)
 - **Pliki:** lib/infrastructure/audio/sfx_player.dart, lib/core/audio/sfx_port.dart, assets/audio/*, assets/audio/CREDITS.md, lib/config/game_config.dart (sekcja `audio`)

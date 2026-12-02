@@ -19,6 +19,7 @@ import '../core/input/virtual_tilt_mixer.dart';
 import '../core/persistence/best_score_book.dart';
 import '../core/simulation/run_session.dart';
 import '../game/hotdog_forge_game.dart';
+import '../infrastructure/audio/flame_audio_output.dart';
 import '../infrastructure/config/asset_config_reader.dart';
 import '../infrastructure/config/prefs_config_cache.dart';
 import '../infrastructure/config/runtime_deck_config_reader.dart';
@@ -29,10 +30,12 @@ import '../infrastructure/input/input_capabilities_probe.dart';
 import '../infrastructure/input/keyboard_touch_input.dart';
 import '../infrastructure/input/phone_gyro_input.dart';
 import '../infrastructure/persistence/local_score_repository.dart';
+import '../infrastructure/persistence/local_sound_settings_store.dart';
 import '../ui/presenters/app_flow_presenter.dart';
 import '../ui/presenters/controller_feedback_presenter.dart';
 import '../ui/presenters/hud_presenter.dart';
 import '../ui/presenters/menu_presenter.dart';
+import '../ui/presenters/sound_presenter.dart';
 import '../ui/presenters/summary_presenter.dart';
 import '../ui/ui_motion.dart';
 import 'app_env.dart';
@@ -47,6 +50,8 @@ final class AppBootstrap {
     required this.menu,
     required this.hud,
     required this.summary,
+    required this.sound,
+    required this._audio,
     required this._motion,
     required this._httpClient,
     required this._router,
@@ -73,6 +78,7 @@ final class AppBootstrap {
   final MenuPresenter menu;
   final HudPresenter hud;
   final SummaryPresenter summary;
+  final SoundPresenter sound;
 
   ScreenBindings get screenBindings => ScreenBindings(
     flow: flow.state,
@@ -83,8 +89,13 @@ final class AppBootstrap {
     onConnectBle: menu.connectBleTapped,
     onRetry: summary.retryTapped,
     motion: _motion,
+    soundOn: sound.soundOn,
+    onSoundToggle: sound.toggleTapped,
+    onUserGesture: sound.userGestured,
+    onAppActiveChanged: sound.appActiveChanged,
   );
 
+  final FlameAudioOutput _audio;
   final UiMotion _motion;
 
   // Kept open after loading: a late live response is still cached (D-011).
@@ -97,12 +108,19 @@ final class AppBootstrap {
   static Future<AppBootstrap> create(AppEnv env) async {
     final httpClient = http.Client();
     final sources = <InputKind, ControllerInputSource>{};
+    FlameAudioOutput? loadedAudio;
     try {
       final loaded = await _loadConfig(env, httpClient);
       final config = loaded.config;
       final bestScores = await BestScoreBook.load(
         LocalScoreRepository(SharedPreferencesAsync()),
         onSaveError: (error, _) => debugPrint('Best score save failed: $error'),
+      );
+      final audio = loadedAudio = await FlameAudioOutput.load(config.audio);
+      final sound = await SoundPresenter.load(
+        output: audio,
+        store: LocalSoundSettingsStore(SharedPreferencesAsync()),
+        onSaveError: (error) => debugPrint('Sound setting save failed: $error'),
       );
       final capabilities = await probeInputCapabilities(
         bleTimeout: _bleProbeTimeout,
@@ -161,6 +179,7 @@ final class AppBootstrap {
           host: flow,
           observers: [hud, flow, feedback],
           virtualInput: virtualControls.channel(),
+          sfx: audio,
         ),
         touchInput: virtualControls.channel(),
         flow: flow,
@@ -172,6 +191,8 @@ final class AppBootstrap {
           lastRecord: () => flow.lastRecord,
           onRetry: flow.retry,
         ),
+        sound: sound,
+        audio: audio,
         motion: _uiMotion(config.feedback),
         httpClient: httpClient,
         router: router,
@@ -180,6 +201,8 @@ final class AppBootstrap {
         selector: selector,
       );
     } on Object {
+      final audio = loadedAudio;
+      if (audio != null) await _guard('audio', audio.dispose);
       await _release(sources.values, httpClient);
       rethrow;
     }
@@ -271,6 +294,8 @@ final class AppBootstrap {
     if (bleStatusSub != null) await _guard('BLE status', bleStatusSub.cancel);
     await _guard('input router', _router.dispose);
     await _release(_sources, _httpClient);
+    await _guard('audio', _audio.dispose);
+    sound.dispose();
     summary.dispose();
     hud.dispose();
     menu.dispose();

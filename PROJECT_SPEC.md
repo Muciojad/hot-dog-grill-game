@@ -197,6 +197,14 @@ Konfiguracja gry nie jest hardkodowana w logice. Wszystkie parametry pochodzą z
     "goldenShimmerOpacity": 0.55,
     "leanRadPerMps": 0.04,
     "maxLeanRad": 0.22
+  },
+  "audio": {
+    "musicVolume": 0.65,
+    "sfxVolume": 0.95,
+    "maxVoicesPerCue": 3,
+    "fireMinGapSec": 0.35,
+    "dripsPerSecAtBaseHeat": 1.2,
+    "maxDripsPerSec": 4.0
   }
 }
 ```
@@ -208,6 +216,7 @@ Konfiguracja gry nie jest hardkodowana w logice. Wszystkie parametry pochodzą z
 assets/
 ├── config/
 │   └── grill_config.json              # Lokalny fallback i wzorzec kontraktu JSON
+├── audio/                             # MP3 z art_src/sfx-raw (tool/prepare_audio.sh) + CREDITS.md
 └── images/                            # AI-generated top-down PNG assets
 env.example.json                       # Szablon konfiguracji (env.json w .gitignore!)
 

@@ -15,6 +15,7 @@ import '../ui/presenters/summary_presenter.dart';
 import '../ui/touch_controls.dart';
 import '../ui/widgets/bottom_panel.dart';
 import '../ui/widgets/cook_progress_bar.dart';
+import 'audio_activity_scope.dart';
 import 'screen_bindings.dart';
 
 /// Inside the 9:16 frame: the game field on top (its aspect is
@@ -53,8 +54,6 @@ class _GameScreenState extends State<GameScreen> {
     UiArt.timeIcon,
   ];
 
-  // Becomes the real mute switch in R-025.
-  bool _soundOn = true;
   bool _precached = false;
 
   @override
@@ -70,28 +69,34 @@ class _GameScreenState extends State<GameScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final panelHeight = constraints.maxHeight * FieldLayout.panelFraction;
-        // No Material ancestor: without this, text gets debug underlines.
-        return DefaultTextStyle(
-          style: _textStyle,
-          child: Column(
-            children: [
-              SizedBox(
-                width: constraints.maxWidth,
-                height: constraints.maxHeight - panelHeight,
-                child: _field(),
-              ),
-              SizedBox(
-                height: panelHeight,
-                width: constraints.maxWidth,
-                child: _panel(),
-              ),
-            ],
-          ),
-        );
-      },
+    final b = widget.bindings;
+    return AudioActivityScope(
+      onUserGesture: b.onUserGesture,
+      onActiveChanged: b.onAppActiveChanged,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final panelHeight =
+              constraints.maxHeight * FieldLayout.panelFraction;
+          // No Material ancestor: without this, text gets debug underlines.
+          return DefaultTextStyle(
+            style: _textStyle,
+            child: Column(
+              children: [
+                SizedBox(
+                  width: constraints.maxWidth,
+                  height: constraints.maxHeight - panelHeight,
+                  child: _field(),
+                ),
+                SizedBox(
+                  height: panelHeight,
+                  width: constraints.maxWidth,
+                  child: _panel(),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 
@@ -140,21 +145,24 @@ class _GameScreenState extends State<GameScreen> {
       valueListenable: b.hud,
       builder: (context, hud, _) => ValueListenableBuilder<MenuUiState>(
         valueListenable: b.menu,
-        builder: (context, menu, _) => BottomPanel(
-          cookBar: CookProgressBar(
-            doneness: hud.doneness,
-            targetMin: hud.targetMin,
-            targetMax: hud.targetMax,
-            inWindow: hud.inWindow,
-            overheating: hud.overheating,
-            windowPulseHz: b.motion.windowPulseHz,
-            dangerPulseHz: b.motion.dangerPulseHz,
+        builder: (context, menu, _) => ValueListenableBuilder<bool>(
+          valueListenable: b.soundOn,
+          builder: (context, soundOn, _) => BottomPanel(
+            cookBar: CookProgressBar(
+              doneness: hud.doneness,
+              targetMin: hud.targetMin,
+              targetMax: hud.targetMax,
+              inWindow: hud.inWindow,
+              overheating: hud.overheating,
+              windowPulseHz: b.motion.windowPulseHz,
+              dangerPulseHz: b.motion.dangerPulseHz,
+            ),
+            soundOn: soundOn,
+            onSoundToggle: b.onSoundToggle,
+            controls: menu.activeInput == InputKind.virtual
+                ? TouchControlsOverlay(_controls)
+                : null,
           ),
-          soundOn: _soundOn,
-          onSoundToggle: () => setState(() => _soundOn = !_soundOn),
-          controls: menu.activeInput == InputKind.virtual
-              ? TouchControlsOverlay(_controls)
-              : null,
         ),
       ),
     );

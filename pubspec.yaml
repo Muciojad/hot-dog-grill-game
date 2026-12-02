@@ -18,6 +18,7 @@ dependencies:
   sensors_plus: 7.1.1
   shared_preferences: 2.5.6
   http: 1.6.0
+  flame_audio: 2.12.2
 
 dev_dependencies:
   flutter_test:
@@ -31,5 +32,6 @@ flutter:
     - assets/config/grill_config.json
     - assets/images/
     - assets/images/ui/
+    - assets/audio/
   shaders:
     - shaders/coal_bed.frag

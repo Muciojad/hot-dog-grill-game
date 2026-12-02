@@ -988,4 +988,89 @@ void main() {
       expect(feedback.dangerTimeLeftSec, 0.0);
     });
   });
+
+  group('audio section', () {
+    test('bundled asset parses the R-025 values', () {
+      final audio = _configOf(_validJson()).audio;
+
+      expect(audio.musicVolume, 0.65);
+      expect(audio.sfxVolume, 0.95);
+      expect(audio.maxVoicesPerCue, 3);
+      expect(audio.fireMinGapSec, 0.35);
+      expect(audio.dripsPerSecAtBaseHeat, 1.2);
+      expect(audio.maxDripsPerSec, 4.0);
+    });
+
+    test('missing section → MissingField (old live/cache rejected)', () {
+      final json = _validJson()..remove('audio');
+
+      expect(
+        _errorOf(GameConfig.fromJson(json)),
+        _errorAt<MissingField>('audio'),
+      );
+    });
+
+    test('missing field → MissingField with its path', () {
+      final json = _validJson();
+      _section(json, 'audio').remove('maxVoicesPerCue');
+
+      expect(
+        _errorOf(GameConfig.fromJson(json)),
+        _errorAt<MissingField>('audio.maxVoicesPerCue'),
+      );
+    });
+
+    for (final (key, value) in <(String, Object?)>[
+      ('musicVolume', -0.01),
+      ('musicVolume', 1.01),
+      ('sfxVolume', -0.01),
+      ('sfxVolume', 1.01),
+      ('maxVoicesPerCue', 0),
+      ('fireMinGapSec', -0.01),
+      ('dripsPerSecAtBaseHeat', 0.0),
+      ('maxDripsPerSec', 0.0),
+    ]) {
+      test('$key = $value → OutOfDomain', () {
+        expect(
+          _errorWith('audio', key, value),
+          _errorAt<OutOfDomain>('audio.$key'),
+        );
+      });
+    }
+
+    test('fractional voice count → WrongType', () {
+      expect(
+        _errorWith('audio', 'maxVoicesPerCue', 2.5),
+        _errorAt<WrongType>('audio.maxVoicesPerCue'),
+      );
+    });
+
+    test('volume bounds 0 and 1 and no fire gap are allowed', () {
+      final json = _jsonWith('audio', 'musicVolume', 0.0);
+      _section(json, 'audio')
+        ..['sfxVolume'] = 1.0
+        ..['fireMinGapSec'] = 0.0;
+
+      final audio = _configOf(json).audio;
+      expect(audio.musicVolume, 0.0);
+      expect(audio.sfxVolume, 1.0);
+      expect(audio.fireMinGapSec, 0.0);
+    });
+
+    test('drip cap below the base rate → OutOfDomain on the cap', () {
+      final json = _jsonWith('audio', 'maxDripsPerSec', 1.0);
+      _section(json, 'audio')['dripsPerSecAtBaseHeat'] = 1.2;
+
+      expect(
+        _errorOf(GameConfig.fromJson(json)),
+        _errorAt<OutOfDomain>('audio.maxDripsPerSec'),
+      );
+    });
+
+    test('drip cap equal to the base rate is allowed', () {
+      final json = _jsonWith('audio', 'maxDripsPerSec', 1.2);
+
+      expect(_configOf(json).audio.maxDripsPerSec, 1.2);
+    });
+  });
 }

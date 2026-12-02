@@ -45,6 +45,9 @@ final class FakeScreen {
   int plays = 0;
   int bleConnects = 0;
   int retries = 0;
+  final ValueNotifier<bool> soundOn = ValueNotifier(true);
+  int soundToggles = 0;
+  int gestures = 0;
 
   ScreenBindings get bindings => ScreenBindings(
     flow: flow,
@@ -55,6 +58,10 @@ final class FakeScreen {
     onConnectBle: () => bleConnects++,
     onRetry: () => retries++,
     motion: motionSample,
+    soundOn: soundOn,
+    onSoundToggle: () => soundToggles++,
+    onUserGesture: () => gestures++,
+    onAppActiveChanged: ({required bool active}) {},
   );
 }
 

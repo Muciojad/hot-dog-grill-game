@@ -19,6 +19,10 @@ final class ScreenBindings {
     required this.onConnectBle,
     required this.onRetry,
     required this.motion,
+    required this.soundOn,
+    required this.onSoundToggle,
+    required this.onUserGesture,
+    required this.onAppActiveChanged,
   });
 
   final ValueListenable<AppState> flow;
@@ -29,4 +33,8 @@ final class ScreenBindings {
   final VoidCallback onConnectBle;
   final VoidCallback onRetry;
   final UiMotion motion;
+  final ValueListenable<bool> soundOn;
+  final VoidCallback onSoundToggle;
+  final VoidCallback onUserGesture;
+  final void Function({required bool active}) onAppActiveChanged;
 }

@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleState, KeyEventResult;
 
 import '../config/game_config.dart';
+import '../core/audio/sfx_port.dart';
 import '../core/input/controller_input_source.dart';
 import '../core/input/virtual_input_sink.dart';
 import '../core/simulation/frame_dt.dart';
@@ -26,6 +27,7 @@ import 'components/vfx_manager.dart';
 import 'field_layout.dart';
 import 'game_assets.dart';
 import 'grill_world.dart';
+import 'juice/sfx_cuer.dart';
 import 'juice/vfx_cue.dart';
 import 'keyboard_controls.dart';
 import 'streak_counter_layout.dart';
@@ -43,7 +45,13 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
     required this._host,
     required this._observers,
     required VirtualInputSink virtualInput,
+    required SfxPort sfx,
   }) : _keyboard = KeyboardControls(virtualInput),
+       _sfx = SfxCuer(
+         port: sfx,
+         audio: _config.audio,
+         baseHeat: _config.heat.baseHeat,
+       ),
        _runText = RunDebugTextComponent(_session, position: Vector2(8, 32)),
        super(world: GrillWorld(gravity: Vector2.zero()));
 
@@ -60,6 +68,7 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
   final RunHost _host;
   final List<RunObserver> _observers;
   final KeyboardControls _keyboard;
+  final SfxCuer _sfx;
   final FpsTextComponent _fps = FpsTextComponent(position: Vector2.all(8));
   final RunDebugTextComponent _runText;
   SausageBodyComponent? _sausage;
@@ -165,6 +174,12 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
       _onEvent(event, sausage);
     }
     _vfx.play(JuiceDirector.cuesFor(events));
+    _sfx.onTick(
+      dt: dt,
+      events: events,
+      heat: _session.sausageHeat,
+      grilling: _session.roundState is Grilling,
+    );
     final layers = _currentLayers();
     sausage.showLayers(layers);
     _vfx.emitTrails(
@@ -221,10 +236,10 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
     }
   }
 
-  // R-025: the packing SFX plays here, on arrival, via `SfxPort`.
   void _onSausageArrived(int streak) {
     _counter.pop(streak);
     _vfx.packLanded(_counter.target);
+    _sfx.packLanded();
   }
 
   @override

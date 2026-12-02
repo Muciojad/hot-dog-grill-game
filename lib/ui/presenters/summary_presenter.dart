@@ -37,12 +37,12 @@ final class SummaryUiState {
       'SummaryUiState($streak, $reason, best: $best, new: $isNewRecord)';
 }
 
-/// `null` state = the summary is not on screen. Each entry into the summary
-/// counts the run against the best score exactly once.
+/// `null` state = the summary is not on screen. Pure mapping: the record
+/// verdict is read from [lastRecord], which the flow sets before the summary.
 final class SummaryPresenter {
   SummaryPresenter({
     required ValueListenable<AppState> flow,
-    required this._bestScores,
+    required this._lastRecord,
     required this._onRetry,
   }) : _flow = flow,
        _state = ValueNotifier(null) {
@@ -51,7 +51,7 @@ final class SummaryPresenter {
   }
 
   final ValueListenable<AppState> _flow;
-  final BestScoreBook _bestScores;
+  final RecordResult Function() _lastRecord;
   final VoidCallback _onRetry;
   final ValueNotifier<SummaryUiState?> _state;
 
@@ -67,7 +67,7 @@ final class SummaryPresenter {
   };
 
   SummaryUiState _summary(int streak, FailReason reason) {
-    final result = _bestScores.record(streak);
+    final result = _lastRecord();
     return SummaryUiState(
       streak: streak,
       reason: reason,

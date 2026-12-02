@@ -47,7 +47,10 @@ void main() {
     expect(await repository.loadBest(), 2);
   });
 
-  test('saving a negative best is rejected', () {
-    expect(() => repositoryWith({}).saveBest(-1), throwsArgumentError);
+  test('saving a negative best fails the future and stores nothing', () async {
+    final repository = repositoryWith({});
+
+    await expectLater(repository.saveBest(-1), throwsArgumentError);
+    expect(await repository.loadBest(), 0);
   });
 }

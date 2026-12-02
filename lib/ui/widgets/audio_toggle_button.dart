@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../art/ui_art.dart';
+import '../text/ui_strings.dart';
 import 'pressable_image_button.dart';
 
 /// Sound on/off button: full size and colour when on, shrunk and dimmed
@@ -43,7 +44,7 @@ class AudioToggleButton extends StatelessWidget {
         image: UiArt.audio,
         aspectRatio: UiArt.audioAspect,
         onPressed: onToggle,
-        semanticLabel: enabled ? 'Sound on' : 'Sound off',
+        semanticLabel: UiStrings.sound(on: enabled),
       ),
     );
   }

@@ -5,25 +5,26 @@ import 'package:hot_dog_grill/core/simulation/round_rules.dart';
 import 'package:hot_dog_grill/core/state/app_state.dart';
 import 'package:hot_dog_grill/ui/presenters/summary_presenter.dart';
 
-import '../../core/persistence/fake_score_repository.dart';
-
-const _storedBest = 10;
+const _noRecord = RecordResult(best: 10, isNewRecord: false);
 
 void main() {
   late ValueNotifier<AppState> flow;
   late int retries;
-  late FakeScoreRepository repository;
-  late BestScoreBook book;
+  late RecordResult record;
+  late int recordReads;
   late SummaryPresenter summary;
 
   setUp(() {
     flow = ValueNotifier(const StartMenu());
     retries = 0;
-    repository = FakeScoreRepository(stored: _storedBest);
-    book = BestScoreBook(repository: repository, initialBest: _storedBest);
+    record = _noRecord;
+    recordReads = 0;
     summary = SummaryPresenter(
       flow: flow,
-      bestScores: book,
+      lastRecord: () {
+        recordReads++;
+        return record;
+      },
       onRetry: () => retries++,
     );
   });
@@ -47,7 +48,7 @@ void main() {
         SummaryUiState(
           streak: 7,
           reason: reason,
-          best: _storedBest,
+          best: _noRecord.best,
           isNewRecord: false,
         ),
       );
@@ -60,17 +61,19 @@ void main() {
 
     expect(
       summary.state.value,
-      const SummaryUiState(
+      SummaryUiState(
         streak: 0,
         reason: FailReason.timeout,
-        best: _storedBest,
+        best: _noRecord.best,
         isNewRecord: false,
       ),
     );
   });
 
-  test('a record shows the badge; a worse retry shows the kept best', () async {
+  test('shows the record verdict of the run that just ended', () {
+    record = const RecordResult(best: 12, isNewRecord: true);
     flow.value = const RunSummary(streak: 12, reason: FailReason.burnt);
+
     expect(
       summary.state.value,
       const SummaryUiState(
@@ -80,30 +83,14 @@ void main() {
         isNewRecord: true,
       ),
     );
-
-    flow.value = const Playing();
-    flow.value = const RunSummary(streak: 4, reason: FailReason.timeout);
-    expect(
-      summary.state.value,
-      const SummaryUiState(
-        streak: 4,
-        reason: FailReason.timeout,
-        best: 12,
-        isNewRecord: false,
-      ),
-    );
-    await book.pendingSave;
-    expect(repository.saves, [12]);
   });
 
-  test('repeating the record score on retry is not a new record', () async {
-    flow.value = const RunSummary(streak: 12, reason: FailReason.burnt);
+  test('reads the verdict only when a summary appears', () {
     flow.value = const Playing();
-    flow.value = const RunSummary(streak: 12, reason: FailReason.burnt);
+    expect(recordReads, 0);
 
-    expect(summary.state.value?.isNewRecord, isFalse);
-    await book.pendingSave;
-    expect(repository.saves, [12]);
+    flow.value = const RunSummary(streak: 3, reason: FailReason.burnt);
+    expect(recordReads, 1);
   });
 
   test('retry hides the summary', () {
@@ -120,7 +107,11 @@ void main() {
   });
 
   test('after dispose flow changes are no longer observed', () {
-    SummaryPresenter(flow: flow, bestScores: book, onRetry: () {}).dispose();
+    SummaryPresenter(
+      flow: flow,
+      lastRecord: () => record,
+      onRetry: () {},
+    ).dispose();
 
     expect(
       () => flow.value = const RunSummary(streak: 1, reason: FailReason.burnt),

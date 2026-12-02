@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../art/ui_art.dart';
+import '../text/ui_strings.dart';
 import '../touch_controls.dart';
 import '../widgets/pressable_image_button.dart';
 
@@ -23,7 +24,7 @@ class TouchControlsOverlay extends StatelessWidget {
             image: UiArt.buttonTiltLeft,
             aspectRatio: UiArt.buttonTiltAspect,
             onPressedChanged: _controls.holdLeft,
-            semanticLabel: 'Tilt left',
+            semanticLabel: UiStrings.tiltLeft,
           ),
         ),
         _sized(
@@ -32,7 +33,7 @@ class TouchControlsOverlay extends StatelessWidget {
             image: UiArt.buttonPush,
             aspectRatio: UiArt.buttonPushAspect,
             onPressed: _controls.push,
-            semanticLabel: 'Push',
+            semanticLabel: UiStrings.push,
           ),
         ),
         _sized(
@@ -41,7 +42,7 @@ class TouchControlsOverlay extends StatelessWidget {
             image: UiArt.buttonTiltRight,
             aspectRatio: UiArt.buttonTiltAspect,
             onPressedChanged: _controls.holdRight,
-            semanticLabel: 'Tilt right',
+            semanticLabel: UiStrings.tiltRight,
           ),
         ),
       ],

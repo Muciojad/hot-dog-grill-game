@@ -13,6 +13,7 @@ import 'package:hot_dog_grill/ui/overlays/summary_overlay.dart';
 import 'package:hot_dog_grill/ui/overlays/touch_controls_overlay.dart';
 import 'package:hot_dog_grill/ui/presenters/hud_presenter.dart';
 import 'package:hot_dog_grill/ui/presenters/summary_presenter.dart';
+import 'package:hot_dog_grill/ui/text/ui_strings.dart';
 
 import '../app/fake_bindings.dart';
 
@@ -72,7 +73,7 @@ void main() {
       tester,
     ) async {
       await pump(tester);
-      await tester.tap(find.text(StartMenuOverlay.playLabel));
+      await tester.tap(find.text(UiStrings.play));
       expect(screen.plays, 1);
 
       screen.flow.value = const Playing();
@@ -84,7 +85,7 @@ void main() {
       tester,
     ) async {
       await pump(tester);
-      expect(find.text(bleButtonLabel(const BleIdle())), findsNothing);
+      expect(find.text(UiStrings.bleButton(const BleIdle())), findsNothing);
     });
 
     testWidgets('BLE button connects, but not while connecting', (
@@ -92,7 +93,7 @@ void main() {
     ) async {
       screen.menu.value = menuSample(bleOffered: true);
       await pump(tester);
-      await tester.tap(find.text(bleButtonLabel(const BleIdle())));
+      await tester.tap(find.text(UiStrings.bleButton(const BleIdle())));
       expect(screen.bleConnects, 1);
 
       screen.menu.value = menuSample(
@@ -100,24 +101,25 @@ void main() {
         bleStatus: const BleConnecting(),
       );
       await tester.pump();
-      await tester.tap(find.text(bleButtonLabel(const BleConnecting())));
+      await tester.tap(find.text(UiStrings.bleButton(const BleConnecting())));
       expect(screen.bleConnects, 1);
     });
 
     testWidgets('shows the best score', (tester) async {
       screen.menu.value = menuSample(best: 23);
       await pump(tester);
-      expect(find.text(bestScoreLabel(23)), findsOneWidget);
+      expect(find.text(UiStrings.best(23)), findsOneWidget);
     });
 
     test('status line names the input and the config source', () {
       expect(
-        menuStatusLabel(
-          menuSample(input: InputKind.phoneGyro, source: ConfigSource.live),
-        ),
+        UiStrings.menuStatus(InputKind.phoneGyro, ConfigSource.live),
         allOf(contains('PHONE TILT'), contains('LIVE • RuntimeDeck')),
       );
-      expect(menuStatusLabel(menuSample()), contains('LOCAL'));
+      expect(
+        UiStrings.menuStatus(InputKind.virtual, ConfigSource.bundled),
+        contains('LOCAL'),
+      );
     });
 
     test('every BLE status has its own label', () {
@@ -129,7 +131,7 @@ void main() {
           const BleDisconnected(),
           for (final reason in BleFailure.values) BleFailed(reason),
         ])
-          bleButtonLabel(status),
+          UiStrings.bleButton(status),
       };
       expect(labels, hasLength(4 + BleFailure.values.length));
     });
@@ -142,13 +144,13 @@ void main() {
       await pump(tester);
       showSummary(FailReason.burnt, streak: 12, best: 12, isNewRecord: true);
       await tester.pump();
-      expect(find.text(SummaryOverlay.newRecordLabel), findsOneWidget);
-      expect(find.text(bestScoreLabel(12)), findsNothing);
+      expect(find.text(UiStrings.newRecord), findsOneWidget);
+      expect(find.text(UiStrings.best(12)), findsNothing);
 
       showSummary(FailReason.burnt, streak: 3, best: 12);
       await tester.pump();
-      expect(find.text(SummaryOverlay.newRecordLabel), findsNothing);
-      expect(find.text(bestScoreLabel(12)), findsOneWidget);
+      expect(find.text(UiStrings.newRecord), findsNothing);
+      expect(find.text(UiStrings.best(12)), findsOneWidget);
     });
 
     testWidgets('shows the reason and streak; a tap anywhere retries', (
@@ -158,7 +160,7 @@ void main() {
       showSummary(FailReason.timeout, streak: 12);
       await tester.pump();
 
-      expect(find.text(failReasonLabel(FailReason.timeout)), findsOneWidget);
+      expect(find.text(UiStrings.failReason(FailReason.timeout)), findsOneWidget);
       expect(find.text('12'), findsOneWidget);
       await tester.tapAt(
         tester.getTopLeft(find.byType(SummaryOverlay)) + const Offset(5, 5),
@@ -167,7 +169,10 @@ void main() {
     });
 
     test('fail reasons are told apart', () {
-      expect(FailReason.values.map(failReasonLabel).toSet(), hasLength(3));
+      expect(
+        FailReason.values.map(UiStrings.failReason).toSet(),
+        hasLength(3),
+      );
     });
   });
 

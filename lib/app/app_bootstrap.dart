@@ -124,6 +124,7 @@ final class AppBootstrap {
           hud.refresh(session);
         },
         retryLockSec: config.round.retryLockSec,
+        bestScores: bestScores,
       );
       final menu = MenuPresenter(
         configSource: loaded.source,
@@ -150,7 +151,7 @@ final class AppBootstrap {
         hud: hud,
         summary: SummaryPresenter(
           flow: flow.state,
-          bestScores: bestScores,
+          lastRecord: () => flow.lastRecord,
           onRetry: flow.retry,
         ),
         httpClient: httpClient,

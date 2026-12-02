@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../art/ui_art.dart';
+import '../text/ui_strings.dart';
 import 'nine_slice_box.dart';
 
 /// Track fractions of the cook bar; the track shows 0–100 %, so an
@@ -17,7 +18,10 @@ final class CookBarGeometry {
       windowStart: start,
       windowEnd: _unit(targetMax).clamp(start, 1),
       percent: doneness.isNaN ? 0 : (doneness * 100).clamp(0, 999).round(),
-      windowLabel: '${_percent(targetMin)}% - ${_percent(targetMax)}%',
+      windowLabel: UiStrings.cookWindow(
+        _percent(targetMin),
+        _percent(targetMax),
+      ),
     );
   }
 
@@ -46,7 +50,7 @@ class CookProgressBar extends StatelessWidget {
     required this.doneness,
     required this.targetMin,
     required this.targetMax,
-    this.title = 'Wysmażenie',
+    this.title = UiStrings.cookProgress,
     super.key,
   });
 
@@ -85,7 +89,7 @@ class CookProgressBar extends StatelessWidget {
                 children: [
                   Text(title, style: label),
                   const Spacer(),
-                  Text('${bar.percent}%', style: label),
+                  Text(UiStrings.percent(bar.percent), style: label),
                 ],
               ),
               SizedBox(height: h * 0.05),

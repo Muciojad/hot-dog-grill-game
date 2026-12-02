@@ -1,23 +1,12 @@
 import 'package:flutter/widgets.dart';
 
-import '../../core/simulation/round_rules.dart';
 import '../art/ui_palette.dart';
 import '../presenters/summary_presenter.dart';
-import 'start_menu_overlay.dart' show bestScoreLabel;
-
-String failReasonLabel(FailReason reason) => switch (reason) {
-  FailReason.burnt => 'BURNT!',
-  FailReason.undercooked => 'TOO RAW!',
-  FailReason.timeout => "TIME'S UP!",
-};
+import '../text/ui_strings.dart';
 
 /// Run summary over the game field; a tap anywhere retries (§2.6).
 class SummaryOverlay extends StatelessWidget {
   const SummaryOverlay({required this.state, required this.onRetry, super.key});
-
-  static const String streakLabel = 'HOT-DOGS PACKED';
-  static const String retryLabel = 'TAP / PUSH TO RETRY';
-  static const String newRecordLabel = 'NEW RECORD!';
 
   final SummaryUiState state;
   final VoidCallback onRetry;
@@ -26,7 +15,7 @@ class SummaryOverlay extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: retryLabel,
+      label: UiStrings.retry,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onRetry,
@@ -39,7 +28,7 @@ class SummaryOverlay extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
-                    failReasonLabel(state.reason),
+                    UiStrings.failReason(state.reason),
                     style: TextStyle(
                       fontSize: w * 0.13,
                       fontWeight: FontWeight.w900,
@@ -55,13 +44,16 @@ class SummaryOverlay extends StatelessWidget {
                       height: 1,
                     ),
                   ),
-                  Text(streakLabel, style: TextStyle(fontSize: w * 0.045)),
+                  Text(
+                    UiStrings.hotDogsPacked,
+                    style: TextStyle(fontSize: w * 0.045),
+                  ),
                   SizedBox(height: w * 0.05),
                   if (state.isNewRecord)
                     _NewRecordBadge(width: w)
                   else
                     Text(
-                      bestScoreLabel(state.best),
+                      UiStrings.best(state.best),
                       style: TextStyle(
                         fontSize: w * 0.05,
                         fontWeight: FontWeight.w800,
@@ -70,7 +62,7 @@ class SummaryOverlay extends StatelessWidget {
                     ),
                   SizedBox(height: w * 0.1),
                   Text(
-                    retryLabel,
+                    UiStrings.retry,
                     style: TextStyle(
                       fontSize: w * 0.055,
                       fontWeight: FontWeight.w800,
@@ -105,7 +97,7 @@ class _NewRecordBadge extends StatelessWidget {
           vertical: width * 0.012,
         ),
         child: Text(
-          SummaryOverlay.newRecordLabel,
+          UiStrings.newRecord,
           style: TextStyle(
             fontSize: width * 0.06,
             fontWeight: FontWeight.w900,

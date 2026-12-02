@@ -39,7 +39,7 @@
 | D-029 | 2026-12-02 | [arch] [ui] [spec-change] [gotcha] | Kadr = pole gry w metalowej ramie (70%) + stały panel dolny (30%); UI kit w `lib/ui/art` i `lib/ui/widgets`; przyciski dotykowe → `VirtualInputSink` |
 | D-030 | 2026-12-02 | [arch] [ui] [input] | Przepływ ekranów przez presentery: `RunHost`/`RunObserver`/`RunReadout`, Push poza grą = PLAY/retry, `BleLinkStatus` w core |
 | D-031 | 2026-12-02 | [arch] [ui] [input] [config] [spec-change] | Overlaye jako `Stack` + `ValueListenableBuilder` (nie `overlayBuilderMap`), `round.retryLockSec`, `VirtualTiltMixer` klawiatura + dotyk |
-| D-032 | 2026-12-02 | [arch] [ui] | Best Score: werdykt rekordu w pamięci (`BestScoreBook`), zapis w tle tylko przy poprawie, remis ≠ rekord |
+| D-032 | 2026-12-02 | [arch] [ui] | Best Score: werdykt rekordu w pamięci (`BestScoreBook`), zapis w tle tylko przy poprawie, remis ≠ rekord; napisy UI w `UiStrings` |
 
 ## Wpisy
 
@@ -202,5 +202,5 @@
 
 ### D-032 · 2026-12-02 · [arch] [ui] Best Score
 - **Kontekst:** R-021 — DoD: zapis tylko przy poprawie, uszkodzona wartość → 0, rekord w menu i podsumowaniu; zapis prefs jest asynchroniczny, a badge musi być natychmiast.
-- **Decyzja:** `ScoreRepository` (`loadBest`/`saveBest`) + czysty `BestScoreBook` w `lib/core/persistence`: rekord w pamięci, `record(streak)` od razu zwraca `RecordResult`, zapisy łańcuchowo w tle tylko przy `streak > best` (remis nie jest rekordem — decyzja użytkownika); błąd zapisu → `onSaveError` (log), rekord w pamięci zostaje. `LocalScoreRepository` (klucz `score.best.v1`): brak/zły typ/ujemna/wyjątek → 0, uszkodzonej wartości nie czyści. `record` woła `SummaryPresenter` przy każdym wejściu w `RunSummary`; `MenuUiState.best` to migawka ze startu (do menu nie ma powrotu, D-016). Testy prefs na `InMemorySharedPreferencesAsync` (dev dep `shared_preferences_platform_interface`).
-- **Konsekwencje:** przy dodaniu powrotu do menu odświeżać `best` z księgi. Z review odłożone: przeniesienie `record` do `AppFlowPresenter` (presenter podsumowania bez efektu), wspólny plik etykiet overlayów, try/catch wokół `onSaveError`, brak limitu górnego rekordu.
+- **Decyzja:** `ScoreRepository` (`loadBest`/`saveBest`) + czysty `BestScoreBook` w `lib/core/persistence`: rekord w pamięci, `record(streak)` od razu zwraca `RecordResult`, zapisy łańcuchowo w tle tylko przy `streak > best` (remis nie jest rekordem — decyzja użytkownika); błąd zapisu → `onSaveError` (log; wyjątek z handlera połykany, łańcuch trwa), rekord w pamięci zostaje. `LocalScoreRepository` (klucz `score.best.v1`): brak/zły typ/ujemna/wyjątek → 0, uszkodzonej wartości nie czyści. `record` woła `AppFlowPresenter` jako efekt przejścia w `RunSummary` (raz na porażkę, przed powiadomieniem) i wystawia `lastRecord`; `SummaryPresenter` to czysty mapper. `MenuUiState.best` to migawka ze startu (do menu nie ma powrotu, D-016). Wszystkie napisy UI (także etykiety dostępności) w `lib/ui/text/ui_strings.dart` (`UiStrings`) — overlaye i widgety tylko je pobierają (decyzja użytkownika). Testy prefs na `InMemorySharedPreferencesAsync` (dev dep `shared_preferences_platform_interface`).
+- **Konsekwencje:** przy dodaniu powrotu do menu odświeżać `best` z księgi. Nowe napisy dodawać tylko w `UiStrings`. Rekord nie ma górnego limitu (ręczna edycja localStorage zostanie przyjęta).

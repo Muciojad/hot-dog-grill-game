@@ -78,7 +78,11 @@ final class BestScoreBook {
     try {
       await _repository.saveBest(value);
     } on Object catch (error, stackTrace) {
-      _onSaveError?.call(error, stackTrace);
+      try {
+        _onSaveError?.call(error, stackTrace);
+      } on Object {
+        // A throwing handler must not break the chain of later saves.
+      }
     }
   }
 }

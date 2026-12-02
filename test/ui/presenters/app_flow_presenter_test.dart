@@ -1,23 +1,32 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hot_dog_grill/core/persistence/best_score_book.dart';
 import 'package:hot_dog_grill/core/simulation/game_event.dart';
 import 'package:hot_dog_grill/core/simulation/round_rules.dart';
 import 'package:hot_dog_grill/core/state/app_state.dart';
 import 'package:hot_dog_grill/ui/presenters/app_flow_presenter.dart';
 
+import '../../core/persistence/fake_score_repository.dart';
 import 'fake_run.dart';
+
+const _storedBest = 5;
 
 void main() {
   late int plays;
   late int retries;
+  late FakeScoreRepository repository;
+  late BestScoreBook book;
   late AppFlowPresenter flow;
 
   setUp(() {
     plays = 0;
     retries = 0;
+    repository = FakeScoreRepository(stored: _storedBest);
+    book = BestScoreBook(repository: repository, initialBest: _storedBest);
     flow = AppFlowPresenter(
       onPlay: () => plays++,
       onRetry: () => retries++,
       retryLockSec: 0,
+      bestScores: book,
     );
   });
 
@@ -130,6 +139,59 @@ void main() {
     expect(seenRetries, [1]);
   });
 
+  group('best score', () {
+    test('before any run the verdict is the stored best, no record', () {
+      expect(
+        flow.lastRecord,
+        const RecordResult(best: _storedBest, isNewRecord: false),
+      );
+    });
+
+    test('a beaten best is a record, visible when the summary shows', () {
+      final seen = <RecordResult>[];
+      flow
+        ..play()
+        ..state.addListener(() => seen.add(flow.lastRecord));
+      fail(FailReason.burnt, streak: 8);
+
+      expect(seen, [const RecordResult(best: 8, isNewRecord: true)]);
+    });
+
+    test('a tie or a worse run keeps the best without a record', () async {
+      for (final streak in [_storedBest, 1]) {
+        flow.play();
+        fail(FailReason.timeout, streak: streak);
+        expect(
+          flow.lastRecord,
+          const RecordResult(best: _storedBest, isNewRecord: false),
+        );
+        flow.retry();
+      }
+      await book.pendingSave;
+      expect(repository.saves, isEmpty);
+    });
+
+    test('each failed run is counted once, then the next one', () async {
+      flow.play();
+      fail(FailReason.burnt, streak: 9);
+      fail(FailReason.burnt, streak: 9);
+      flow.retry();
+      fail(FailReason.undercooked, streak: 9);
+
+      expect(flow.lastRecord.isNewRecord, isFalse);
+      await book.pendingSave;
+      expect(repository.saves, [9]);
+    });
+
+    test('RunFailed outside a run is not counted', () async {
+      fail(FailReason.burnt, streak: 99);
+
+      expect(flow.lastRecord.best, _storedBest);
+      await book.pendingSave;
+      expect(repository.saves, isEmpty);
+    });
+  });
+
   group('retry lock', () {
     const lockSec = 0.25;
     late AppFlowPresenter locked;
@@ -139,6 +201,7 @@ void main() {
         onPlay: () => plays++,
         onRetry: () => retries++,
         retryLockSec: lockSec,
+        bestScores: book,
       );
     });
 

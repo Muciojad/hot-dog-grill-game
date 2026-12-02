@@ -24,8 +24,8 @@ final class LocalScoreRepository implements ScoreRepository {
   }
 
   @override
-  Future<void> saveBest(int best) {
+  Future<void> saveBest(int best) async {
     if (best < 0) throw ArgumentError.value(best, 'best', 'must be >= 0');
-    return _prefs.setInt(_key, best);
+    await _prefs.setInt(_key, best);
   }
 }

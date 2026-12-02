@@ -1,7 +1,28 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hot_dog_grill/core/persistence/best_score_book.dart';
+import 'package:hot_dog_grill/core/persistence/score_repository.dart';
 
 import 'fake_score_repository.dart';
+
+/// Saving [gatedValue] waits for [gate]; finished saves land in [order].
+final class _GatedRepository implements ScoreRepository {
+  _GatedRepository(this.order, {required this.gate, required this.gatedValue});
+
+  final List<int> order;
+  final Future<void> gate;
+  final int gatedValue;
+
+  @override
+  Future<int> loadBest() async => 0;
+
+  @override
+  Future<void> saveBest(int best) async {
+    if (best == gatedValue) await gate;
+    order.add(best);
+  }
+}
 
 void main() {
   late FakeScoreRepository repository;
@@ -88,6 +109,43 @@ void main() {
     expect(book.best, 9);
     expect(errors, hasLength(1));
     expect(book.record(9).isNewRecord, isFalse);
+  });
+
+  test('a throwing error handler does not stop later saves', () async {
+    final book = BestScoreBook(
+      repository: repository,
+      initialBest: 3,
+      onSaveError: (_, _) => throw StateError('handler failed'),
+    );
+    repository.failSave = true;
+    book.record(4);
+    await book.pendingSave;
+
+    repository.failSave = false;
+    book.record(6);
+    await book.pendingSave;
+
+    expect(repository.saves, [4, 6]);
+    expect(repository.stored, 6);
+  });
+
+  test('a slow save is not overtaken by a later record', () async {
+    final slow = Completer<void>();
+    final order = <int>[];
+    final book = BestScoreBook(
+      repository: _GatedRepository(order, gate: slow.future, gatedValue: 4),
+      initialBest: 3,
+    );
+
+    book
+      ..record(4)
+      ..record(7)
+      ..record(5);
+    await Future<void>.delayed(Duration.zero);
+    slow.complete();
+    await book.pendingSave;
+
+    expect(order, [4, 7]);
   });
 
   test('a failed save does not block the next one', () async {

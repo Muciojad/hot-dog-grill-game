@@ -14,7 +14,7 @@ _Ostatnia aktualizacja: 2026-12-02_
 - —
 
 ## ✅ Ostatnio zrobione (max 5, najnowsze na górze; starsze → `git log`)
-- 2026-12-02 · `R-021` · trwały Best Score: `BestScoreBook` (werdykt w pamięci, zapis w tle tylko przy poprawie, remis ≠ rekord) + `LocalScoreRepository` (prefs, uszkodzone → 0), „BEST n” w menu, badge NEW RECORD! w podsumowaniu · 21 nowych testów · decyzje: D-032
+- 2026-12-02 · `R-021` · trwały Best Score: `BestScoreBook` (werdykt w pamięci, zapis w tle tylko przy poprawie, remis ≠ rekord) + `LocalScoreRepository` (prefs, uszkodzone → 0), rekord liczy `AppFlowPresenter`, „BEST n” w menu, badge NEW RECORD! w podsumowaniu; wszystkie napisy UI w `UiStrings` · 28 nowych testów · decyzje: D-032
 - 2026-12-02 · `R-020` · overlaye menu/podsumowania/HUD w `Stack` na stanach presenterów (`ScreenBindings`), przyciski dotykowe tylko przy wirtualnym wejściu, blokada retry `round.retryLockSec` 0.25 s, `VirtualTiltMixer` (klawiatura + dotyk), precache UI, `UiPalette` · 33 nowe testy · decyzje: D-031
 - 2026-12-02 · `R-019` · presentery `AppFlow`/`Menu`/`Hud`/`Summary` (`ValueNotifier`, czysty foundation), gra tyka sesję tylko gdy `RunHost.isRunning` (Push w menu = PLAY + `lock()`, w podsumowaniu = retry), obserwatorzy `RunObserver` po ticku, `RoundState.allowsRolling`, `BleLinkStatus` → core, usunięty tymczasowy retry; hook blokuje `material_ui` w presenterach · 39 nowych testów · decyzje: D-030
 - 2026-12-02 · `R-031` · UI kit + układ wg mockupu: kadr = pole gry 70% (metalowa rama 9-slice w świecie, ruszt/węgle przycięte do otworu) + stały panel 30% (płyta 15:8, pasek wysmażenia, przełącznik dźwięku, przyciski dotykowe → `VirtualInputSink`), timer i tło licznika streak; HUD na stałych `HudPreview` do R-020 · 49 nowych testów · decyzje: D-029

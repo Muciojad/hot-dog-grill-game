@@ -24,6 +24,7 @@ const _pureAllowedPackages = {'meta', 'collection'};
 
 const _presenterForbiddenPrefixes = [
   'package:flutter/material.dart',
+  'package:material_ui/',
   'package:flutter/cupertino.dart',
   'package:flutter/widgets.dart',
   'package:flutter/rendering.dart',

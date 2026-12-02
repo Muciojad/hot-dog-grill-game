@@ -121,6 +121,20 @@ void main() {
     });
   });
 
+  group('RoundState — allowsRolling', () {
+    test('the sausage rolls while landing and grilling', () {
+      expect(const Spawning().allowsRolling, isTrue);
+      expect(const Grilling().allowsRolling, isTrue);
+    });
+
+    test('the sausage is frozen while packing and after a failure', () {
+      expect(const Packing().allowsRolling, isFalse);
+      for (final reason in FailReason.values) {
+        expect(Failed(reason).allowsRolling, isFalse, reason: '$reason');
+      }
+    });
+  });
+
   group('AppState — allowed transitions', () {
     test('StartMenu + PlayRequested -> Playing', () {
       expect(const StartMenu().on(const PlayRequested()), const Playing());

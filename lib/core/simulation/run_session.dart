@@ -6,9 +6,11 @@ import '../state/round_state.dart';
 import 'game_event.dart';
 import 'heat_field.dart';
 import 'round_rules.dart';
+import 'run_observer.dart';
 import 'sausage_cook_model.dart';
 
 export 'game_event.dart';
+export 'run_observer.dart';
 
 /// Run orchestrator (§2.3–§2.5, D-006): each frame combines the difficulty
 /// curve, heat field, cooking and round rules, and returns effects as [GameEvent]s.
@@ -17,7 +19,7 @@ export 'game_event.dart';
 /// only through [tick] — including `SausageSpawned` after construction and [restart].
 /// One [tick] changes the round state at most once; `dt` overflow past the
 /// spawn/pack animation boundary is discarded (the game loop clamps `dt` anyway).
-final class RunSession {
+final class RunSession implements RunReadout {
   RunSession({
     required this._curve,
     required this._heat,
@@ -54,11 +56,17 @@ final class RunSession {
   late RoundParams _params;
   late RoundRules _rules;
 
+  @override
   RoundState get roundState => _state;
+  @override
   int get round => _round;
+  @override
   int get streak => _streak;
+  @override
   double get doneness => _cook.doneness;
+  @override
   RoundParams get params => _params;
+  @override
   double get remainingSec => _rules.remainingSec;
   List<double> get heatCells => _heat.cells;
   FlarePhase get flarePhase => _heat.flarePhase;

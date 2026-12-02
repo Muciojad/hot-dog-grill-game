@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../config/config_repository.dart';
 import '../config/game_config.dart';
 import '../config/layered_config_repository.dart';
 import '../core/input/active_input_router.dart';
@@ -23,6 +24,10 @@ import '../infrastructure/input/ble_triki_simulator_input.dart';
 import '../infrastructure/input/input_capabilities_probe.dart';
 import '../infrastructure/input/keyboard_touch_input.dart';
 import '../infrastructure/input/phone_gyro_input.dart';
+import '../ui/presenters/app_flow_presenter.dart';
+import '../ui/presenters/hud_presenter.dart';
+import '../ui/presenters/menu_presenter.dart';
+import '../ui/presenters/summary_presenter.dart';
 import 'app_env.dart';
 
 /// Composition root: config → input → game, wired by constructor injection.
@@ -30,13 +35,17 @@ final class AppBootstrap {
   AppBootstrap._({
     required this.game,
     required this.touchInput,
+    required this.flow,
+    required this.menu,
+    required this.hud,
+    required this.summary,
     required this._httpClient,
     required this._router,
     required this._sources,
     required BleTrikiSimulatorInput? ble,
     required InputSourceSelector selector,
   }) : _bleStatusSub = ble?.statusChanges.listen(
-         (status) => _onBleStatus(status, selector),
+         (status) => _onBleStatus(status, selector, menu),
        );
 
   static const String _configAssetPath = 'assets/config/grill_config.json';
@@ -51,6 +60,11 @@ final class AppBootstrap {
   /// The virtual controller, driven by the on-screen buttons.
   final VirtualInputSink touchInput;
 
+  final AppFlowPresenter flow;
+  final MenuPresenter menu;
+  final HudPresenter hud;
+  final SummaryPresenter summary;
+
   // Kept open after loading: a late live response is still cached (D-011).
   final http.Client _httpClient;
   final ActiveInputRouter _router;
@@ -62,7 +76,8 @@ final class AppBootstrap {
     final httpClient = http.Client();
     final sources = <InputKind, ControllerInputSource>{};
     try {
-      final config = await _loadConfig(env, httpClient);
+      final loaded = await _loadConfig(env, httpClient);
+      final config = loaded.config;
       final capabilities = await probeInputCapabilities(
         bleTimeout: _bleProbeTimeout,
       );
@@ -80,18 +95,35 @@ final class AppBootstrap {
         latch: InputLatch(),
         sources: sources,
       );
-      // No start menu until R-019: the game starts at once.
-      selector.lock();
+      final session = RunSession.fromGameConfig(config, math.Random());
+      // Leaving the menu locks the input choice (D-021).
+      final flow = AppFlowPresenter(
+        onPlay: selector.lock,
+        onRetry: session.restart,
+      );
+      final menu = MenuPresenter(
+        configSource: loaded.source,
+        selector: selector,
+        onPlay: flow.play,
+        connectBle: ble?.connect,
+      );
+      final hud = HudPresenter(session);
 
       return AppBootstrap._(
         game: HotdogForgeGame(
           config: config,
-          session: RunSession.fromGameConfig(config, math.Random()),
+          session: session,
           input: router,
-          inputClocks: [keyboard, selector],
+          inputClocks: [keyboard, selector, menu],
+          host: flow,
+          observers: [hud, flow],
           virtualInput: keyboard,
         ),
         touchInput: keyboard,
+        flow: flow,
+        menu: menu,
+        hud: hud,
+        summary: SummaryPresenter(flow: flow.state, onRetry: flow.retry),
         httpClient: httpClient,
         router: router,
         sources: sources.values.toList(),
@@ -125,7 +157,7 @@ final class AppBootstrap {
     }
   }
 
-  static Future<GameConfig> _loadConfig(
+  static Future<ConfigLoadResult> _loadConfig(
     AppEnv env,
     http.Client httpClient,
   ) async {
@@ -147,7 +179,7 @@ final class AppBootstrap {
     );
     final result = await repository.load();
     debugPrint('Config loaded from ${result.source.name}');
-    return result.config;
+    return result;
   }
 
   static BleTrikiSimulatorInput _bleInput(GameConfig config) =>
@@ -158,7 +190,12 @@ final class AppBootstrap {
         connectTimeout: _bleConnectTimeout,
       );
 
-  static void _onBleStatus(BleLinkStatus status, InputSourceSelector selector) {
+  /// The selector learns first, so the menu shows the input it switched to.
+  static void _onBleStatus(
+    BleLinkStatus status,
+    InputSourceSelector selector,
+    MenuPresenter menu,
+  ) {
     switch (status) {
       case BleConnected():
         selector.onBleConnected();
@@ -167,12 +204,18 @@ final class AppBootstrap {
       case BleIdle() || BleConnecting():
         break;
     }
+    menu.onBleStatus(status);
   }
 
+  /// Presenters go last: a late BLE status must not reach a disposed menu.
   Future<void> dispose() async {
     final bleStatusSub = _bleStatusSub;
     if (bleStatusSub != null) await _guard('BLE status', bleStatusSub.cancel);
     await _guard('input router', _router.dispose);
     await _release(_sources, _httpClient);
+    summary.dispose();
+    hud.dispose();
+    menu.dispose();
+    flow.dispose();
   }
 }

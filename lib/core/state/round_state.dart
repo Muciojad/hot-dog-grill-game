@@ -40,6 +40,12 @@ final class PackAnimationCompleted extends RoundEvent {
 sealed class RoundState {
   const RoundState();
 
+  /// Whether tilt may move the sausage (landing and grilling only).
+  bool get allowsRolling => switch (this) {
+        Spawning() || Grilling() => true,
+        Packing() || Failed() => false,
+      };
+
   RoundState on(RoundEvent event) => switch (this) {
         Spawning() => switch (event) {
             SpawnCompleted() => const Grilling(),

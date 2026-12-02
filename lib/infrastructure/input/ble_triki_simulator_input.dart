@@ -4,12 +4,12 @@ import 'package:flutter/foundation.dart';
 
 import '../../config/game_config.dart';
 import '../../core/input/ble_frame_decoder.dart';
+import '../../core/input/ble_link_status.dart';
 import '../../core/input/ble_protocol.dart';
 import '../../core/input/controller_input_source.dart';
 import 'ble_central.dart';
-import 'ble_link_status.dart';
 
-export 'ble_link_status.dart';
+export '../../core/input/ble_link_status.dart';
 
 /// M5Stack Atom Matrix running our firmware as a controller (§3 item 1).
 ///

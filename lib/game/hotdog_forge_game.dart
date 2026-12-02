@@ -9,7 +9,6 @@ import '../core/input/controller_input_source.dart';
 import '../core/input/virtual_input_sink.dart';
 import '../core/simulation/frame_dt.dart';
 import '../core/simulation/run_session.dart';
-import '../core/state/round_state.dart';
 import '../ui/art/ui_art.dart';
 import 'components/coal_bed_component.dart';
 import 'components/grill_background_component.dart';
@@ -27,12 +26,15 @@ import 'view_mapping.dart';
 
 /// Thin Forge2D coordinator and the single place that ticks the game (D-019).
 final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
-  /// [inputClocks] are advanced in order before input is read.
+  /// [inputClocks] are advanced in order before input is read; [host] decides
+  /// whether the run advances, [observers] hear every run tick in order.
   HotdogForgeGame({
     required this._config,
     required this._session,
     required this._input,
     required this._inputClocks,
+    required this._host,
+    required this._observers,
     required VirtualInputSink virtualInput,
   }) : _keyboard = KeyboardControls(virtualInput),
        _runText = RunDebugTextComponent(_session, position: Vector2(8, 32)),
@@ -48,6 +50,8 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
   final RunSession _session;
   final InputSnapshotReader _input;
   final List<LoopDriven> _inputClocks;
+  final RunHost _host;
+  final List<RunObserver> _observers;
   final KeyboardControls _keyboard;
   final FpsTextComponent _fps = FpsTextComponent(position: Vector2.all(8));
   final RunDebugTextComponent _runText;
@@ -118,20 +122,25 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
     final input = _input.take();
     final sausage = _sausage;
     if (sausage != null && sausage.isLoaded) {
-      // Until R-019 brings the summary screen, Push retries a failed run.
-      if (input.push && _session.roundState is Failed) restartRun();
-      if (_canRoll) sausage.applyTilt(input.tilt);
-      final events = _session.tick(
-        dtc,
-        sausageX: sausage.normX,
-        push: input.push,
-      );
-      for (final event in events) {
-        _onEvent(event, sausage);
+      if (_host.isRunning) {
+        _tickRun(dtc, input, sausage);
+      } else if (input.push) {
+        _host.onIdlePush();
       }
-      sausage.showLayers(_currentLayers());
     }
     super.update(dtc);
+  }
+
+  void _tickRun(double dt, InputSnapshot input, SausageBodyComponent sausage) {
+    if (_session.roundState.allowsRolling) sausage.applyTilt(input.tilt);
+    final events = _session.tick(dt, sausageX: sausage.normX, push: input.push);
+    for (final event in events) {
+      _onEvent(event, sausage);
+    }
+    sausage.showLayers(_currentLayers());
+    for (final observer in _observers) {
+      observer.onRunTick(_session, events);
+    }
   }
 
   SausageLayers _currentLayers() {
@@ -142,15 +151,6 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
       targetMax: params.targetMax,
     );
   }
-
-  /// Starts a new run in place, without rebuilding the game; the sausage
-  /// resets on the `SausageSpawned` of the next tick.
-  void restartRun() => _session.restart();
-
-  bool get _canRoll => switch (_session.roundState) {
-    Spawning() || Grilling() => true,
-    Packing() || Failed() => false,
-  };
 
   // Juice (particles, shake, smoke) arrives in R-023.
   void _onEvent(GameEvent event, SausageBodyComponent sausage) {

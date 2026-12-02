@@ -5,8 +5,8 @@ import '../text/ui_strings.dart';
 import 'nine_slice_box.dart';
 import 'pulse.dart';
 
-/// Track fractions of the cook bar; the track shows 0–100 %, so an
-/// overcooked sausage simply fills it.
+/// Track fractions of the cook bar; the track shows 0–100 %, and a burnt
+/// sausage (past `targetMax`) fills it.
 final class CookBarGeometry {
   factory CookBarGeometry({
     required double doneness,
@@ -14,8 +14,10 @@ final class CookBarGeometry {
     required double targetMax,
   }) {
     final start = _unit(targetMin);
+    final burnt = doneness > targetMax;
     return CookBarGeometry._(
-      fill: _unit(doneness),
+      fill: burnt ? 1 : _unit(doneness),
+      burnt: burnt,
       windowStart: start,
       windowEnd: _unit(targetMax).clamp(start, 1),
       percent: doneness.isNaN ? 0 : (doneness * 100).clamp(0, 999).round(),
@@ -28,6 +30,7 @@ final class CookBarGeometry {
 
   const CookBarGeometry._({
     required this.fill,
+    required this.burnt,
     required this.windowStart,
     required this.windowEnd,
     required this.percent,
@@ -35,6 +38,9 @@ final class CookBarGeometry {
   });
 
   final double fill;
+
+  /// Past the window: the fill turns red and spans the whole track.
+  final bool burnt;
   final double windowStart;
   final double windowEnd;
   final int percent;
@@ -152,6 +158,8 @@ class _CookTrackPainter extends CustomPainter {
   static const Color _trackEdge = Color(0xFF3A3F4A);
   static const Color _fillTop = Color(0xFFFFB524);
   static const Color _fillBottom = Color(0xFFF08A00);
+  static const Color _burntTop = Color(0xFFFF5A4A);
+  static const Color _burntBottom = Color(0xFFC81E12);
   static const Color _window = Color(0x8C1E7A33);
   static const Color _windowEdge = Color(0xFF5BE36B);
   static const Color _windowLit = Color(0xE65BE36B);
@@ -208,10 +216,12 @@ class _CookTrackPainter extends CustomPainter {
       canvas.drawRRect(
         RRect.fromRectAndRadius(fill, Radius.circular(inner.height / 2)),
         Paint()
-          ..shader = const LinearGradient(
+          ..shader = LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [_fillTop, _fillBottom],
+            colors: _bar.burnt
+                ? const [_burntTop, _burntBottom]
+                : const [_fillTop, _fillBottom],
           ).createShader(fill),
       );
     }
@@ -231,6 +241,7 @@ class _CookTrackPainter extends CustomPainter {
   @override
   bool shouldRepaint(_CookTrackPainter oldDelegate) =>
       oldDelegate._bar.fill != _bar.fill ||
+      oldDelegate._bar.burnt != _bar.burnt ||
       oldDelegate._bar.windowStart != _bar.windowStart ||
       oldDelegate._bar.windowEnd != _bar.windowEnd ||
       oldDelegate.windowGlow != windowGlow ||

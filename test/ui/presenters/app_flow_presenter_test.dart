@@ -26,6 +26,7 @@ void main() {
       onPlay: () => plays++,
       onRetry: () => retries++,
       retryLockSec: 0,
+      failRevealSec: 0,
       bestScores: book,
     );
   });
@@ -201,6 +202,7 @@ void main() {
         onPlay: () => plays++,
         onRetry: () => retries++,
         retryLockSec: lockSec,
+        failRevealSec: 0,
         bestScores: book,
       );
     });
@@ -286,6 +288,145 @@ void main() {
 
       expect(retries, 1);
       expect(locked.state.value, isA<RunSummary>());
+    });
+  });
+
+  group('failure reveal', () {
+    const revealSec = 1.0;
+    const lockSec = 0.25;
+    late AppFlowPresenter revealing;
+
+    setUp(() {
+      revealing = AppFlowPresenter(
+        onPlay: () => plays++,
+        onRetry: () => retries++,
+        retryLockSec: lockSec,
+        failRevealSec: revealSec,
+        bestScores: book,
+      )..play();
+    });
+
+    tearDown(() => revealing.dispose());
+
+    void failRevealing({int streak = 2}) => revealing.onRunTick(
+      FakeRun(streak: streak),
+      const [RunFailed(FailReason.burnt)],
+    );
+
+    test('a failure first plays out with the run still ticking', () {
+      failRevealing();
+
+      expect(
+        revealing.state.value,
+        const RunEnding(streak: 2, reason: FailReason.burnt),
+      );
+      expect(revealing.isRunning, isTrue);
+    });
+
+    test('the summary shows once the reveal has fully elapsed', () {
+      failRevealing();
+      revealing.advance(0.5);
+      expect(revealing.state.value, isA<RunEnding>());
+
+      revealing.advance(0.5);
+      expect(
+        revealing.state.value,
+        const RunSummary(streak: 2, reason: FailReason.burnt),
+      );
+      expect(revealing.isRunning, isFalse);
+    });
+
+    test('Push and retry during the reveal are ignored', () {
+      failRevealing();
+      revealing
+        ..advance(0.3)
+        ..onIdlePush()
+        ..retry();
+
+      expect(revealing.state.value, isA<RunEnding>());
+      expect(retries, 0);
+    });
+
+    test('retry lock starts with the summary, not with the failure', () {
+      failRevealing();
+      revealing
+        ..advance(revealSec)
+        ..retry();
+      expect(retries, 0);
+
+      revealing
+        ..advance(lockSec)
+        ..retry();
+      expect(retries, 1);
+    });
+
+    test('the best score is recorded when the summary shows', () async {
+      failRevealing(streak: 9);
+      expect(revealing.lastRecord.isNewRecord, isFalse);
+
+      revealing.advance(revealSec);
+      expect(revealing.lastRecord.isNewRecord, isTrue);
+      await book.pendingSave;
+      expect(repository.saves, [9]);
+    });
+
+    test('a repeated RunFailed during the reveal does not restart it', () {
+      failRevealing();
+      revealing.advance(0.6);
+      failRevealing(streak: 0);
+      revealing.advance(0.4);
+
+      expect(
+        revealing.state.value,
+        const RunSummary(streak: 2, reason: FailReason.burnt),
+      );
+    });
+
+    test('a failure after retry plays a full reveal again', () {
+      failRevealing();
+      revealing
+        ..advance(revealSec)
+        ..advance(lockSec)
+        ..retry();
+      expect(revealing.state.value, const Playing());
+
+      failRevealing(streak: 1);
+      revealing.advance(revealSec - 0.01);
+      expect(revealing.state.value, isA<RunEnding>());
+      revealing.advance(0.01);
+      expect(revealing.state.value, isA<RunSummary>());
+    });
+
+    test('one long frame ends the reveal but not the following lock', () {
+      failRevealing();
+      revealing
+        ..advance(5)
+        ..retry();
+
+      expect(revealing.state.value, isA<RunSummary>());
+      expect(retries, 0);
+    });
+
+    test('Packed and RunFailed in one frame end the run once', () {
+      revealing.onRunTick(FakeRun(streak: 4), const [
+        Packed(4),
+        RunFailed(FailReason.timeout),
+        RunFailed(FailReason.burnt),
+      ]);
+
+      expect(
+        revealing.state.value,
+        const RunEnding(streak: 4, reason: FailReason.timeout),
+      );
+    });
+
+    test('zero, negative and non-finite dt do not end the reveal', () {
+      failRevealing();
+      for (final dt in [0.0, -1.0, double.nan, double.infinity]) {
+        revealing.advance(dt);
+      }
+
+      expect(revealing.state.value, isA<RunEnding>());
     });
   });
 }

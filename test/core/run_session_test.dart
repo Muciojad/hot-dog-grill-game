@@ -234,6 +234,38 @@ void main() {
       expect(s.doneness, doneness);
       expect(s.streak, 0);
     });
+
+    test('after failure the coals keep drifting behind the reveal', () {
+      final asset = GameConfig.parse(
+        File('assets/config/grill_config.json').readAsStringSync(),
+      );
+      final s = _session((asset as ConfigParsed).config);
+      _toGrilling(s);
+      _tick(s, _step, push: true);
+      expect(s.roundState, isA<Failed>());
+      final before = List<double>.of(s.heatCells);
+
+      expect(_tick(s, 1), isEmpty);
+      expect(s.heatCells, isNot(equals(before)));
+    });
+
+    test('flares cycle on after failure but emit nothing, heat stays sane', () {
+      final s = _session(_config(flareStartRound: 1));
+      _toGrilling(s);
+      _tick(s, _step, push: true);
+      expect(s.roundState, isA<Failed>());
+
+      final phases = <Type>{};
+      for (var i = 0; i < 600; i++) {
+        expect(_tick(s, _step * 2), isEmpty);
+        phases.add(s.flarePhase.runtimeType);
+        expect(s.sausageHeat, 0);
+        for (final cell in s.heatCells) {
+          expect(cell.isFinite && cell >= 0, isTrue, reason: 'cell $cell');
+        }
+      }
+      expect(phases.length, greaterThan(1), reason: 'flare cycle must run');
+    });
   });
 
   group('restart', () {

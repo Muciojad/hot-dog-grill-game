@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flame/components.dart';
 import 'package:flame/events.dart';
 import 'package:flame_forge2d/flame_forge2d.dart';
@@ -8,7 +10,9 @@ import '../config/game_config.dart';
 import '../core/input/controller_input_source.dart';
 import '../core/input/virtual_input_sink.dart';
 import '../core/simulation/frame_dt.dart';
+import '../core/simulation/round_rules.dart';
 import '../core/simulation/run_session.dart';
+import '../core/state/round_state.dart';
 import '../ui/art/ui_art.dart';
 import 'components/coal_bed_component.dart';
 import 'components/grill_background_component.dart';
@@ -18,8 +22,11 @@ import 'components/run_debug_text_component.dart';
 import 'components/sausage_body_component.dart';
 import 'components/sausage_flight_component.dart';
 import 'components/streak_counter_component.dart';
+import 'components/vfx_manager.dart';
 import 'field_layout.dart';
 import 'game_assets.dart';
+import 'grill_world.dart';
+import 'juice/vfx_cue.dart';
 import 'keyboard_controls.dart';
 import 'streak_counter_layout.dart';
 import 'view_mapping.dart';
@@ -38,7 +45,7 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
     required VirtualInputSink virtualInput,
   }) : _keyboard = KeyboardControls(virtualInput),
        _runText = RunDebugTextComponent(_session, position: Vector2(8, 32)),
-       super(gravity: Vector2.zero());
+       super(world: GrillWorld(gravity: Vector2.zero()));
 
   static const LogicalKeyboardKey _debugToggleKey = LogicalKeyboardKey.f3;
   static const SausageLook _sausageLook = SausageLook();
@@ -57,7 +64,10 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
   final RunDebugTextComponent _runText;
   SausageBodyComponent? _sausage;
   late final StreakCounterComponent _counter;
+  late final VfxManager _vfx;
   late final double _flightEndScale;
+
+  GrillWorld get _grillWorld => world as GrillWorld;
 
   /// Outside the field frame's rounded corners the app background shows.
   @override
@@ -77,7 +87,16 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
 
     final sausage = SausageBodyComponent(
       physics: _config.physics,
+      juice: _config.juice,
       linearDamping: _session.params.linearDamping,
+    );
+    // Effects only; the simulation keeps its own seeded random.
+    _vfx = VfxManager(
+      juice: _config.juice,
+      heat: _config.heat,
+      sausage: sausage,
+      halfGrillM: grillWidth / 2,
+      random: math.Random(),
     );
     final counterLayout = StreakCounterLayout(
       view: field,
@@ -109,10 +128,13 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
         priority: 1,
       ),
       _counter,
+      _vfx,
     ]);
     _sausage = sausage;
   }
 
+  /// Input and hitstop run on real time; the run and the world on time
+  /// slowed by hitstop (D-019).
   @override
   void update(double dt) {
     final dtc = clampFrameDt(dt, _config.physics.maxFrameDtSec);
@@ -122,11 +144,16 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
     final input = _input.take();
     final sausage = _sausage;
     if (sausage != null && sausage.isLoaded) {
+      _vfx.hitstop.advance(dtc);
+      final timeScale = _vfx.hitstop.timeScale;
+      _grillWorld.timeScale = timeScale;
       if (_host.isRunning) {
-        _tickRun(dtc, input, sausage);
+        _tickRun(dtc * timeScale, input, sausage);
       } else if (input.push) {
         _host.onIdlePush();
       }
+    } else {
+      _grillWorld.timeScale = 1;
     }
     super.update(dtc);
   }
@@ -137,7 +164,15 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
     for (final event in events) {
       _onEvent(event, sausage);
     }
-    sausage.showLayers(_currentLayers());
+    _vfx.play(JuiceDirector.cuesFor(events));
+    final layers = _currentLayers();
+    sausage.showLayers(layers);
+    _vfx.emitTrails(
+      dt: dt,
+      heat: _session.sausageHeat,
+      burnt: layers.burnt,
+      burning: _session.roundState == const Failed(FailReason.burnt),
+    );
     for (final observer in _observers) {
       observer.onRunTick(_session, events);
     }
@@ -152,7 +187,7 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
     );
   }
 
-  // Juice (particles, shake, smoke) arrives in R-023.
+  // Effects are played from the same events by `JuiceDirector`.
   void _onEvent(GameEvent event, SausageBodyComponent sausage) {
     switch (event) {
       case SausageSpawned(:final round):
@@ -169,6 +204,8 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
             layers: _currentLayers(),
             durationSec: _config.round.packAnimationSec,
             endScale: _flightEndScale,
+            squashAmount: _config.juice.squashAmount,
+            squashSec: _config.juice.squashDurationSec,
             onArrived: () => _onSausageArrived(streak),
           ),
         );
@@ -183,7 +220,10 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
   }
 
   // R-025: the packing SFX plays here, on arrival, via `SfxPort`.
-  void _onSausageArrived(int streak) => _counter.pop(streak);
+  void _onSausageArrived(int streak) {
+    _counter.pop(streak);
+    _vfx.packLanded(_counter.target);
+  }
 
   @override
   KeyEventResult onKeyEvent(

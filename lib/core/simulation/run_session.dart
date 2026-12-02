@@ -99,7 +99,11 @@ final class RunSession implements RunReadout {
     final events = <GameEvent>[];
     _drainPendingInto(events);
     _sausageHeat = 0;
-    if (_state is Failed) return events;
+    if (_state is Failed) {
+      // Coals stay alive behind the failure reveal; the run emits nothing.
+      _heat.tick(dt);
+      return events;
+    }
 
     final flareBefore = _heat.flarePhase;
     _heat.tick(dt);

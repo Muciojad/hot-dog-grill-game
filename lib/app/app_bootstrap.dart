@@ -124,6 +124,7 @@ final class AppBootstrap {
           hud.refresh(session);
         },
         retryLockSec: config.round.retryLockSec,
+        failRevealSec: config.round.failRevealSec,
         bestScores: bestScores,
       );
       final menu = MenuPresenter(

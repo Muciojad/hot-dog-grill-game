@@ -63,7 +63,7 @@ final class SummaryPresenter {
 
   SummaryUiState? _map(AppState app) => switch (app) {
     RunSummary(:final streak, :final reason) => _summary(streak, reason),
-    StartMenu() || Playing() => null,
+    StartMenu() || Playing() || RunEnding() => null,
   };
 
   SummaryUiState _summary(int streak, FailReason reason) {

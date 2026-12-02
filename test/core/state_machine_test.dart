@@ -224,6 +224,75 @@ void main() {
     });
   });
 
+  group('AppState — failure reveal', () {
+    test('Playing + FailRevealStarted -> RunEnding with streak and reason', () {
+      expect(
+        const Playing().on(
+          const FailRevealStarted(streak: 5, reason: FailReason.burnt),
+        ),
+        const RunEnding(streak: 5, reason: FailReason.burnt),
+      );
+    });
+
+    test('RunEnding + FailRevealFinished -> RunSummary with its result', () {
+      expect(
+        const RunEnding(
+          streak: 2,
+          reason: FailReason.timeout,
+        ).on(const FailRevealFinished()),
+        const RunSummary(streak: 2, reason: FailReason.timeout),
+      );
+    });
+
+    test('FailRevealStarted rejects a negative streak', () {
+      expect(
+        () => FailRevealStarted(streak: -1, reason: FailReason.burnt),
+        throwsA(isA<AssertionError>()),
+      );
+    });
+
+    const allowed = <(Type, Type)>{
+      (StartMenu, PlayRequested),
+      (Playing, RunEnded),
+      (Playing, FailRevealStarted),
+      (RunEnding, FailRevealFinished),
+      (RunSummary, RetryRequested),
+    };
+    const states = <AppState>[
+      StartMenu(),
+      Playing(),
+      RunEnding(streak: 1, reason: FailReason.undercooked),
+      RunSummary(streak: 4, reason: FailReason.timeout),
+    ];
+    const events = <AppEvent>[
+      PlayRequested(),
+      RunEnded(streak: 9, reason: FailReason.burnt),
+      FailRevealStarted(streak: 9, reason: FailReason.burnt),
+      FailRevealFinished(),
+      RetryRequested(),
+    ];
+    for (final state in states) {
+      for (final event in events) {
+        if (allowed.contains((state.runtimeType, event.runtimeType))) continue;
+        test('$state + $event returns the same instance', () {
+          expect(identical(state.on(event), state), isTrue);
+        });
+      }
+    }
+
+    test('retry during the reveal cannot skip the summary', () {
+      const ending = RunEnding(streak: 3, reason: FailReason.burnt);
+      expect(identical(ending.on(const RetryRequested()), ending), isTrue);
+    });
+
+    test('RunEnding compares streak and reason', () {
+      const a = RunEnding(streak: 3, reason: FailReason.burnt);
+      expect(a, const RunEnding(streak: 3, reason: FailReason.burnt));
+      expect(a, isNot(const RunEnding(streak: 3, reason: FailReason.timeout)));
+      expect(a, isNot(const RunSummary(streak: 3, reason: FailReason.burnt)));
+    });
+  });
+
   group('AppState — equality', () {
     test('RunSummary compares streak and reason', () {
       const a = RunSummary(streak: 3, reason: FailReason.burnt);

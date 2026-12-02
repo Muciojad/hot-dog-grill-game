@@ -12,6 +12,10 @@ abstract final class GameAssets {
   static const String sausageBurnt = 'sausage_burnt.png';
   static const String bun = 'hotdog_bun_open.png';
 
+  /// White effect sprites tinted in code (D-009).
+  static const String smokePuff = 'smoke_puff.png';
+  static const String burstStar = 'burst_star.png';
+
   /// Images loaded up front by the game, before any component needs them.
   static const List<String> preload = [
     coals,
@@ -20,6 +24,8 @@ abstract final class GameAssets {
     sausageCooked,
     sausageBurnt,
     bun,
+    smokePuff,
+    burstStar,
     fieldFrame,
     bar,
   ];

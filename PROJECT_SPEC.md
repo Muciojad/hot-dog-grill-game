@@ -126,7 +126,8 @@ Konfiguracja gry nie jest hardkodowana w logice. Wszystkie parametry pochodzą z
   "round": {
     "spawnDurationSec": 0.5,
     "packAnimationSec": 0.35,
-    "retryLockSec": 0.25
+    "retryLockSec": 0.25,
+    "failRevealSec": 1.0
   },
   "input": {
     "tiltFullScaleG": 0.5,
@@ -137,6 +138,43 @@ Konfiguracja gry nie jest hardkodowana w logice. Wszystkie parametry pochodzą z
     "virtualTiltRampPerSec": 6.0,
     "gyroSampleTimeoutMs": 1000,
     "bleStaleResyncCount": 25
+  },
+  "juice": {
+    "maxParticles": 220,
+    "maxEmitters": 24,
+    "trailBudgetShare": 0.6,
+    "flareSparkCount": 40,
+    "sparkSpeedMps": 18.0,
+    "sparkLifetimeSec": 0.45,
+    "sparkStreakSec": 0.04,
+    "sparkWidthM": 0.12,
+    "sparkSideSpreadRad": 0.6,
+    "flareFlashSizeM": 5.0,
+    "burnFlamesPerSec": 30.0,
+    "burnFlameLifetimeSec": 0.5,
+    "burnFlameSizeM": 1.6,
+    "shakeAmplitudeM": 0.12,
+    "shakeDurationSec": 0.25,
+    "shakeFrequencyHz": 24.0,
+    "hitstopSec": 0.07,
+    "hitstopTimeScale": 0.05,
+    "squashAmount": 0.22,
+    "squashDurationSec": 0.09,
+    "burstStarSizeM": 1.8,
+    "burstStarDurationSec": 0.4,
+    "burstStarSpinTurns": 0.25,
+    "packBurstCount": 16,
+    "packBurstSpeedMps": 3.5,
+    "steamPerSecAtBaseHeat": 5.0,
+    "steamLifetimeSec": 0.9,
+    "smokePerSecWhenBurnt": 8.0,
+    "smokeLifetimeSec": 1.2,
+    "burntSmokeCount": 20,
+    "undercookedPuffCount": 6,
+    "goldenShimmerPeriodSec": 0.8,
+    "goldenShimmerOpacity": 0.55,
+    "leanRadPerMps": 0.04,
+    "maxLeanRad": 0.22
   }
 }
 ```

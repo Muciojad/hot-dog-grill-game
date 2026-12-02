@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../../core/persistence/best_score_book.dart';
 import '../../core/simulation/frame_dt.dart';
 import '../../core/simulation/game_event.dart';
+import '../../core/simulation/round_rules.dart';
 import '../../core/simulation/run_observer.dart';
 import '../../core/state/app_state.dart';
 
@@ -13,25 +14,33 @@ import '../../core/state/app_state.dart';
 /// Side effects run only on an accepted transition: [onPlay] once when
 /// leaving the menu (locks the input choice), [onRetry] on every retry
 /// (restarts the run in place). Retry is ignored for `retryLockSec` of loop
-/// time after a failure, so Push spam cannot skip the summary. Each failed
-/// run is counted against the best score once, before the summary shows.
+/// time after the summary shows, so Push spam cannot skip it. A failure
+/// first plays out in [RunEnding] for `failRevealSec` of loop time (the run
+/// keeps ticking, input is ignored by it). Each failed run is counted
+/// against the best score once, before the summary shows.
 final class AppFlowPresenter implements RunHost, RunObserver, LoopDriven {
   AppFlowPresenter({
     required this._onPlay,
     required this._onRetry,
     required this._retryLockSec,
+    required this._failRevealSec,
     required this._bestScores,
   }) : _lastRecord = RecordResult(
          best: _bestScores.best,
          isNewRecord: false,
        );
 
+  // Float leftovers like 1.0 − 0.99 − 0.01 must not cost an extra frame.
+  static const double _roundingSlackSec = 1e-9;
+
   final VoidCallback _onPlay;
   final VoidCallback _onRetry;
   final double _retryLockSec;
+  final double _failRevealSec;
   final BestScoreBook _bestScores;
   final ValueNotifier<AppState> _state = ValueNotifier(const StartMenu());
   double _retryLockLeftSec = 0;
+  double _revealLeftSec = 0;
   RecordResult _lastRecord;
 
   ValueListenable<AppState> get state => _state;
@@ -40,8 +49,12 @@ final class AppFlowPresenter implements RunHost, RunObserver, LoopDriven {
   /// a [RunSummary].
   RecordResult get lastRecord => _lastRecord;
 
+  /// The run also ticks during [RunEnding], so the failure keeps animating.
   @override
-  bool get isRunning => _state.value is Playing;
+  bool get isRunning => switch (_state.value) {
+    Playing() || RunEnding() => true,
+    StartMenu() || RunSummary() => false,
+  };
 
   /// PLAY tapped in the start menu.
   void play() => _apply(const PlayRequested(), _onPlay);
@@ -56,29 +69,48 @@ final class AppFlowPresenter implements RunHost, RunObserver, LoopDriven {
   void advance(double dtSec) {
     if (!dtSec.isFinite || dtSec <= 0) return;
     _retryLockLeftSec = math.max(0, _retryLockLeftSec - dtSec);
+    if (_state.value case RunEnding(:final streak)) {
+      _revealLeftSec -= dtSec;
+      if (_revealLeftSec <= _roundingSlackSec) {
+        _apply(const FailRevealFinished(), () => _onSummary(streak));
+      }
+    }
   }
 
   @override
   void onIdlePush() => switch (_state.value) {
     StartMenu() => play(),
     RunSummary() => retry(),
-    Playing() => null,
+    Playing() || RunEnding() => null,
   };
 
   @override
   void onRunTick(RunReadout run, List<GameEvent> events) {
     for (final event in events) {
       if (event is RunFailed) {
-        _apply(
-          RunEnded(streak: run.streak, reason: event.reason),
-          () {
-            _lastRecord = _bestScores.record(run.streak);
-            _retryLockLeftSec = _retryLockSec;
-          },
-        );
+        _onRunFailed(run.streak, event.reason);
         return;
       }
     }
+  }
+
+  void _onRunFailed(int streak, FailReason reason) {
+    if (_failRevealSec > 0) {
+      _apply(
+        FailRevealStarted(streak: streak, reason: reason),
+        () => _revealLeftSec = _failRevealSec,
+      );
+    } else {
+      _apply(
+        RunEnded(streak: streak, reason: reason),
+        () => _onSummary(streak),
+      );
+    }
+  }
+
+  void _onSummary(int streak) {
+    _lastRecord = _bestScores.record(streak);
+    _retryLockLeftSec = _retryLockSec;
   }
 
   void _apply(AppEvent event, [VoidCallback? effect]) {

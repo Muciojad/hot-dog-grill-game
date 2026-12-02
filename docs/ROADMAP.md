@@ -229,7 +229,7 @@
 - **Uwagi:** porzucony — zakres wchłonięty przez R-016 (tło, ruszt, parówka, skalowanie), R-017 (żar `flame_glow`, cross-fade parówki) i R-018 (bułka). Sprite'y efektów (`smoke_puff`, `spark_sheet`, `burst_star`) zostają w R-023.
 - **Decyzje:** D-014
 
-### R-023 [ ] VfxManager: cząsteczki, shake, hitstop — Etap S7
+### R-023 [x] VfxManager: cząsteczki, shake, hitstop — Etap S7
 - **Cel:** para, dym, iskry, burst przy pakowaniu, screen shake na flare, hitstop + squash & stretch przy sukcesie, złoty połysk w oknie, rotacja sprite'a od `vx`.
 - **Spec:** §2.2, §2.3, §2.4; D-006, D-009
 - **Pliki:** lib/game/components/vfx_manager.dart, lib/game/components/sausage_body_component.dart, lib/config/game_config.dart (sekcja `juice`)
@@ -244,6 +244,7 @@
 - **Pliki:** lib/ui/overlays/*, lib/ui/presenters/*, lib/app/app_bootstrap.dart
 - **Zależy od:** R-020, R-023, R-015
 - **DoD:** `sendHapticOrLedState` odzwierciedla idle/cooking/sweet_spot/danger; `HapticFeedback` na Androidzie; animacje nie opóźniają retry.
+- **Uwagi (z R-023, D-033):** podpowiedź blokady retry (`round.retryLockSec`) — wejście podsumowania z animacją / przygaszony napis na czas blokady; haptyka może słuchać `VfxCue` z `JuiceDirector`; ułamki układu overlayów nadal w plikach widgetów.
 
 ### R-025 [ ] Audio SFX — Etap S7
 - **Cel:** skwierczenie (głośność ∝ ciepło), buchnięcie flare, pakowanie, porażka, nowy rekord.

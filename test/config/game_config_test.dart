@@ -69,6 +69,14 @@ void main() {
       expect(config.input.virtualTiltRampPerSec, 6.0);
       expect(config.input.gyroSampleTimeoutMs, 1000);
       expect(config.input.bleStaleResyncCount, 25);
+      expect(config.juice.maxParticles, 220);
+      expect(config.juice.maxEmitters, 24);
+      expect(config.juice.flareSparkCount, 40);
+      expect(config.juice.sparkLifetimeSec, 0.45);
+      expect(config.juice.burnFlamesPerSec, 30.0);
+      expect(config.juice.hitstopSec, 0.07);
+      expect(config.juice.hitstopTimeScale, 0.05);
+      expect(config.juice.maxLeanRad, 0.22);
     });
 
     test('parse(String) accepts the raw asset text', () {
@@ -247,6 +255,45 @@ void main() {
       );
     });
 
+    test('missing round.failRevealSec → MissingField (old live rejected)', () {
+      final json = _validJson();
+      _section(json, 'round').remove('failRevealSec');
+      expect(
+        _errorOf(GameConfig.fromJson(json)),
+        _errorAt<MissingField>('round.failRevealSec'),
+      );
+    });
+
+    test('missing juice section → MissingField (old live/cache rejected)', () {
+      final json = _validJson()..remove('juice');
+      expect(
+        _errorOf(GameConfig.fromJson(json)),
+        _errorAt<MissingField>('juice'),
+      );
+    });
+
+    test('missing juice.sparkLifetimeSec → MissingField', () {
+      final json = _validJson();
+      _section(json, 'juice').remove('sparkLifetimeSec');
+      expect(
+        _errorOf(GameConfig.fromJson(json)),
+        _errorAt<MissingField>('juice.sparkLifetimeSec'),
+      );
+    });
+
+    test('juice.sparkStepTimeSec (dropped sprite sheet) is ignored', () {
+      final json = _validJson();
+      _section(json, 'juice')['sparkStepTimeSec'] = 0.06;
+      expect(GameConfig.fromJson(json), isA<ConfigParsed>());
+    });
+
+    test('fractional juice.maxParticles → WrongType', () {
+      expect(
+        _errorWith('juice', 'maxParticles', 10.5),
+        _errorAt<WrongType>('juice.maxParticles'),
+      );
+    });
+
     for (final key in ['grillWidthM', 'maxFrameDtSec']) {
       test('missing physics.$key → MissingField (old live rejected)', () {
         final json = _validJson();
@@ -359,7 +406,7 @@ void main() {
     });
 
     test('unknown sections and keys are ignored', () {
-      final json = _validJson()..['juice'] = {'sparkCount': 12};
+      final json = _validJson()..['futureSection'] = {'knob': 12};
       _section(json, 'heat')['futureKnob'] = 1;
 
       expect(GameConfig.fromJson(json), isA<ConfigParsed>());
@@ -431,6 +478,24 @@ void main() {
       ('input', 'tiltDeadZone', 0.0),
       ('input', 'tiltDeadZone', 0.99),
       ('input', 'tiltFilterTimeConstantMs', 0),
+      ('round', 'failRevealSec', 0.0),
+      ('round', 'failRevealSec', 3.0),
+      ('juice', 'maxParticles', 1),
+      ('juice', 'trailBudgetShare', 1.0),
+      ('juice', 'flareSparkCount', 0),
+      ('juice', 'sparkStreakSec', 0.0),
+      ('juice', 'sparkSideSpreadRad', 0.0),
+      ('juice', 'sparkSideSpreadRad', 1.5707963267948966),
+      ('juice', 'flareFlashSizeM', 0.0),
+      ('juice', 'burnFlamesPerSec', 0.0),
+      ('juice', 'shakeAmplitudeM', 0.0),
+      ('juice', 'hitstopSec', 0.0),
+      ('juice', 'hitstopSec', 0.5),
+      ('juice', 'hitstopTimeScale', 0.0),
+      ('juice', 'squashAmount', 0.0),
+      ('juice', 'goldenShimmerOpacity', 1.0),
+      ('juice', 'maxLeanRad', 0.0),
+      ('juice', 'maxLeanRad', 1.57),
     ];
     for (final (section, key, value) in accepted) {
       test('$section.$key = $value is accepted', () {
@@ -565,6 +630,42 @@ void main() {
       ('input', 'gyroSampleTimeoutMs', -1, 'input.gyroSampleTimeoutMs'),
       ('input', 'bleStaleResyncCount', 0, 'input.bleStaleResyncCount'),
       ('input', 'bleStaleResyncCount', -1, 'input.bleStaleResyncCount'),
+      ('round', 'failRevealSec', -0.01, 'round.failRevealSec'),
+      ('round', 'failRevealSec', 3.01, 'round.failRevealSec'),
+      ('juice', 'maxParticles', 0, 'juice.maxParticles'),
+      ('juice', 'maxEmitters', 0, 'juice.maxEmitters'),
+      ('juice', 'trailBudgetShare', 0, 'juice.trailBudgetShare'),
+      ('juice', 'trailBudgetShare', 1.01, 'juice.trailBudgetShare'),
+      ('juice', 'sparkLifetimeSec', 0, 'juice.sparkLifetimeSec'),
+      ('juice', 'sparkStreakSec', -0.01, 'juice.sparkStreakSec'),
+      ('juice', 'sparkWidthM', 0, 'juice.sparkWidthM'),
+      ('juice', 'sparkSideSpreadRad', -0.01, 'juice.sparkSideSpreadRad'),
+      ('juice', 'sparkSideSpreadRad', 1.58, 'juice.sparkSideSpreadRad'),
+      ('juice', 'flareFlashSizeM', -0.1, 'juice.flareFlashSizeM'),
+      ('juice', 'burnFlamesPerSec', -1, 'juice.burnFlamesPerSec'),
+      ('juice', 'burnFlameLifetimeSec', 0, 'juice.burnFlameLifetimeSec'),
+      ('juice', 'burnFlameSizeM', 0, 'juice.burnFlameSizeM'),
+      ('juice', 'flareSparkCount', -1, 'juice.flareSparkCount'),
+      ('juice', 'shakeAmplitudeM', -0.01, 'juice.shakeAmplitudeM'),
+      ('juice', 'shakeDurationSec', 0, 'juice.shakeDurationSec'),
+      ('juice', 'shakeFrequencyHz', 0, 'juice.shakeFrequencyHz'),
+      ('juice', 'hitstopSec', -0.01, 'juice.hitstopSec'),
+      ('juice', 'hitstopSec', 0.51, 'juice.hitstopSec'),
+      ('juice', 'hitstopTimeScale', -0.01, 'juice.hitstopTimeScale'),
+      ('juice', 'hitstopTimeScale', 1.0, 'juice.hitstopTimeScale'),
+      ('juice', 'squashAmount', 1.0, 'juice.squashAmount'),
+      ('juice', 'squashDurationSec', 0, 'juice.squashDurationSec'),
+      ('juice', 'burstStarSizeM', 0, 'juice.burstStarSizeM'),
+      ('juice', 'burstStarDurationSec', 0, 'juice.burstStarDurationSec'),
+      ('juice', 'packBurstCount', -1, 'juice.packBurstCount'),
+      ('juice', 'steamPerSecAtBaseHeat', -0.1, 'juice.steamPerSecAtBaseHeat'),
+      ('juice', 'steamLifetimeSec', 0, 'juice.steamLifetimeSec'),
+      ('juice', 'smokeLifetimeSec', 0, 'juice.smokeLifetimeSec'),
+      ('juice', 'goldenShimmerPeriodSec', 0, 'juice.goldenShimmerPeriodSec'),
+      ('juice', 'goldenShimmerOpacity', 1.01, 'juice.goldenShimmerOpacity'),
+      ('juice', 'leanRadPerMps', -0.01, 'juice.leanRadPerMps'),
+      ('juice', 'maxLeanRad', 1.5708, 'juice.maxLeanRad'),
+      ('juice', 'maxLeanRad', double.nan, 'juice.maxLeanRad'),
     ];
     for (final (section, key, value, path) in rejected) {
       test('$section.$key = $value → OutOfDomain', () {

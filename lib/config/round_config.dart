@@ -8,6 +8,7 @@ final class RoundConfig {
     required this.spawnDurationSec,
     required this.packAnimationSec,
     required this.retryLockSec,
+    required this.failRevealSec,
   });
 
   factory RoundConfig._read(JsonSection s) => RoundConfig(
@@ -18,14 +19,26 @@ final class RoundConfig {
       (v) => v >= 0 && v < _retryLockLimitSec,
       'in [0, $_retryLockLimitSec)',
     ),
+    failRevealSec: s.doubleWhere(
+      'failRevealSec',
+      (v) => v >= 0 && v <= _failRevealLimitSec,
+      'in [0, $_failRevealLimitSec]',
+    ),
   );
 
   // Retry must stay an instant restart (§2.6: under 0.3 s).
   static const double _retryLockLimitSec = 0.3;
+
+  // A longer pause would make a failure feel like a hang.
+  static const double _failRevealLimitSec = 3;
 
   final double spawnDurationSec;
   final double packAnimationSec;
 
   /// Push spam right after a failure must not skip the summary.
   final double retryLockSec;
+
+  /// How long a failure plays out on the grill (burning, smoke) before the
+  /// summary; `0` shows the summary at once.
+  final double failRevealSec;
 }

@@ -11,6 +11,7 @@ part 'anti_cheat_config.dart';
 part 'difficulty_config.dart';
 part 'heat_config.dart';
 part 'input_config.dart';
+part 'juice_config.dart';
 part 'physics_config.dart';
 part 'round_config.dart';
 
@@ -47,6 +48,7 @@ final class GameConfig {
     required this.antiCheat,
     required this.round,
     required this.input,
+    required this.juice,
   });
 
   static const int supportedSchemaVersion = 1;
@@ -57,6 +59,7 @@ final class GameConfig {
   final AntiCheatConfig antiCheat;
   final RoundConfig round;
   final InputConfig input;
+  final JuiceConfig juice;
 
   /// Parses raw text (asset, RuntimeDeck response, cache).
   static ConfigParseResult parse(String source) {
@@ -72,7 +75,7 @@ final class GameConfig {
   /// Parses decoded JSON (maps must be `Map<String, Object?>`, as produced by
   /// `jsonDecode`); stops at the first error, checking in order:
   /// `schemaVersion`, `heat`, `physics`, `difficulty`, `antiCheat`, `round`,
-  /// `input`, cross-section rules.
+  /// `input`, `juice`, cross-section rules.
   static ConfigParseResult fromJson(Object? json) {
     try {
       final root = JsonSection.root(json);
@@ -84,6 +87,7 @@ final class GameConfig {
         antiCheat: AntiCheatConfig._read(root.section('antiCheat')),
         round: RoundConfig._read(root.section('round')),
         input: InputConfig._read(root.section('input')),
+        juice: JuiceConfig._read(root.section('juice')),
       );
       config.antiCheat._checkAgainst(
         config.difficulty,

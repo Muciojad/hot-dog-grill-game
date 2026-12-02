@@ -115,7 +115,7 @@ class _GameScreenState extends State<GameScreen> {
                 onConnectBle: b.onConnectBle,
               ),
             ),
-            Playing() || RunSummary() => const SizedBox.shrink(),
+            Playing() || RunEnding() || RunSummary() => const SizedBox.shrink(),
           },
         ),
         ValueListenableBuilder<SummaryUiState?>(

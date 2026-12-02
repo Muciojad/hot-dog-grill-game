@@ -7,8 +7,10 @@ import 'package:flutter/animation.dart' show Curves;
 
 import '../../config/game_config.dart';
 import '../game_assets.dart';
+import '../juice/sausage_lean.dart';
 import '../view_mapping.dart';
 import 'debug_paint.dart';
+import 'golden_shimmer_component.dart';
 import 'sausage_sprites_component.dart';
 
 /// The sausage: a dynamic capsule rolling along the X axis only (§2.1).
@@ -19,11 +21,18 @@ import 'sausage_sprites_component.dart';
 final class SausageBodyComponent extends BodyComponent {
   SausageBodyComponent({
     required PhysicsConfig physics,
+    required JuiceConfig juice,
     required this._linearDamping,
   }) : _halfWidth = physics.sausageHalfWidthM,
        _halfGrill = physics.grillWidthM / 2,
        _tiltForce = physics.tiltForce,
        _restitution = physics.wallRestitution,
+       _lean = SausageLean(
+         radPerMps: juice.leanRadPerMps,
+         maxRad: juice.maxLeanRad,
+       ),
+       _shimmerPeriodSec = juice.goldenShimmerPeriodSec,
+       _shimmerOpacity = juice.goldenShimmerOpacity,
        super(renderBody: false, paint: debugBodyPaint());
 
   final double _halfWidth;
@@ -31,8 +40,12 @@ final class SausageBodyComponent extends BodyComponent {
   final double _tiltForce;
   final double _restitution;
   final double _linearDamping;
+  final SausageLean _lean;
+  final double _shimmerPeriodSec;
+  final double _shimmerOpacity;
   final Vector2 _force = Vector2.zero();
   late final SausageSpritesComponent _sprites;
+  late final GoldenShimmerComponent _shimmer;
 
   /// Body centre in the simulation's `x ∈ [-1, 1]` (grill edge = ±1).
   double get normX => body.position.x / _halfGrill;
@@ -82,11 +95,30 @@ final class SausageBodyComponent extends BodyComponent {
   Future<void> onLoad() async {
     await super.onLoad();
     _sprites = SausageSpritesComponent(spriteSize: spriteSize);
+    _shimmer = GoldenShimmerComponent(
+      spriteSize: spriteSize,
+      periodSec: _shimmerPeriodSec,
+      peakOpacity: _shimmerOpacity,
+    );
     await add(_sprites);
+    await _sprites.add(_shimmer);
   }
+
+  /// The sprites lean with the rolling velocity; the body never rotates.
+  @override
+  void update(double dt) {
+    super.update(dt);
+    if (isOnGrill) _sprites.angle = _lean.angleFor(body.linearVelocity.x);
+  }
+
+  /// False between [pack] and [respawn].
+  bool get isOnGrill => _sprites.isVisible;
 
   /// Call only once loaded.
   void showLayers(SausageLayers layers) => _sprites.showLayers(layers);
+
+  /// Golden-window pulse; call only once loaded.
+  void shimmer({required bool on}) => _shimmer.turn(on: on);
 
   /// Per-round rolling resistance; call only once loaded.
   void setDamping(double linearDamping) => body.linearDamping = linearDamping;
@@ -103,7 +135,10 @@ final class SausageBodyComponent extends BodyComponent {
     body
       ..linearVelocity = Vector2.zero()
       ..isEnabled = false;
-    _sprites.isVisible = false;
+    _shimmer.reset();
+    _sprites
+      ..isVisible = false
+      ..angle = 0;
   }
 
   /// Puts a fresh sausage at rest at [normX] and lets it land over [landSec].
@@ -116,8 +151,10 @@ final class SausageBodyComponent extends BodyComponent {
       ..isEnabled = true
       ..setTransform(Vector2(normX * _halfGrill, 0), const Rot.identity())
       ..linearVelocity = Vector2.zero();
+    _shimmer.reset();
     _sprites
       ..isVisible = true
+      ..angle = 0
       ..removeAll(_sprites.children.whereType<Effect>().toList())
       ..scale.setAll(fromScale)
       ..add(

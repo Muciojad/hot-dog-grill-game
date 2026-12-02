@@ -27,6 +27,7 @@ Projekt demonstruje:
   2. **Flare-Ups (Buchnięcia ognia):** okresowe zdarzenia w losowym przedziale X:
      - Faza 1 (`Telegraph`): strefa narastająco się rozżarza przez `telegraphDuration` (pomarańczowy blask z lekkim, pogłębiającym się pulsem; żółte płomienie dopiero w fazie `Active`).
      - Faza 2 (`Active`): gwałtowny skok temperatury (płomień + iskry + lekki screen shake) przez `flareDuration`.
+  3. **Kapiący tłuszcz (`GreaseField`, D-034):** deterministycznie (tylko pozycja + `dt`) — parówka w stanie `Grilling` kapie na komórki pod sobą (środek komórki w zasięgu połowy szerokości parówki + komórka zawierająca jej środek, więc na granicy obie). Postój `igniteAfterSec / dripScale` zapala komórkę; niezapalony tłuszcz poza parówką wsiąka (`soakDecayPerSec`). Płonąca komórka narasta do pełnego ognia przez `fireRampSec` i gaśnie liniowo przez `burnoutSec` po odjeździe parówki (plama zostaje jako pułapka także dla kolejnej parówki; `restart` runu ją czyści). Mnożnik komórki `1 + (heatMultiplier − 1) · fire`, łącznie z Flare-Upem `min(flare · grease, combinedHeatMultiplierCap)`. Zapłon → `GameEvent` `GreaseIgnited(x)` (błysk + iskry + shake); płonące komórki emitują ciągłe płomienie (`juice.greaseFlamesPerSec` × `fire`). Cel: zapłon po ~1–1.25 s postoju bucha od razu (`fireRampSec` 0.05) na dużym mnożniku (×3–3.5), pasek skacze o kilka punktów — panika, nie bonus.
 - **Próbkowanie ciepła przez parówkę:** `heat = average(heatAt(x - halfWidth), heatAt(x), heatAt(x + halfWidth))`, `doneness += heat * baseCookRate * dt`. Parówka leżąca na granicy stref naturalnie przyjmuje średnią z obu.
 
 ### 2.3. Pasek wysmażenia i warunki rundy
@@ -53,6 +54,7 @@ Parametr `difficulty ∈ [0.0, 1.0]` steruje wartościami z konfiguracji JSON. Z
 | Prędkość dryfu ognia (`noiseSpeed`) | `0.35` | `0.85` | `1.50` |
 | Interwał / telegraph Flare-Upów | brak do #3 / `0.90 s` | co `3.2 s` / `0.60 s` | co `1.6 s` / `0.35 s` |
 | Tłumienie na ruszcie (`linearDamping`) | `4.5` (pewna kontrola) | `3.2` | `2.2` (śliski tłuszcz!) |
+| Tłuszcz: zapłon po postoju / mnożnik ognia (`grease.dripScaleRange`, `grease.heatMultiplierRange`) | `1.25 s` / `×3.0` | `~1.1 s` / `×3.25` | `1.0 s` / `×3.5` (cap) |
 
 ### 2.6. Przepływ ekranów (Minimal UI — zero ustawień i zbędnych ekranów)
 1. **Start Menu:** Tytuł gry, Best Score, przycisk połączenia **BLE** (dla M5Stacka / Web Bluetooth), dyskretny status wejścia oraz źródła configu (`LIVE • RuntimeDeck` / `LOCAL`), przycisk **PLAY** (lub gest `Push`).
@@ -97,6 +99,15 @@ Konfiguracja gry nie jest hardkodowana w logice. Wszystkie parametry pochodzą z
     "flareUpDurationSec": 1.1,
     "flareUpZoneHalfWidthNorm": 0.25,
     "flareUpStartRound": 3
+  },
+  "grease": {
+    "igniteAfterSec": 1.25,
+    "soakDecayPerSec": 2.0,
+    "fireRampSec": 0.05,
+    "burnoutSec": 1.5,
+    "dripScaleRange": [1.0, 1.25],
+    "heatMultiplierRange": [3.0, 3.5],
+    "combinedHeatMultiplierCap": 6.5
   },
   "physics": {
     "tiltForce": 28.0,
@@ -145,6 +156,9 @@ Konfiguracja gry nie jest hardkodowana w logice. Wszystkie parametry pochodzą z
     "maxEmitters": 24,
     "trailBudgetShare": 0.6,
     "flareSparkCount": 40,
+    "greaseSparkCount": 14,
+    "greaseFlashSizeM": 3.0,
+    "greaseFlamesPerSec": 25.0,
     "sparkSpeedMps": 18.0,
     "sparkLifetimeSec": 0.45,
     "sparkStreakSec": 0.04,

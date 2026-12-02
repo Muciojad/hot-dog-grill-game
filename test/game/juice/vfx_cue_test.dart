@@ -12,6 +12,13 @@ void main() {
       ]);
     });
 
+    test('grease ignition → flash and sparks there plus a camera shake', () {
+      expect(JuiceDirector.cuesFor([const GreaseIgnited(-0.25)]), const [
+        GreaseFlare(-0.25),
+        CameraShake(),
+      ]);
+    });
+
     test('flare telegraph plays nothing (the coal shader shows it)', () {
       expect(JuiceDirector.cuesFor([const FlareTelegraphStarted(-0.3)]), isEmpty);
     });

@@ -9,6 +9,7 @@ export 'range.dart';
 
 part 'anti_cheat_config.dart';
 part 'difficulty_config.dart';
+part 'grease_config.dart';
 part 'heat_config.dart';
 part 'input_config.dart';
 part 'juice_config.dart';
@@ -49,6 +50,7 @@ final class GameConfig {
     required this.round,
     required this.input,
     required this.juice,
+    required this.grease,
   });
 
   static const int supportedSchemaVersion = 1;
@@ -60,6 +62,7 @@ final class GameConfig {
   final RoundConfig round;
   final InputConfig input;
   final JuiceConfig juice;
+  final GreaseConfig grease;
 
   /// Parses raw text (asset, RuntimeDeck response, cache).
   static ConfigParseResult parse(String source) {
@@ -75,7 +78,7 @@ final class GameConfig {
   /// Parses decoded JSON (maps must be `Map<String, Object?>`, as produced by
   /// `jsonDecode`); stops at the first error, checking in order:
   /// `schemaVersion`, `heat`, `physics`, `difficulty`, `antiCheat`, `round`,
-  /// `input`, `juice`, cross-section rules.
+  /// `input`, `juice`, `grease`, cross-section rules.
   static ConfigParseResult fromJson(Object? json) {
     try {
       final root = JsonSection.root(json);
@@ -88,12 +91,14 @@ final class GameConfig {
         round: RoundConfig._read(root.section('round')),
         input: InputConfig._read(root.section('input')),
         juice: JuiceConfig._read(root.section('juice')),
+        grease: GreaseConfig._read(root.section('grease')),
       );
       config.antiCheat._checkAgainst(
         config.difficulty,
         root.section('antiCheat'),
       );
       config.input._checkAgainst(config.antiCheat, root.section('input'));
+      config.grease._checkAgainst(config.heat, root.section('grease'));
       return ConfigParsed(config);
     } on ConfigReadFailure catch (failure) {
       return ConfigInvalid(failure.error);

@@ -20,6 +20,7 @@ final class DifficultyCurve {
     required DifficultyConfig difficulty,
     required this._flareUpStartRound,
     required this._random,
+    this._grease,
   }) : _config = difficulty;
 
   /// Convenience constructor from the full game config.
@@ -28,11 +29,15 @@ final class DifficultyCurve {
         difficulty: config.difficulty,
         flareUpStartRound: config.heat.flareUpStartRound,
         random: random,
+        grease: config.grease,
       );
 
   final DifficultyConfig _config;
   final int _flareUpStartRound;
   final math.Random _random;
+
+  /// `null` → every round gets [GreaseStrength.inert].
+  final GreaseConfig? _grease;
 
   double difficultyFor(int round) {
     _checkRound(round);
@@ -53,6 +58,17 @@ final class DifficultyCurve {
       noiseSpeed: _config.noiseSpeedRange.lerp(d),
       linearDamping: _config.linearDampingRange.lerp(d),
       flare: _flareFor(round, d),
+      grease: _greaseFor(d),
+    );
+  }
+
+  /// No random draws — grease never shifts the replay stream.
+  GreaseStrength _greaseFor(double d) {
+    final grease = _grease;
+    if (grease == null) return GreaseStrength.inert;
+    return GreaseStrength(
+      dripScale: grease.dripScaleRange.lerp(d),
+      heatMultiplier: grease.heatMultiplierRange.lerp(d),
     );
   }
 

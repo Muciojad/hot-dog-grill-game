@@ -10,6 +10,15 @@
     "flareUpZoneHalfWidthNorm": 0.25,
     "flareUpStartRound": 3
   },
+  "grease": {
+    "igniteAfterSec": 1.25,
+    "soakDecayPerSec": 2.0,
+    "fireRampSec": 0.05,
+    "burnoutSec": 1.5,
+    "dripScaleRange": [1.0, 1.25],
+    "heatMultiplierRange": [3.0, 3.5],
+    "combinedHeatMultiplierCap": 6.5
+  },
   "physics": {
     "tiltForce": 28.0,
     "wallRestitution": 0.35,
@@ -57,6 +66,9 @@
     "maxEmitters": 24,
     "trailBudgetShare": 0.6,
     "flareSparkCount": 40,
+    "greaseSparkCount": 14,
+    "greaseFlashSizeM": 3.0,
+    "greaseFlamesPerSec": 25.0,
     "sparkSpeedMps": 18.0,
     "sparkLifetimeSec": 0.45,
     "sparkStreakSec": 0.04,

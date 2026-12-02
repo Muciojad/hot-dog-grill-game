@@ -11,8 +11,9 @@ import 'package:hot_dog_grill/core/state/round_state.dart';
 
 const _step = 0.02;
 
-/// Asset with a flat heat field (`noiseAmplitude = 0`, `baseHeat = 1`), so
-/// `doneness = cookRate · grilling time` regardless of sausage position.
+/// Asset with a flat heat field (`noiseAmplitude = 0`, `baseHeat = 1`) and
+/// harmless grease (multiplier 1), so `doneness = cookRate · grilling time`
+/// regardless of sausage position or standing time.
 /// [fixedWindow] pins every golden window to the full `windowBounds`
 /// (`[0.65, 0.90]`), independent of the random draw.
 GameConfig _config({
@@ -28,6 +29,10 @@ GameConfig _config({
     ..['baseHeat'] = 1.0
     ..['baseCookRate'] = cookRate
     ..['flareUpStartRound'] = flareStartRound;
+  (json['grease']! as Map<String, Object?>)['heatMultiplierRange'] = <Object?>[
+    1.0,
+    1.0,
+  ];
   if (fixedWindow) {
     (json['difficulty']! as Map<String, Object?>)
       ..['windowWidthMinRange'] = <Object?>[0.25, 0.25]

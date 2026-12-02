@@ -173,6 +173,7 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
       burnt: layers.burnt,
       burning: _session.roundState == const Failed(FailReason.burnt),
     );
+    _vfx.emitGreaseFlames(dt: dt, fire: _session.greaseFire);
     for (final observer in _observers) {
       observer.onRunTick(_session, events);
     }
@@ -214,6 +215,7 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
           LeftGoldenWindow() ||
           FlareTelegraphStarted() ||
           FlareActiveStarted() ||
+          GreaseIgnited() ||
           RunFailed():
         break;
     }

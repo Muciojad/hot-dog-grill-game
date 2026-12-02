@@ -831,4 +831,109 @@ void main() {
       },
     );
   });
+
+  group('grease section', () {
+    test('bundled asset parses the D-034 starting values', () {
+      final config = _configOf(_validJson());
+
+      expect(config.grease.igniteAfterSec, 1.25);
+      expect(config.grease.soakDecayPerSec, 2.0);
+      expect(config.grease.fireRampSec, 0.05);
+      expect(config.grease.burnoutSec, 1.5);
+      expect(config.grease.dripScaleRange, const Range(1.0, 1.25));
+      expect(config.grease.heatMultiplierRange, const Range(3.0, 3.5));
+      expect(config.grease.combinedHeatMultiplierCap, 6.5);
+      expect(config.juice.greaseSparkCount, 14);
+      expect(config.juice.greaseFlashSizeM, 3.0);
+      expect(config.juice.greaseFlamesPerSec, 25.0);
+    });
+
+    test('missing section → MissingField', () {
+      final json = _validJson()..remove('grease');
+
+      expect(
+        _errorOf(GameConfig.fromJson(json)),
+        _errorAt<MissingField>('grease'),
+      );
+    });
+
+    for (final (key, value) in <(String, Object?)>[
+      ('igniteAfterSec', 0.0),
+      ('soakDecayPerSec', -0.1),
+      ('fireRampSec', 0.0),
+      ('burnoutSec', 0.0),
+    ]) {
+      test('$key = $value → OutOfDomain', () {
+        expect(
+          _errorWith('grease', key, value),
+          _errorAt<OutOfDomain>('grease.$key'),
+        );
+      });
+    }
+
+    test('soakDecayPerSec = 0 is allowed (grease never soaks away)', () {
+      final config = _configOf(_jsonWith('grease', 'soakDecayPerSec', 0.0));
+
+      expect(config.grease.soakDecayPerSec, 0.0);
+    });
+
+    test('zero drip scale → OutOfDomain at the offending end', () {
+      expect(
+        _errorWith('grease', 'dripScaleRange', <Object?>[1.0, 0.0]),
+        _errorAt<OutOfDomain>('grease.dripScaleRange[1]'),
+      );
+    });
+
+    test('heat multiplier below 1 (cooling grease) → OutOfDomain', () {
+      expect(
+        _errorWith('grease', 'heatMultiplierRange', <Object?>[0.9, 2.0]),
+        _errorAt<OutOfDomain>('grease.heatMultiplierRange[0]'),
+      );
+    });
+
+    test('heat multiplier 1 at both ends is allowed (harmless grease)', () {
+      final config = _configOf(
+        _jsonWith('grease', 'heatMultiplierRange', <Object?>[1.0, 1.0]),
+      );
+
+      expect(config.grease.heatMultiplierRange, const Range(1.0, 1.0));
+    });
+
+    test('cap below the strongest grease multiplier → OutOfDomain', () {
+      final json = _jsonWith('grease', 'combinedHeatMultiplierCap', 3.5);
+      _section(json, 'grease')['heatMultiplierRange'] = <Object?>[3.6, 1.5];
+
+      expect(
+        _errorOf(GameConfig.fromJson(json)),
+        _errorAt<OutOfDomain>('grease.combinedHeatMultiplierCap'),
+      );
+    });
+
+    /// Weak grease, so only the flare rule can reject the cap.
+    Map<String, Object?> weakGreaseWithCap(double cap) {
+      final json = _jsonWith('grease', 'combinedHeatMultiplierCap', cap);
+      _section(json, 'grease')['heatMultiplierRange'] = <Object?>[1.5, 2.0];
+      return json;
+    }
+
+    test('cap below the flare multiplier → OutOfDomain on grease', () {
+      expect(
+        _errorOf(GameConfig.fromJson(weakGreaseWithCap(3.3))),
+        _errorAt<OutOfDomain>('grease.combinedHeatMultiplierCap'),
+      );
+    });
+
+    test('cap equal to the flare multiplier is allowed', () {
+      final config = _configOf(weakGreaseWithCap(3.4));
+
+      expect(config.grease.combinedHeatMultiplierCap, 3.4);
+    });
+
+    test('negative greaseSparkCount → OutOfDomain', () {
+      expect(
+        _errorWith('juice', 'greaseSparkCount', -1),
+        _errorAt<OutOfDomain>('juice.greaseSparkCount'),
+      );
+    });
+  });
 }

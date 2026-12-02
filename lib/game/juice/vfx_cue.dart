@@ -36,6 +36,23 @@ final class FlareSparks extends VfxCue {
   String toString() => 'FlareSparks(@$normX)';
 }
 
+/// Flash and sparks where grease under the sausage ignited, at [normX].
+final class GreaseFlare extends VfxCue {
+  const GreaseFlare(this.normX);
+
+  final double normX;
+
+  @override
+  bool operator ==(Object other) =>
+      other is GreaseFlare && other.normX == normX;
+
+  @override
+  int get hashCode => Object.hash(GreaseFlare, normX);
+
+  @override
+  String toString() => 'GreaseFlare(@$normX)';
+}
+
 final class Hitstop extends VfxCue {
   const Hitstop();
 
@@ -106,6 +123,7 @@ abstract final class JuiceDirector {
       FlareSparks(zoneCenter),
       const CameraShake(),
     ],
+    GreaseIgnited(:final x) => [GreaseFlare(x), const CameraShake()],
     EnteredGoldenWindow() => const [GoldenShimmer(on: true)],
     LeftGoldenWindow() || SausageSpawned() => const [GoldenShimmer(on: false)],
     Packed() => const [GoldenShimmer(on: false), Hitstop()],

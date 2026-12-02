@@ -85,6 +85,23 @@ final class FlareActiveStarted extends GameEvent {
   String toString() => 'FlareActiveStarted(@$zoneCenter)';
 }
 
+/// Grease under a standing sausage caught fire at [x] (`x ∈ [-1, 1]`, mean of
+/// the cells that ignited this frame).
+final class GreaseIgnited extends GameEvent {
+  const GreaseIgnited(this.x);
+
+  final double x;
+
+  @override
+  bool operator ==(Object other) => other is GreaseIgnited && other.x == x;
+
+  @override
+  int get hashCode => Object.hash(GreaseIgnited, x);
+
+  @override
+  String toString() => 'GreaseIgnited(@$x)';
+}
+
 /// Sausage packed; [streak] = counter after this pack.
 final class Packed extends GameEvent {
   const Packed(this.streak);

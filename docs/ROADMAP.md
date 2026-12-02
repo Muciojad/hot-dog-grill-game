@@ -231,7 +231,7 @@
 - **DoD:** `targetMinRange`/`targetMaxRange` zastąpione przez `windowBounds` + pasma szerokości (start/koniec) z walidacją krzyżową (najszersze okno mieści się w granicach); `DifficultyCurve` losuje okno wstrzykniętym `Random` (deterministycznie przy tym samym seedzie — pod R-026); fala oddechu i `roundTimeLimitRangeSec` bez zmian; testy rozkładu (granice, szerokości, zwężanie z `d`); przepisanie dotychczasowych testów okna za zgodą (zmiana spec).
 - **Decyzje:** D-034, D-035, D-012
 
-### R-033 [ ] Kapiący tłuszcz: płonąca plama pod stojącą parówką — Etap S6.5
+### R-033 [x] Kapiący tłuszcz: płonąca plama pod stojącą parówką — Etap S6.5
 - **Cel:** parówka stale kapie tłuszczem; postój ≥ ~1–1.5 s zapala komórki pod nią (silny, ale ograniczony mnożnik ciepła), plama dogasa 1–2 s po odjechaniu; z każdą parówką w runie kapie szybciej i mocniej, do capa.
 - **Spec:** §2.2, §2.5, §4.1 (nowe pola) — do aktualizacji w tasku
 - **Pliki:** lib/core/simulation/grease_field.dart (nowy), lib/core/simulation/heat_field.dart, lib/core/simulation/run_session.dart, lib/core/simulation/game_event.dart, lib/config/*, lib/game/juice/*, assets/config/grill_config.json, test/core/simulation/*

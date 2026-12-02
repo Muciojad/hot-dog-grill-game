@@ -8,6 +8,9 @@ final class JuiceConfig {
     required this.maxEmitters,
     required this.trailBudgetShare,
     required this.flareSparkCount,
+    required this.greaseSparkCount,
+    required this.greaseFlashSizeM,
+    required this.greaseFlamesPerSec,
     required this.sparkSpeedMps,
     required this.sparkLifetimeSec,
     required this.sparkStreakSec,
@@ -50,6 +53,13 @@ final class JuiceConfig {
       'in (0, 1]',
     ),
     flareSparkCount: s.intWhere('flareSparkCount', _nonNegative, '>= 0'),
+    greaseSparkCount: s.intWhere('greaseSparkCount', _nonNegative, '>= 0'),
+    greaseFlashSizeM: s.doubleWhere('greaseFlashSizeM', _nonNegative, '>= 0'),
+    greaseFlamesPerSec: s.doubleWhere(
+      'greaseFlamesPerSec',
+      _nonNegative,
+      '>= 0',
+    ),
     sparkSpeedMps: s.doubleWhere('sparkSpeedMps', _nonNegative, '>= 0'),
     sparkLifetimeSec: s.doubleWhere('sparkLifetimeSec', _positive, '> 0'),
     sparkStreakSec: s.doubleWhere('sparkStreakSec', _nonNegative, '>= 0'),
@@ -157,6 +167,15 @@ final class JuiceConfig {
   /// [sparkSpeedMps] is the fastest one; the streak is as long as the
   /// distance covered in [sparkStreakSec].
   final int flareSparkCount;
+
+  /// Sparks when grease under the sausage ignites.
+  final int greaseSparkCount;
+
+  /// Additive flash at a grease ignition; `0` disables it.
+  final double greaseFlashSizeM;
+
+  /// Flames per second over one fully burning grease cell.
+  final double greaseFlamesPerSec;
   final double sparkSpeedMps;
   final double sparkLifetimeSec;
   final double sparkStreakSec;

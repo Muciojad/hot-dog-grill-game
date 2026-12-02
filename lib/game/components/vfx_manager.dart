@@ -7,6 +7,7 @@ import 'package:flame/particles.dart';
 import 'package:flame_forge2d/flame_forge2d.dart';
 
 import '../../config/game_config.dart';
+import '../../core/simulation/heat_field.dart';
 import '../game_assets.dart';
 import '../juice/emission_accumulator.dart';
 import '../juice/hitstop_clock.dart';
@@ -59,6 +60,7 @@ final class VfxManager extends Component with HasGameReference<Forge2DGame> {
   final EmissionAccumulator _steam = EmissionAccumulator();
   final EmissionAccumulator _smoke = EmissionAccumulator();
   final EmissionAccumulator _flames = EmissionAccumulator();
+  final List<EmissionAccumulator> _greaseFlames = [];
   late final CameraShaker _shaker = CameraShaker(_juice);
   late final VfxParticles _particles;
   late final SparkParticles _sparks = SparkParticles(
@@ -86,6 +88,8 @@ final class VfxManager extends Component with HasGameReference<Forge2DGame> {
           _shaker.shake(game.camera.viewfinder);
         case FlareSparks(:final normX):
           _flareBurst(Vector2(normX * _halfGrillM, _sausage.body.position.y));
+        case GreaseFlare(:final normX):
+          _greaseBurst(Vector2(normX * _halfGrillM, _sausage.body.position.y));
         case Hitstop():
           hitstop.trigger(_juice.hitstopSec);
         case GoldenShimmer(:final on):
@@ -144,6 +148,30 @@ final class VfxManager extends Component with HasGameReference<Forge2DGame> {
     );
   }
 
+  /// Per-frame flames over burning grease cells; [fire] is the grease fire
+  /// `[0, 1]` per heat cell, left to right.
+  void emitGreaseFlames({required double dt, required List<double> fire}) {
+    while (_greaseFlames.length < fire.length) {
+      _greaseFlames.add(EmissionAccumulator());
+    }
+    for (var i = 0; i < fire.length; i++) {
+      final count = _greaseFlames[i].take(
+        _juice.greaseFlamesPerSec * fire[i],
+        dt,
+      );
+      if (count == 0) continue;
+      final normX = HeatField.cellCenterXOf(i, fire.length);
+      _emit(
+        count,
+        Vector2(normX * _halfGrillM, _sausage.body.position.y),
+        (count) => _particles.flames(
+          count: count,
+          halfHeight: _sausageHalfLength * VfxLook.flameSpreadShare,
+        ),
+      );
+    }
+  }
+
   /// The packed sausage reached the streak counter at [at].
   void packLanded(Vector2 at) {
     _emit(
@@ -175,6 +203,24 @@ final class VfxManager extends Component with HasGameReference<Forge2DGame> {
       (count) => _sparks.burst(
         count: count,
         halfWidth: _zoneHalfWidthM * VfxLook.sparkZoneShare,
+        halfHeight: _sausageHalfLength,
+        topSpeedMps: _juice.sparkSpeedMps,
+        sideways: true,
+      ),
+    );
+  }
+
+  /// A sausage-wide cousin of [_flareBurst].
+  void _greaseBurst(Vector2 at) {
+    if (_juice.greaseFlashSizeM > 0) {
+      _emit(1, at, (_) => _sparks.flash(_juice.greaseFlashSizeM));
+    }
+    _emit(
+      _juice.greaseSparkCount,
+      at,
+      (count) => _sparks.burst(
+        count: count,
+        halfWidth: _sausageHalfLength,
         halfHeight: _sausageHalfLength,
         topSpeedMps: _juice.sparkSpeedMps,
         sideways: true,

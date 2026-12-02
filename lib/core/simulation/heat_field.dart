@@ -4,20 +4,30 @@ import 'dart:math' as math;
 import '../../config/game_config.dart';
 import '../difficulty/round_params.dart';
 import 'flare_cycle.dart';
+import 'grease_field.dart';
+import 'grid.dart';
 
 export '../difficulty/round_params.dart'
-    show FlareSchedule, FlaresDisabled, FlaresEnabled;
+    show FlareSchedule, FlaresDisabled, FlaresEnabled, GreaseStrength;
 export 'flare_cycle.dart'
     show FlareActive, FlareIdle, FlarePhase, FlareTelegraph, FlareZonePhase;
+export 'grease_field.dart' show GreaseField;
 
 /// Discrete 1D grill heat field `x ∈ [-1, 1]` (§2.2): drifting coal noise
-/// × Flare-Up multiplier, sampled at the centers of `cellCount` cells.
+/// × Flare-Up multiplier × burning grease (capped together), sampled at the
+/// centers of `cellCount` cells.
 ///
 /// Deterministic — the only sources of variation are the injected [math.Random]
-/// (noise wave phases, flare zone positions) and the `dt` passed to [tick].
+/// (noise wave phases, flare zone positions), the `dt` passed to [tick] and
+/// the drip positions.
 final class HeatField {
-  HeatField({required HeatConfig config, required math.Random random})
-    : _config = config,
+  /// Without [grease] the field never burns grease.
+  HeatField({
+    required HeatConfig config,
+    required math.Random random,
+    GreaseField? grease,
+  }) : _config = config,
+       _grease = grease,
       _cells = List<double>.filled(config.cellCount, 0),
       _wavePhases = List<double>.generate(
         _waves.length,
@@ -30,6 +40,13 @@ final class HeatField {
         zoneHalfWidth: config.flareUpZoneHalfWidthNorm,
         random: random,
       ) {
+    if (grease != null && grease.cellCount != config.cellCount) {
+      throw ArgumentError.value(
+        grease.cellCount,
+        'grease.cellCount',
+        'must equal heat cellCount ${config.cellCount}',
+      );
+    }
     _cellsView = UnmodifiableListView(_cells);
     _recompute();
   }
@@ -49,6 +66,7 @@ final class HeatField {
   late final UnmodifiableListView<double> _cellsView;
   final List<double> _wavePhases;
   final FlareCycle _flare;
+  final GreaseField? _grease;
 
   double _noiseTime = 0;
   double _noiseSpeed = 0;
@@ -58,29 +76,49 @@ final class HeatField {
 
   FlarePhase get flarePhase => _flare.phase;
 
+  /// Grease fire `[0, 1]` per cell — for rendering flames; empty without grease.
+  List<double> get greaseFire => _grease?.fire ?? const [];
+
+  /// Mean `x` of grease cells that ignited during the last [tick], or `null`.
+  double? get greaseIgnitedAt => _grease?.ignitedAt;
+
   /// Center of cell [index] in `x ∈ [-1, 1]`.
   double cellCenterX(int index) => cellCenterXOf(index, _cells.length);
 
   /// Center of cell [index] of [count] equal cells spanning `x ∈ [-1, 1]`.
   static double cellCenterXOf(int index, int count) =>
-      -1 + (index + 0.5) * 2 / count;
+      gridCellCenterX(index, count);
 
-  /// New round: drift rate and flare schedule; noise continues without a jump.
-  void startRound({required double noiseSpeed, required FlareSchedule flare}) {
+  /// New round: drift rate, flare schedule and grease strength; noise and
+  /// grease puddles continue without a jump.
+  void startRound({
+    required double noiseSpeed,
+    required FlareSchedule flare,
+    GreaseStrength grease = GreaseStrength.inert,
+  }) {
     if (!(noiseSpeed >= 0) || noiseSpeed.isInfinite) {
       throw ArgumentError.value(noiseSpeed, 'noiseSpeed', 'must be >= 0');
     }
+    _grease?.setStrength(grease);
     _noiseSpeed = noiseSpeed;
     _flare.start(flare);
     _recompute();
   }
 
-  void tick(double dt) {
+  /// [dripX] = sausage center dripping grease this frame (`null` = no drip).
+  void tick(double dt, {double? dripX}) {
     if (!(dt >= 0) || dt.isInfinite) {
       throw ArgumentError.value(dt, 'dt', 'must be finite and >= 0');
     }
     _noiseTime += _noiseSpeed * dt;
     _flare.tick(dt);
+    _grease?.tick(dt, dripX: dripX);
+    _recompute();
+  }
+
+  /// Wipes all grease puddles (new run).
+  void clearGrease() {
+    _grease?.clear();
     _recompute();
   }
 
@@ -102,9 +140,12 @@ final class HeatField {
       (heatAt(x - halfWidth) + heatAt(x) + heatAt(x + halfWidth)) / 3;
 
   void _recompute() {
+    final grease = _grease;
     for (var i = 0; i < _cells.length; i++) {
       final x = cellCenterX(i);
-      _cells[i] = _noiseHeatAt(x) * _flare.heatMultiplierAt(x);
+      final flare = _flare.heatMultiplierAt(x);
+      final multiplier = grease == null ? flare : grease.stackOnto(i, flare);
+      _cells[i] = _noiseHeatAt(x) * multiplier;
     }
   }
 

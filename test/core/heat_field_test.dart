@@ -423,4 +423,122 @@ void main() {
       );
     });
   });
+
+  group('burning grease', () {
+    const strength = GreaseStrength(dripScale: 1, heatMultiplier: 2);
+    const cell8 = 0.0625;
+
+    GreaseField grease({int cellCount = 16}) => GreaseField(
+      config: const GreaseConfig(
+        igniteAfterSec: 1.0,
+        soakDecayPerSec: 2.0,
+        fireRampSec: 0.4,
+        burnoutSec: 1.5,
+        dripScaleRange: Range(1.0, 1.43),
+        heatMultiplierRange: Range(1.5, 2.0),
+        combinedHeatMultiplierCap: 4.0,
+      ),
+      cellCount: cellCount,
+      sausageHalfWidth: 0.09,
+    );
+
+    HeatField greasyField({HeatConfig? config}) => HeatField(
+      config: config ?? _config(noiseAmplitude: 0),
+      random: math.Random(7),
+      grease: grease(),
+    )..startRound(
+      noiseSpeed: 0,
+      flare: const FlaresDisabled(),
+      grease: strength,
+    );
+
+    /// Ignition after 1.0 s, full fire 0.4 s later.
+    void standOnCell8(HeatField field) {
+      for (var i = 0; i < 12; i++) {
+        field.tick(0.125, dripX: cell8);
+      }
+    }
+
+    test('full fire multiplies the cell heat; other cells stay flat', () {
+      final field = greasyField();
+      standOnCell8(field);
+
+      expect(field.cells[8], 2.0);
+      expect(field.cells[0], 1.0);
+      expect(field.sampleSausage(cell8, 0.09), greaterThan(1.0));
+    });
+
+    test('reports the ignition position for one tick', () {
+      final field = greasyField();
+      for (var i = 0; i < 7; i++) {
+        field.tick(0.125, dripX: cell8);
+        expect(field.greaseIgnitedAt, isNull);
+      }
+      field.tick(0.125, dripX: cell8);
+      expect(field.greaseIgnitedAt, cell8);
+      field.tick(0.125, dripX: cell8);
+      expect(field.greaseIgnitedAt, isNull);
+    });
+
+    test('without drip the heat equals a field without grease', () {
+      final plain = _field()..startRound(noiseSpeed: 1, flare: _flares);
+      final greasy = HeatField(
+        config: _config(),
+        random: math.Random(7),
+        grease: grease(),
+      )..startRound(noiseSpeed: 1, flare: _flares, grease: strength);
+      for (var i = 0; i < 200; i++) {
+        plain.tick(0.05);
+        greasy.tick(0.05);
+        expect(greasy.cells, plain.cells);
+      }
+    });
+
+    test('flare × grease never exceeds the combined cap', () {
+      final field = HeatField(
+        config: _config(),
+        random: math.Random(7),
+        grease: grease(),
+      )..startRound(noiseSpeed: 1.5, flare: _flares, grease: strength);
+      for (var i = 0; i < 2000; i++) {
+        field.tick(0.02, dripX: cell8);
+        for (final h in field.cells) {
+          expect(h, lessThanOrEqualTo(1.45 * 4.0 + 1e-12));
+        }
+      }
+    });
+
+    test('dt spikes with flares and grease stay under the combined cap', () {
+      final field = HeatField(
+        config: _config(),
+        random: math.Random(7),
+        grease: grease(),
+      )..startRound(noiseSpeed: 1.5, flare: _flares, grease: strength);
+      for (var i = 0; i < 40; i++) {
+        field.tick(i.isEven ? 5 : 0.3, dripX: cell8);
+        for (final h in field.cells) {
+          expect(h, lessThanOrEqualTo(1.45 * 4.0 + 1e-12));
+        }
+      }
+    });
+
+    test('clearGrease puts the heat back immediately', () {
+      final field = greasyField();
+      standOnCell8(field);
+      field.clearGrease();
+
+      expect(field.cells, everyElement(1.0));
+    });
+
+    test('rejects a grease field with a different cell count', () {
+      expect(
+        () => HeatField(
+          config: _config(),
+          random: math.Random(7),
+          grease: grease(cellCount: 8),
+        ),
+        throwsArgumentError,
+      );
+    });
+  });
 }

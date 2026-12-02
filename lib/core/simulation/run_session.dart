@@ -35,7 +35,15 @@ final class RunSession implements RunReadout {
   factory RunSession.fromGameConfig(GameConfig config, math.Random random) =>
       RunSession(
         curve: DifficultyCurve.fromGameConfig(config, random),
-        heat: HeatField(config: config.heat, random: random),
+        heat: HeatField(
+          config: config.heat,
+          random: random,
+          grease: GreaseField(
+            config: config.grease,
+            cellCount: config.heat.cellCount,
+            sausageHalfWidth: config.physics.sausageHalfWidthX,
+          ),
+        ),
         cook: SausageCookModel(baseCookRate: config.heat.baseCookRate),
         timing: config.round,
         sausageHalfWidth: config.physics.sausageHalfWidthX,
@@ -70,6 +78,9 @@ final class RunSession implements RunReadout {
   @override
   double get remainingSec => _rules.remainingSec;
   List<double> get heatCells => _heat.cells;
+
+  /// Grease fire `[0, 1]` per heat cell (same order as [heatCells]).
+  List<double> get greaseFire => _heat.greaseFire;
   FlarePhase get flarePhase => _heat.flarePhase;
 
   /// Heat the sausage cooked with in the last [tick]; `0` when it did not
@@ -81,6 +92,7 @@ final class RunSession implements RunReadout {
     _pending.clear();
     _round = 0;
     _streak = 0;
+    _heat.clearGrease();
     _beginNextRound();
   }
 
@@ -101,14 +113,18 @@ final class RunSession implements RunReadout {
     _drainPendingInto(events);
     _sausageHeat = 0;
     if (_state is Failed) {
-      // Coals stay alive behind the failure reveal; the run emits nothing.
+      // Coals and puddles burn on behind the failure reveal; nothing drips
+      // and the run emits nothing.
       _heat.tick(dt);
       return events;
     }
 
     final flareBefore = _heat.flarePhase;
-    _heat.tick(dt);
+    // Only a sausage lying on the grill drips (not landing, not flying off).
+    _heat.tick(dt, dripX: _state is Grilling ? sausageX : null);
     _emitFlareStart(flareBefore, _heat.flarePhase, events);
+    final ignitedAt = _heat.greaseIgnitedAt;
+    if (ignitedAt != null) events.add(GreaseIgnited(ignitedAt));
 
     switch (_state) {
       case Spawning():
@@ -190,7 +206,11 @@ final class RunSession implements RunReadout {
     _params = _curve.paramsFor(_round);
     _rules = RoundRules(_params);
     _cook.reset();
-    _heat.startRound(noiseSpeed: _params.noiseSpeed, flare: _params.flare);
+    _heat.startRound(
+      noiseSpeed: _params.noiseSpeed,
+      flare: _params.flare,
+      grease: _params.grease,
+    );
     _state = const Spawning();
     _phaseElapsedSec = 0;
     _grade = CookGrade.raw;

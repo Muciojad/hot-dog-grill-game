@@ -12,10 +12,16 @@ String formatTimeLeft(double seconds) {
 }
 
 /// Clock icon and the time left on a dark bar; scales with its height.
+/// [warning] in `[0, 1]` tints the time red and swells it.
 class TimerBadge extends StatelessWidget {
-  const TimerBadge({required this.secondsLeft, super.key});
+  const TimerBadge({required this.secondsLeft, this.warning = 0, super.key});
 
   final double secondsLeft;
+  final double warning;
+
+  static const Color _text = Color(0xFFFFFFFF);
+  static const Color _warningText = Color(0xFFFF4A3D);
+  static const double _warningSwell = 0.15;
 
   @override
   Widget build(BuildContext context) {
@@ -33,13 +39,16 @@ class TimerBadge extends StatelessWidget {
                 child: Image.asset(UiArt.timeIcon, fit: BoxFit.contain),
               ),
               SizedBox(width: h * 0.15),
-              Text(
-                formatTimeLeft(secondsLeft),
-                style: TextStyle(
-                  fontSize: h * 0.5,
-                  fontWeight: FontWeight.w800,
-                  color: const Color(0xFFFFFFFF),
-                  fontFeatures: const [FontFeature.tabularFigures()],
+              Transform.scale(
+                scale: 1 + _warningSwell * warning,
+                child: Text(
+                  formatTimeLeft(secondsLeft),
+                  style: TextStyle(
+                    fontSize: h * 0.5,
+                    fontWeight: FontWeight.w800,
+                    color: Color.lerp(_text, _warningText, warning),
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
                 ),
               ),
             ],

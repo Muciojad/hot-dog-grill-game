@@ -4,6 +4,7 @@ import '../core/state/app_state.dart';
 import '../ui/presenters/hud_presenter.dart';
 import '../ui/presenters/menu_presenter.dart';
 import '../ui/presenters/summary_presenter.dart';
+import '../ui/ui_motion.dart';
 
 /// What [GameScreen] reads and calls: presenter states and intents only,
 /// so the screen is testable without the presenters' dependencies.
@@ -17,6 +18,7 @@ final class ScreenBindings {
     required this.onPlay,
     required this.onConnectBle,
     required this.onRetry,
+    required this.motion,
   });
 
   final ValueListenable<AppState> flow;
@@ -26,4 +28,5 @@ final class ScreenBindings {
   final VoidCallback onPlay;
   final VoidCallback onConnectBle;
   final VoidCallback onRetry;
+  final UiMotion motion;
 }

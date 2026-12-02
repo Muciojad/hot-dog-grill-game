@@ -14,6 +14,7 @@ import '../ui/presenters/menu_presenter.dart';
 import '../ui/presenters/summary_presenter.dart';
 import '../ui/touch_controls.dart';
 import '../ui/widgets/bottom_panel.dart';
+import '../ui/widgets/cook_progress_bar.dart';
 import 'screen_bindings.dart';
 
 /// Inside the 9:16 frame: the game field on top (its aspect is
@@ -102,7 +103,8 @@ class _GameScreenState extends State<GameScreen> {
         widget.gameView,
         ValueListenableBuilder<HudUiState>(
           valueListenable: b.hud,
-          builder: (context, hud, _) => HudOverlay(state: hud),
+          builder: (context, hud, _) =>
+              HudOverlay(state: hud, dangerPulseHz: b.motion.dangerPulseHz),
         ),
         ValueListenableBuilder<AppState>(
           valueListenable: b.flow,
@@ -122,7 +124,11 @@ class _GameScreenState extends State<GameScreen> {
           valueListenable: b.summary,
           builder: (context, summary, _) => summary == null
               ? const SizedBox.shrink()
-              : SummaryOverlay(state: summary, onRetry: b.onRetry),
+              : SummaryOverlay(
+                  state: summary,
+                  onRetry: b.onRetry,
+                  intro: b.motion.summaryIntro,
+                ),
         ),
       ],
     );
@@ -135,9 +141,15 @@ class _GameScreenState extends State<GameScreen> {
       builder: (context, hud, _) => ValueListenableBuilder<MenuUiState>(
         valueListenable: b.menu,
         builder: (context, menu, _) => BottomPanel(
-          doneness: hud.doneness,
-          targetMin: hud.targetMin,
-          targetMax: hud.targetMax,
+          cookBar: CookProgressBar(
+            doneness: hud.doneness,
+            targetMin: hud.targetMin,
+            targetMax: hud.targetMax,
+            inWindow: hud.inWindow,
+            overheating: hud.overheating,
+            windowPulseHz: b.motion.windowPulseHz,
+            dangerPulseHz: b.motion.dangerPulseHz,
+          ),
           soundOn: _soundOn,
           onSoundToggle: () => setState(() => _soundOn = !_soundOn),
           controls: menu.activeInput == InputKind.virtual

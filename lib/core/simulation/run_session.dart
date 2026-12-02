@@ -85,6 +85,7 @@ final class RunSession implements RunReadout {
 
   /// Heat the sausage cooked with in the last [tick]; `0` when it did not
   /// cook (not `Grilling`, or the round ended before cooking).
+  @override
   double get sausageHeat => _sausageHeat;
 
   /// New run from sausage #1 (also after a failure — retry).

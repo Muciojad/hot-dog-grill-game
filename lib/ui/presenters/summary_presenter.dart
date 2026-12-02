@@ -12,6 +12,7 @@ final class SummaryUiState {
     required this.reason,
     required this.best,
     required this.isNewRecord,
+    this.retryReady = true,
   });
 
   final int streak;
@@ -21,20 +22,26 @@ final class SummaryUiState {
   final int best;
   final bool isNewRecord;
 
+  /// `false` while retry is still locked (the prompt is dimmed).
+  final bool retryReady;
+
   @override
   bool operator ==(Object other) =>
       other is SummaryUiState &&
       other.streak == streak &&
       other.reason == reason &&
       other.best == best &&
-      other.isNewRecord == isNewRecord;
+      other.isNewRecord == isNewRecord &&
+      other.retryReady == retryReady;
 
   @override
-  int get hashCode => Object.hash(streak, reason, best, isNewRecord);
+  int get hashCode =>
+      Object.hash(streak, reason, best, isNewRecord, retryReady);
 
   @override
   String toString() =>
-      'SummaryUiState($streak, $reason, best: $best, new: $isNewRecord)';
+      'SummaryUiState($streak, $reason, best: $best, new: $isNewRecord, '
+      'ready: $retryReady)';
 }
 
 /// `null` state = the summary is not on screen. Pure mapping: the record
@@ -42,15 +49,18 @@ final class SummaryUiState {
 final class SummaryPresenter {
   SummaryPresenter({
     required ValueListenable<AppState> flow,
+    required this._retryReady,
     required this._lastRecord,
     required this._onRetry,
   }) : _flow = flow,
        _state = ValueNotifier(null) {
     _state.value = _map(flow.value);
-    _flow.addListener(_onFlowChanged);
+    _flow.addListener(_onChanged);
+    _retryReady.addListener(_onChanged);
   }
 
   final ValueListenable<AppState> _flow;
+  final ValueListenable<bool> _retryReady;
   final RecordResult Function() _lastRecord;
   final VoidCallback _onRetry;
   final ValueNotifier<SummaryUiState?> _state;
@@ -59,7 +69,7 @@ final class SummaryPresenter {
 
   void retryTapped() => _onRetry();
 
-  void _onFlowChanged() => _state.value = _map(_flow.value);
+  void _onChanged() => _state.value = _map(_flow.value);
 
   SummaryUiState? _map(AppState app) => switch (app) {
     RunSummary(:final streak, :final reason) => _summary(streak, reason),
@@ -73,11 +83,13 @@ final class SummaryPresenter {
       reason: reason,
       best: result.best,
       isNewRecord: result.isNewRecord,
+      retryReady: _retryReady.value,
     );
   }
 
   void dispose() {
-    _flow.removeListener(_onFlowChanged);
+    _flow.removeListener(_onChanged);
+    _retryReady.removeListener(_onChanged);
     _state.dispose();
   }
 }

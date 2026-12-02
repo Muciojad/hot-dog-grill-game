@@ -2,25 +2,20 @@ import 'package:flutter/widgets.dart';
 
 import '../art/ui_art.dart';
 import 'audio_toggle_button.dart';
-import 'cook_progress_bar.dart';
 
-/// Bottom panel under the game field: cook progress, sound toggle and an
-/// optional controls row (`null` keeps the plate empty there).
-/// All sizes follow the panel width.
+/// Bottom panel under the game field: the cook bar (a [CookProgressBar]),
+/// sound toggle and an optional controls row (`null` keeps the plate empty
+/// there). All sizes follow the panel width.
 class BottomPanel extends StatelessWidget {
   const BottomPanel({
-    required this.doneness,
-    required this.targetMin,
-    required this.targetMax,
+    required this.cookBar,
     required this.soundOn,
     required this.onSoundToggle,
     this.controls,
     super.key,
   });
 
-  final double doneness;
-  final double targetMin;
-  final double targetMax;
+  final Widget cookBar;
   final bool soundOn;
   final VoidCallback onSoundToggle;
   final Widget? controls;
@@ -52,11 +47,7 @@ class BottomPanel extends StatelessWidget {
                   child: Row(
                     children: [
                       Expanded(
-                        child: CookProgressBar(
-                          doneness: doneness,
-                          targetMin: targetMin,
-                          targetMax: targetMax,
-                        ),
+                        child: cookBar,
                       ),
                       SizedBox(width: w * 0.025),
                       SizedBox(

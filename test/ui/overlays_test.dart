@@ -168,6 +168,54 @@ void main() {
       expect(screen.retries, 1);
     });
 
+    testWidgets('a tap during the entrance animation is not swallowed', (
+      tester,
+    ) async {
+      await pump(tester);
+      showSummary(FailReason.burnt);
+      await tester.pump();
+      await tester.pump(motionSample.summaryIntro ~/ 10);
+
+      await tester.tapAt(
+        tester.getTopLeft(find.byType(SummaryOverlay)) + const Offset(5, 5),
+      );
+      expect(screen.retries, 1);
+    });
+
+    testWidgets('the retry prompt is dimmed until the lock is over', (
+      tester,
+    ) async {
+      double promptOpacity() => tester
+          .widget<Opacity>(
+            find.ancestor(
+              of: find.text(UiStrings.retry),
+              matching: find.byType(Opacity),
+            ),
+          )
+          .opacity;
+
+      await pump(tester);
+      screen.flow.value = const RunSummary(streak: 1, reason: FailReason.burnt);
+      screen.summary.value = const SummaryUiState(
+        streak: 1,
+        reason: FailReason.burnt,
+        best: 1,
+        isNewRecord: false,
+        retryReady: false,
+      );
+      await tester.pumpAndSettle();
+      expect(promptOpacity(), lessThan(1));
+
+      screen.summary.value = const SummaryUiState(
+        streak: 1,
+        reason: FailReason.burnt,
+        best: 1,
+        isNewRecord: false,
+      );
+      await tester.pump();
+      expect(promptOpacity(), 1);
+    });
+
     test('fail reasons are told apart', () {
       expect(
         FailReason.values.map(UiStrings.failReason).toSet(),

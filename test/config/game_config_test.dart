@@ -936,4 +936,56 @@ void main() {
       );
     });
   });
+
+  group('feedback section', () {
+    test('bundled asset parses the R-024 values', () {
+      final feedback = _configOf(_validJson()).feedback;
+
+      expect(feedback.dangerHeatRatio, 2.5);
+      expect(feedback.dangerTimeLeftSec, 1.5);
+      expect(feedback.windowPulseHz, 2.5);
+      expect(feedback.dangerPulseHz, 5.0);
+      expect(feedback.summaryIntroSec, 0.25);
+    });
+
+    test('missing section → MissingField (old live/cache rejected)', () {
+      final json = _validJson()..remove('feedback');
+
+      expect(
+        _errorOf(GameConfig.fromJson(json)),
+        _errorAt<MissingField>('feedback'),
+      );
+    });
+
+    for (final (key, value) in <(String, Object?)>[
+      ('dangerHeatRatio', 0.0),
+      ('dangerTimeLeftSec', -0.1),
+      ('windowPulseHz', 0.0),
+      ('dangerPulseHz', 0.0),
+      ('summaryIntroSec', -0.01),
+    ]) {
+      test('$key = $value → OutOfDomain', () {
+        expect(
+          _errorWith('feedback', key, value),
+          _errorAt<OutOfDomain>('feedback.$key'),
+        );
+      });
+    }
+
+    test('summary intro longer than the retry lock is allowed', () {
+      final json = _jsonWith('feedback', 'summaryIntroSec', 0.6);
+      _section(json, 'round')['retryLockSec'] = 0.0;
+
+      expect(_configOf(json).feedback.summaryIntroSec, 0.6);
+    });
+
+    test('no intro and no time danger (both 0) are allowed', () {
+      final json = _jsonWith('feedback', 'summaryIntroSec', 0.0);
+      _section(json, 'feedback')['dangerTimeLeftSec'] = 0.0;
+
+      final feedback = _configOf(json).feedback;
+      expect(feedback.summaryIntroSec, 0.0);
+      expect(feedback.dangerTimeLeftSec, 0.0);
+    });
+  });
 }

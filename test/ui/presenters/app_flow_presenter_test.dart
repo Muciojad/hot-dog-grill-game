@@ -41,6 +41,14 @@ void main() {
     expect(flow.isRunning, isFalse);
   });
 
+  test('without a lock the summary is ready for retry at once', () {
+    flow.play();
+    fail(FailReason.burnt);
+
+    expect(flow.state.value, isA<RunSummary>());
+    expect(flow.retryReady.value, isTrue);
+  });
+
   test('Push in the menu plays and locks the input choice once', () {
     flow.onIdlePush();
 
@@ -212,6 +220,25 @@ void main() {
     void failLocked() => locked.onRunTick(FakeRun(streak: 2), const [
       RunFailed(FailReason.burnt),
     ]);
+
+    test('retryReady drops as the summary shows and returns with the lock', () {
+      final seenOnSummary = <bool>[];
+      locked.state.addListener(() {
+        if (locked.state.value is RunSummary) {
+          seenOnSummary.add(locked.retryReady.value);
+        }
+      });
+      expect(locked.retryReady.value, isTrue);
+
+      locked.play();
+      failLocked();
+      expect(seenOnSummary, [false]);
+
+      locked.advance(0.1);
+      expect(locked.retryReady.value, isFalse);
+      locked.advance(0.15);
+      expect(locked.retryReady.value, isTrue);
+    });
 
     test('PLAY in the menu is never locked', () {
       locked.onIdlePush();

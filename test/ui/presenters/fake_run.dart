@@ -20,6 +20,7 @@ final class FakeRun implements RunReadout {
     this.doneness = 0,
     RoundParams? params,
     this.remainingSec = 10,
+    this.sausageHeat = 1,
   }) : params = params ?? roundParams();
 
   @override
@@ -34,4 +35,6 @@ final class FakeRun implements RunReadout {
   RoundParams params;
   @override
   double remainingSec;
+  @override
+  double sausageHeat;
 }

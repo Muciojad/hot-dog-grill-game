@@ -46,8 +46,11 @@ final class _FakeSource implements ControllerInputSource {
   @override
   Stream<ControllerFrame> get frames => _frames.stream;
 
+  final List<ControllerFeedbackState> sentFeedback = [];
+
   @override
-  Future<void> sendHapticOrLedState(ControllerFeedbackState state) async {}
+  Future<void> sendHapticOrLedState(ControllerFeedbackState state) async =>
+      sentFeedback.add(state);
 
   @override
   Future<void> dispose() => _frames.close();
@@ -275,5 +278,50 @@ void main() {
 
     expect(keyboard.hasListener, isFalse);
     expect(latch.take(), InputSnapshot.neutral);
+  });
+
+  group('sendFeedback', () {
+    const state = ControllerFeedbackState.sweetSpot;
+
+    test('reaches only the active source', () async {
+      await router(_selector()..onBleConnected()).sendFeedback(state);
+
+      expect(ble.sentFeedback, [state]);
+      expect(keyboard.sentFeedback, isEmpty);
+      expect(gyro.sentFeedback, isEmpty);
+    });
+
+    test('follows the selector after a BLE disconnect', () async {
+      final selector = _selector()..onBleConnected();
+      final r = router(selector);
+      selector.onBleDisconnected();
+
+      await r.sendFeedback(state);
+
+      expect(ble.sentFeedback, isEmpty);
+      expect(r.activeInput, InputKind.virtual);
+      expect(keyboard.sentFeedback, [state]);
+    });
+
+    test('missing active source completes without throwing', () async {
+      final selector = _selector()..onBleConnected();
+      final r = ActiveInputRouter(
+        selector: selector,
+        latch: latch,
+        sources: {InputKind.virtual: keyboard},
+      );
+
+      await expectLater(r.sendFeedback(state), completes);
+      expect(keyboard.sentFeedback, isEmpty);
+    });
+
+    test('is ignored after dispose', () async {
+      final r = router(_selector());
+      await r.dispose();
+
+      await r.sendFeedback(state);
+
+      expect(keyboard.sentFeedback, isEmpty);
+    });
   });
 }

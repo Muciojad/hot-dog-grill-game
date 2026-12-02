@@ -2,15 +2,21 @@ import 'package:flutter/widgets.dart';
 
 import '../../game/streak_counter_layout.dart';
 import '../presenters/hud_presenter.dart';
+import '../widgets/pulse.dart';
 import '../widgets/timer_badge.dart';
 
 /// HUD over the game field: the order timer in the top-left corner,
-/// mirroring the streak counter bar drawn by the game (D-028).
-/// The doneness bar lives in the bottom panel.
+/// mirroring the streak counter bar drawn by the game (D-028). The timer
+/// pulses while time runs out. The doneness bar lives in the bottom panel.
 class HudOverlay extends StatelessWidget {
-  const HudOverlay({required this.state, super.key});
+  const HudOverlay({
+    required this.state,
+    required this.dangerPulseHz,
+    super.key,
+  });
 
   final HudUiState state;
+  final double dangerPulseHz;
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +33,12 @@ class HudOverlay extends StatelessWidget {
               left: margin,
               top: margin + (iconHeight - height) / 2,
               height: height,
-              child: TimerBadge(secondsLeft: state.secondsLeft),
+              child: Pulse(
+                active: state.runningOut,
+                hz: dangerPulseHz,
+                builder: (context, glow, _) =>
+                    TimerBadge(secondsLeft: state.secondsLeft, warning: glow),
+              ),
             ),
           ],
         );

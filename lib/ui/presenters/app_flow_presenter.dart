@@ -39,11 +39,16 @@ final class AppFlowPresenter implements RunHost, RunObserver, LoopDriven {
   final double _failRevealSec;
   final BestScoreBook _bestScores;
   final ValueNotifier<AppState> _state = ValueNotifier(const StartMenu());
+  final ValueNotifier<bool> _retryReady = ValueNotifier(true);
   double _retryLockLeftSec = 0;
   double _revealLeftSec = 0;
   RecordResult _lastRecord;
 
   ValueListenable<AppState> get state => _state;
+
+  /// `false` while the summary ignores retry; already `false` when [state]
+  /// turns into a [RunSummary] with a lock.
+  ValueListenable<bool> get retryReady => _retryReady;
 
   /// Verdict for the latest failed run; already set when [state] turns into
   /// a [RunSummary].
@@ -69,6 +74,7 @@ final class AppFlowPresenter implements RunHost, RunObserver, LoopDriven {
   void advance(double dtSec) {
     if (!dtSec.isFinite || dtSec <= 0) return;
     _retryLockLeftSec = math.max(0, _retryLockLeftSec - dtSec);
+    if (_retryLockLeftSec == 0) _retryReady.value = true;
     if (_state.value case RunEnding(:final streak)) {
       _revealLeftSec -= dtSec;
       if (_revealLeftSec <= _roundingSlackSec) {
@@ -111,6 +117,7 @@ final class AppFlowPresenter implements RunHost, RunObserver, LoopDriven {
   void _onSummary(int streak) {
     _lastRecord = _bestScores.record(streak);
     _retryLockLeftSec = _retryLockSec;
+    _retryReady.value = _retryLockSec <= 0;
   }
 
   void _apply(AppEvent event, [VoidCallback? effect]) {
@@ -121,5 +128,8 @@ final class AppFlowPresenter implements RunHost, RunObserver, LoopDriven {
     _state.value = next;
   }
 
-  void dispose() => _state.dispose();
+  void dispose() {
+    _state.dispose();
+    _retryReady.dispose();
+  }
 }

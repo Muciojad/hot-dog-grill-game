@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../art/ui_art.dart';
 import '../text/ui_strings.dart';
 import 'nine_slice_box.dart';
+import 'pulse.dart';
 
 /// Track fractions of the cook bar; the track shows 0–100 %, so an
 /// overcooked sausage simply fills it.
@@ -44,12 +45,18 @@ final class CookBarGeometry {
 }
 
 /// Cook progress: title and percent, the track with the golden window
-/// bracket, and the window range under it.
+/// bracket, and the window range under it. The window pulses while the
+/// doneness is inside it; the burn zone above the window pulses red while
+/// the sausage overheats.
 class CookProgressBar extends StatelessWidget {
   const CookProgressBar({
     required this.doneness,
     required this.targetMin,
     required this.targetMax,
+    this.inWindow = false,
+    this.overheating = false,
+    this.windowPulseHz = 0,
+    this.dangerPulseHz = 0,
     this.title = UiStrings.cookProgress,
     super.key,
   });
@@ -57,6 +64,10 @@ class CookProgressBar extends StatelessWidget {
   final double doneness;
   final double targetMin;
   final double targetMax;
+  final bool inWindow;
+  final bool overheating;
+  final double windowPulseHz;
+  final double dangerPulseHz;
   final String title;
 
   static const Color _text = Color(0xFFFFFFFF);
@@ -93,7 +104,7 @@ class CookProgressBar extends StatelessWidget {
                 ],
               ),
               SizedBox(height: h * 0.05),
-              Expanded(child: CustomPaint(painter: _CookTrackPainter(bar))),
+              Expanded(child: _track(bar)),
               SizedBox(height: h * 0.03),
               Align(
                 alignment: Alignment((bar.windowStart + bar.windowEnd) - 1, 0),
@@ -108,12 +119,34 @@ class CookProgressBar extends StatelessWidget {
       },
     );
   }
+
+  Widget _track(CookBarGeometry bar) => Pulse(
+    active: inWindow,
+    hz: windowPulseHz,
+    builder: (context, windowGlow, _) => Pulse(
+      active: overheating,
+      hz: dangerPulseHz,
+      builder: (context, dangerGlow, _) => CustomPaint(
+        painter: _CookTrackPainter(
+          bar,
+          windowGlow: windowGlow,
+          dangerGlow: dangerGlow,
+        ),
+      ),
+    ),
+  );
 }
 
 class _CookTrackPainter extends CustomPainter {
-  _CookTrackPainter(this._bar);
+  _CookTrackPainter(
+    this._bar, {
+    required this.windowGlow,
+    required this.dangerGlow,
+  });
 
   final CookBarGeometry _bar;
+  final double windowGlow;
+  final double dangerGlow;
 
   static const Color _track = Color(0xFF0B0E13);
   static const Color _trackEdge = Color(0xFF3A3F4A);
@@ -121,6 +154,9 @@ class _CookTrackPainter extends CustomPainter {
   static const Color _fillBottom = Color(0xFFF08A00);
   static const Color _window = Color(0x8C1E7A33);
   static const Color _windowEdge = Color(0xFF5BE36B);
+  static const Color _windowLit = Color(0xE65BE36B);
+  static const Color _danger = Color(0xFFFF3B2F);
+  static const double _dangerMaxAlpha = 0.7;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -151,7 +187,16 @@ class _CookTrackPainter extends CustomPainter {
       x(_bar.windowEnd),
       size.height,
     );
-    canvas.drawRect(window, Paint()..color = _window);
+    canvas.drawRect(
+      window,
+      Paint()..color = Color.lerp(_window, _windowLit, windowGlow)!,
+    );
+    if (dangerGlow > 0 && _bar.windowEnd < 1) {
+      canvas.drawRect(
+        Rect.fromLTRB(window.right, inner.top, inner.right, inner.bottom),
+        Paint()..color = _danger.withValues(alpha: _dangerMaxAlpha * dangerGlow),
+      );
+    }
 
     if (_bar.fill > 0) {
       final fill = Rect.fromLTRB(
@@ -187,5 +232,7 @@ class _CookTrackPainter extends CustomPainter {
   bool shouldRepaint(_CookTrackPainter oldDelegate) =>
       oldDelegate._bar.fill != _bar.fill ||
       oldDelegate._bar.windowStart != _bar.windowStart ||
-      oldDelegate._bar.windowEnd != _bar.windowEnd;
+      oldDelegate._bar.windowEnd != _bar.windowEnd ||
+      oldDelegate.windowGlow != windowGlow ||
+      oldDelegate.dangerGlow != dangerGlow;
 }

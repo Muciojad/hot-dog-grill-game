@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../config/config_repository.dart';
 import '../config/game_config.dart';
 import '../config/layered_config_repository.dart';
+import '../core/feedback/feedback_policy.dart';
 import '../core/input/active_input_router.dart';
 import '../core/input/controller_input_source.dart';
 import '../core/input/input_latch.dart';
@@ -21,6 +22,7 @@ import '../game/hotdog_forge_game.dart';
 import '../infrastructure/config/asset_config_reader.dart';
 import '../infrastructure/config/prefs_config_cache.dart';
 import '../infrastructure/config/runtime_deck_config_reader.dart';
+import '../infrastructure/feedback/platform_haptics.dart';
 import '../infrastructure/input/ble_central.dart';
 import '../infrastructure/input/ble_triki_simulator_input.dart';
 import '../infrastructure/input/input_capabilities_probe.dart';
@@ -28,9 +30,11 @@ import '../infrastructure/input/keyboard_touch_input.dart';
 import '../infrastructure/input/phone_gyro_input.dart';
 import '../infrastructure/persistence/local_score_repository.dart';
 import '../ui/presenters/app_flow_presenter.dart';
+import '../ui/presenters/controller_feedback_presenter.dart';
 import '../ui/presenters/hud_presenter.dart';
 import '../ui/presenters/menu_presenter.dart';
 import '../ui/presenters/summary_presenter.dart';
+import '../ui/ui_motion.dart';
 import 'app_env.dart';
 import 'screen_bindings.dart';
 
@@ -43,6 +47,7 @@ final class AppBootstrap {
     required this.menu,
     required this.hud,
     required this.summary,
+    required this._motion,
     required this._httpClient,
     required this._router,
     required this._sources,
@@ -77,7 +82,10 @@ final class AppBootstrap {
     onPlay: menu.playTapped,
     onConnectBle: menu.connectBleTapped,
     onRetry: summary.retryTapped,
+    motion: _motion,
   );
+
+  final UiMotion _motion;
 
   // Kept open after loading: a late live response is still cached (D-011).
   final http.Client _httpClient;
@@ -114,7 +122,8 @@ final class AppBootstrap {
         sources: sources,
       );
       final session = RunSession.fromGameConfig(config, math.Random());
-      final hud = HudPresenter(session);
+      final policy = FeedbackPolicy.fromGameConfig(config);
+      final hud = HudPresenter(session, policy: policy);
       // Leaving the menu locks the input choice (D-021).
       final flow = AppFlowPresenter(
         onPlay: selector.lock,
@@ -135,15 +144,22 @@ final class AppBootstrap {
         connectBle: ble?.connect,
       );
       final virtualControls = VirtualTiltMixer(keyboard);
+      final feedback = ControllerFeedbackPresenter(
+        flow: flow.state,
+        run: session,
+        policy: policy,
+        sink: router,
+        haptics: const PlatformHaptics(),
+      );
 
       return AppBootstrap._(
         game: HotdogForgeGame(
           config: config,
           session: session,
           input: router,
-          inputClocks: [keyboard, selector, menu, flow],
+          inputClocks: [keyboard, selector, menu, flow, feedback],
           host: flow,
-          observers: [hud, flow],
+          observers: [hud, flow, feedback],
           virtualInput: virtualControls.channel(),
         ),
         touchInput: virtualControls.channel(),
@@ -152,9 +168,11 @@ final class AppBootstrap {
         hud: hud,
         summary: SummaryPresenter(
           flow: flow.state,
+          retryReady: flow.retryReady,
           lastRecord: () => flow.lastRecord,
           onRetry: flow.retry,
         ),
+        motion: _uiMotion(config.feedback),
         httpClient: httpClient,
         router: router,
         sources: sources.values.toList(),
@@ -212,6 +230,15 @@ final class AppBootstrap {
     debugPrint('Config loaded from ${result.source.name}');
     return result;
   }
+
+  static UiMotion _uiMotion(FeedbackConfig feedback) => UiMotion(
+    windowPulseHz: feedback.windowPulseHz,
+    dangerPulseHz: feedback.dangerPulseHz,
+    summaryIntro: Duration(
+      microseconds:
+          (feedback.summaryIntroSec * Duration.microsecondsPerSecond).round(),
+    ),
+  );
 
   static BleTrikiSimulatorInput _bleInput(GameConfig config) =>
       BleTrikiSimulatorInput(

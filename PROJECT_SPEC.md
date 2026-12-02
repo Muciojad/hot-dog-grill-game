@@ -135,6 +135,13 @@ Konfiguracja gry nie jest hardkodowana w logice. Wszystkie parametry pochodzą z
     "cookIntegrityTolerance": 0.12,
     "minHardwareGyroVariance": 0.00001
   },
+  "feedback": {
+    "dangerHeatRatio": 2.5,
+    "dangerTimeLeftSec": 1.5,
+    "windowPulseHz": 2.5,
+    "dangerPulseHz": 5.0,
+    "summaryIntroSec": 0.25
+  },
   "round": {
     "spawnDurationSec": 0.5,
     "packAnimationSec": 0.35,

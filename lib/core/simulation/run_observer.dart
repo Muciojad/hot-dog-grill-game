@@ -12,6 +12,9 @@ abstract interface class RunReadout {
   double get doneness;
   RoundParams get params;
   double get remainingSec;
+
+  /// Heat the sausage cooked at in the latest tick.
+  double get sausageHeat;
 }
 
 /// Gets the run state and events after every `RunSession.tick`.

@@ -256,7 +256,7 @@
 - **Flame (D-019):** `ParticleSystemComponent`, `SpriteAnimationComponent`, shake jako efekt na `camera.viewfinder`, hitstop przez `timeScale` (`HasTimeScale`), squash & stretch przez `ScaleEffect`.
 - **Uwagi (z R-020, D-031):** podsumowanie ignoruje retry przez `round.retryLockSec` bez wizualnej podpowiedzi — rozważyć wejście podsumowania z animacją / przygaszony napis na czas blokady; ułamki układu overlayów nadal w plikach widgetów (kolory już w `UiPalette`).
 
-### R-024 [ ] Juice UI + haptyka + LED — Etap S7
+### R-024 [x] Juice UI + haptyka + LED — Etap S7
 - **Cel:** pop licznika, pulsowanie złotego okna i strefy zagrożenia, animacje podsumowania, wibracje i LED kontrolera.
 - **Spec:** §2.6, §3 (LED)
 - **Pliki:** lib/ui/overlays/*, lib/ui/presenters/*, lib/app/app_bootstrap.dart

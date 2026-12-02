@@ -7,12 +7,19 @@ import 'package:hot_dog_grill/core/state/app_state.dart';
 import 'package:hot_dog_grill/ui/presenters/hud_presenter.dart';
 import 'package:hot_dog_grill/ui/presenters/menu_presenter.dart';
 import 'package:hot_dog_grill/ui/presenters/summary_presenter.dart';
+import 'package:hot_dog_grill/ui/ui_motion.dart';
 
 const HudUiState hudSample = HudUiState(
   secondsLeft: 7,
   doneness: 0.64,
   targetMin: 0.78,
   targetMax: 0.9,
+);
+
+const UiMotion motionSample = UiMotion(
+  windowPulseHz: 2.5,
+  dangerPulseHz: 5,
+  summaryIntro: Duration(milliseconds: 250),
 );
 
 MenuUiState menuSample({
@@ -47,6 +54,7 @@ final class FakeScreen {
     onPlay: () => plays++,
     onConnectBle: () => bleConnects++,
     onRetry: () => retries++,
+    motion: motionSample,
   );
 }
 

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/widgets.dart';
 
 import '../core/input/input_source_selector.dart';
@@ -27,12 +28,16 @@ class GameScreen extends StatefulWidget {
     required this.gameView,
     required this.touchInput,
     required this.bindings,
+    this.debugReadout,
     super.key,
   });
 
   final Widget gameView;
   final VirtualInputSink touchInput;
   final ScreenBindings bindings;
+
+  /// Debug text drawn above everything; `null` value hides it.
+  final ValueListenable<String?>? debugReadout;
 
   @override
   State<GameScreen> createState() => _GameScreenState();
@@ -104,6 +109,7 @@ class _GameScreenState extends State<GameScreen> {
                   ],
                 ),
                 _screens(),
+                ?_debug(),
               ],
             ),
           );
@@ -168,6 +174,33 @@ class _GameScreenState extends State<GameScreen> {
       ],
     );
   }
+
+  Widget? _debug() {
+    final readout = widget.debugReadout;
+    if (readout == null) return null;
+    return IgnorePointer(
+      child: ValueListenableBuilder<String?>(
+        valueListenable: readout,
+        builder: (context, text, _) => text == null
+            ? const SizedBox.shrink()
+            : Align(
+                alignment: Alignment.topLeft,
+                child: Container(
+                  margin: const EdgeInsets.all(4),
+                  padding: const EdgeInsets.all(4),
+                  color: const Color(0xB3000000),
+                  child: Text(text, style: _debugStyle),
+                ),
+              ),
+      ),
+    );
+  }
+
+  static const TextStyle _debugStyle = TextStyle(
+    fontFamily: 'monospace',
+    fontSize: 12,
+    color: Color(0xFFFFFFFF),
+  );
 
   Widget _panel() {
     final b = widget.bindings;

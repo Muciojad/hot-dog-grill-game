@@ -58,6 +58,7 @@ class _HotdogAppState extends State<HotdogApp> {
           gameView: GameWidget(game: widget.app.game, focusNode: _gameFocus),
           touchInput: widget.app.touchInput,
           bindings: widget.app.screenBindings,
+          debugReadout: widget.app.game.debugReadout,
         ),
       ),
     );

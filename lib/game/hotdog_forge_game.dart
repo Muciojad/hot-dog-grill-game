@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flame/components.dart';
 import 'package:flame/events.dart';
 import 'package:flame_forge2d/flame_forge2d.dart';
+import 'package:flutter/foundation.dart' show ValueListenable, ValueNotifier;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleState, KeyEventResult;
 
@@ -19,7 +20,7 @@ import 'components/coal_bed_component.dart';
 import 'components/grill_background_component.dart';
 import 'components/grill_walls_component.dart';
 import 'components/nine_slice_component.dart';
-import 'components/run_debug_text_component.dart';
+import 'components/run_debug_text.dart';
 import 'components/sausage_body_component.dart';
 import 'components/sausage_flight_component.dart';
 import 'components/streak_counter_component.dart';
@@ -52,7 +53,6 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
          audio: _config.audio,
          baseHeat: _config.heat.baseHeat,
        ),
-       _runText = RunDebugTextComponent(_session, position: Vector2(8, 32)),
        super(world: GrillWorld(gravity: Vector2.zero()));
 
   static const LogicalKeyboardKey _debugToggleKey = LogicalKeyboardKey.f3;
@@ -69,14 +69,18 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
   final List<RunObserver> _observers;
   final KeyboardControls _keyboard;
   final SfxCuer _sfx;
-  final FpsTextComponent _fps = FpsTextComponent(position: Vector2.all(8));
-  final RunDebugTextComponent _runText;
+  final FpsComponent _fps = FpsComponent();
+  final ValueNotifier<String?> _debugReadout = ValueNotifier(null);
   SausageBodyComponent? _sausage;
   late final StreakCounterComponent _counter;
   late final VfxManager _vfx;
   late final double _flightEndScale;
 
   GrillWorld get _grillWorld => world as GrillWorld;
+
+  /// F3 debug text (FPS and the run), `null` while debug is off; the app
+  /// draws it above every widget, since Flutter overlays cover the canvas.
+  ValueListenable<String?> get debugReadout => _debugReadout;
 
   /// Outside the field frame's rounded corners the app background shows.
   @override
@@ -165,6 +169,10 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
       _grillWorld.timeScale = 1;
     }
     super.update(dtc);
+    if (debugMode) {
+      _debugReadout.value =
+          'FPS ${_fps.fps.toStringAsFixed(0)}\n${runDebugText(_session)}';
+    }
   }
 
   void _tickRun(double dt, InputSnapshot input, SausageBodyComponent sausage) {
@@ -274,10 +282,10 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
       component.debugMode = enabled;
     }
     if (enabled) {
-      camera.viewport.addAll([_fps, _runText]);
+      add(_fps);
     } else {
       _fps.removeFromParent();
-      _runText.removeFromParent();
+      _debugReadout.value = null;
     }
   }
 }

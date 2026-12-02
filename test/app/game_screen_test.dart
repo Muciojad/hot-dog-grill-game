@@ -2,7 +2,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hot_dog_grill/app/game_frame.dart';
 import 'package:hot_dog_grill/app/game_screen.dart';
+import 'package:hot_dog_grill/app/screen_bindings.dart';
 import 'package:hot_dog_grill/core/input/virtual_input_sink.dart';
+import 'package:hot_dog_grill/core/state/app_state.dart';
 import 'package:hot_dog_grill/game/field_layout.dart';
 import 'package:hot_dog_grill/ui/widgets/bottom_panel.dart';
 import 'package:hot_dog_grill/ui/widgets/timer_badge.dart';
@@ -21,7 +23,11 @@ final class _NullSink implements VirtualInputSink {
 void main() {
   const gameKey = Key('game');
 
-  Future<void> pumpScreen(WidgetTester tester, Size window) async {
+  Future<void> pumpScreen(
+    WidgetTester tester,
+    Size window, {
+    ScreenBindings? bindings,
+  }) async {
     tester.view
       ..devicePixelRatio = 1
       ..physicalSize = window;
@@ -33,7 +39,7 @@ void main() {
           child: GameScreen(
             gameView: const SizedBox.expand(key: gameKey),
             touchInput: _NullSink(),
-            bindings: fakeBindings(),
+            bindings: bindings ?? fakeBindings(),
           ),
         ),
       ),
@@ -59,7 +65,8 @@ void main() {
   }
 
   testWidgets('timer badge sits in the field top-left corner', (tester) async {
-    await pumpScreen(tester, const Size(360, 640));
+    final screen = FakeScreen()..flow.value = const Playing();
+    await pumpScreen(tester, const Size(360, 640), bindings: screen.bindings);
     final field = tester.getRect(find.byKey(gameKey));
     final badge = tester.getRect(find.byType(TimerBadge));
     expect(field.contains(badge.topLeft), isTrue);

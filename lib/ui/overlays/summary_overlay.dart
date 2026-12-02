@@ -5,12 +5,18 @@ import 'package:flutter/widgets.dart';
 import '../art/ui_palette.dart';
 import '../presenters/summary_presenter.dart';
 import '../text/ui_strings.dart';
+import '../text/ui_typography.dart';
+import '../widgets/framed_screen.dart';
+import '../widgets/grill_button.dart';
+import '../widgets/stroked_text.dart';
 
-/// Run summary over the game field; a tap anywhere retries (§2.6).
+/// Full-screen run summary over the burning grill; a tap anywhere retries
+/// (§2.6). It hides the HUD and touch controls; a controller or key Push
+/// still retries.
 ///
 /// Lines pop in one after another over [intro]; taps are passed on from the
 /// first frame, so the entrance never delays a retry — only the presenter's
-/// lock does, and the prompt stays dimmed until it is over.
+/// lock does, and the retry button stays dimmed until it is over.
 class SummaryOverlay extends StatefulWidget {
   const SummaryOverlay({
     required this.state,
@@ -83,82 +89,101 @@ class _SummaryOverlayState extends State<SummaryOverlay>
 
   @override
   Widget build(BuildContext context) {
-    final state = widget.state;
     return Semantics(
       button: true,
-      label: UiStrings.retry,
+      label: UiStrings.playAgain,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: widget.onRetry,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final w = constraints.maxWidth;
-            final lines = [
-              Text(
-                UiStrings.failReason(state.reason),
-                style: TextStyle(
-                  fontSize: w * 0.13,
-                  fontWeight: FontWeight.w900,
-                  color: UiPalette.failure,
-                ),
-              ),
-              Column(
-                children: [
-                  Text(
-                    '${state.streak}',
-                    style: TextStyle(
-                      fontSize: w * 0.2,
-                      fontWeight: FontWeight.w900,
-                      height: 1,
-                    ),
-                  ),
-                  Text(
-                    UiStrings.hotDogsPacked,
-                    style: TextStyle(fontSize: w * 0.045),
-                  ),
-                ],
-              ),
-              if (state.isNewRecord)
-                _NewRecordBadge(width: w)
-              else
-                Text(
-                  UiStrings.best(state.best),
-                  style: TextStyle(
-                    fontSize: w * 0.05,
-                    fontWeight: FontWeight.w800,
-                    color: UiPalette.mutedText,
-                  ),
-                ),
-              Opacity(
-                opacity: state.retryReady ? 1 : _lockedOpacity,
-                child: Text(
-                  UiStrings.retry,
-                  style: TextStyle(
-                    fontSize: w * 0.055,
-                    fontWeight: FontWeight.w800,
-                    color: UiPalette.accent,
-                  ),
-                ),
-              ),
-            ];
-            final gaps = [w * 0.08, w * 0.05, w * 0.1];
-            return ColoredBox(
-              color: UiPalette.summaryScrim,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var i = 0; i < _lines; i++) ...[
-                    if (i > 0) SizedBox(height: gaps[i - 1]),
-                    _popIn(i, lines[i]),
-                  ],
-                ],
-              ),
-            );
-          },
+        child: FramedScreen(
+          scrim: UiPalette.summaryScrim,
+          scrimStops: UiPalette.summaryScrimStops,
+          builder: (context, w) => Padding(
+            padding: EdgeInsets.fromLTRB(w * 0.05, w * 0.12, w * 0.05, w * 0.1),
+            child: _content(w),
+          ),
         ),
       ),
     );
   }
+
+  Widget _content(double w) {
+    final state = widget.state;
+    final gap = SizedBox(height: w * 0.05);
+    final number = w * 0.3;
+    return Column(
+      children: [
+        Expanded(
+          child: Align(
+            alignment: const Alignment(0, -0.6),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _popIn(
+                    0,
+                    StrokedText(
+                      UiStrings.failReason(state.reason),
+                      style: UiTypography.headline(w * 0.18),
+                      gradient: UiPalette.failHeadline,
+                      glow: UiPalette.headlineGlow,
+                    ),
+                  ),
+                  gap,
+                  _popIn(1, _streak(w, number)),
+                  gap,
+                  _popIn(
+                    2,
+                    state.isNewRecord
+                        ? _NewRecordBadge(width: w)
+                        : Text(
+                            UiStrings.best(state.best),
+                            style: UiTypography.label(
+                              w * 0.068,
+                              color: UiPalette.accent,
+                            ),
+                          ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        SizedBox(height: w * 0.05),
+        _popIn(3, _retry(w)),
+      ],
+    );
+  }
+
+  Widget _streak(double w, double size) => Column(
+    children: [
+      Text(
+        '${widget.state.streak}',
+        style: TextStyle(
+          fontSize: size,
+          height: 1,
+          fontWeight: FontWeight.w700,
+          color: UiPalette.text,
+          shadows: UiTypography.dropShadow(size),
+        ),
+      ),
+      Text(UiStrings.hotDogsPacked, style: UiTypography.label(w * 0.058)),
+    ],
+  );
+
+  Widget _retry(double w) => Opacity(
+    opacity: widget.state.retryReady ? 1 : _lockedOpacity,
+    child: SizedBox(
+      width: w * 0.74,
+      height: w * 0.27,
+      child: GrillButton(
+        label: UiStrings.playAgain,
+        labelSize: w * 0.09,
+        onTap: widget.onRetry,
+      ),
+    ),
+  );
 }
 
 class _NewRecordBadge extends StatelessWidget {
@@ -172,6 +197,9 @@ class _NewRecordBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: UiPalette.accent,
         borderRadius: BorderRadius.circular(width * 0.03),
+        boxShadow: const [
+          BoxShadow(color: UiPalette.headlineGlow, blurRadius: 16),
+        ],
       ),
       child: Padding(
         padding: EdgeInsets.symmetric(
@@ -181,7 +209,7 @@ class _NewRecordBadge extends StatelessWidget {
         child: Text(
           UiStrings.newRecord,
           style: TextStyle(
-            fontSize: width * 0.06,
+            fontSize: width * 0.065,
             fontWeight: FontWeight.w900,
             color: UiPalette.onAccent,
           ),

@@ -3,6 +3,7 @@ import 'package:flame/effects.dart';
 import 'package:flutter/painting.dart';
 
 import '../../ui/art/ui_art.dart';
+import '../../ui/text/ui_typography.dart';
 import '../game_assets.dart';
 import '../streak_counter_layout.dart';
 import 'nine_slice_component.dart';
@@ -76,6 +77,7 @@ final class StreakCounterComponent extends PositionComponent
   }
 
   static const TextStyle _labelStyle = TextStyle(
+    fontFamily: UiTypography.family,
     fontSize: _fontPx,
     fontWeight: FontWeight.w900,
     color: Color(0xFFFFFFFF),

@@ -2,7 +2,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hot_dog_grill/app/game_frame.dart';
 import 'package:hot_dog_grill/app/game_screen.dart';
-import 'package:hot_dog_grill/config/config_repository.dart';
 import 'package:hot_dog_grill/core/input/ble_link_status.dart';
 import 'package:hot_dog_grill/core/input/input_source_selector.dart';
 import 'package:hot_dog_grill/core/input/virtual_input_sink.dart';
@@ -14,6 +13,7 @@ import 'package:hot_dog_grill/ui/overlays/touch_controls_overlay.dart';
 import 'package:hot_dog_grill/ui/presenters/hud_presenter.dart';
 import 'package:hot_dog_grill/ui/presenters/summary_presenter.dart';
 import 'package:hot_dog_grill/ui/text/ui_strings.dart';
+import 'package:hot_dog_grill/ui/widgets/grill_button.dart';
 
 import '../app/fake_bindings.dart';
 
@@ -105,23 +105,6 @@ void main() {
       expect(screen.bleConnects, 1);
     });
 
-    testWidgets('shows the best score', (tester) async {
-      screen.menu.value = menuSample(best: 23);
-      await pump(tester);
-      expect(find.text(UiStrings.best(23)), findsOneWidget);
-    });
-
-    test('status line names the input and the config source', () {
-      expect(
-        UiStrings.menuStatus(InputKind.phoneGyro, ConfigSource.live),
-        allOf(contains('PHONE TILT'), contains('LIVE • RuntimeDeck')),
-      );
-      expect(
-        UiStrings.menuStatus(InputKind.virtual, ConfigSource.bundled),
-        contains('LOCAL'),
-      );
-    });
-
     test('every BLE status has its own label', () {
       final labels = {
         for (final status in [
@@ -182,13 +165,13 @@ void main() {
       expect(screen.retries, 1);
     });
 
-    testWidgets('the retry prompt is dimmed until the lock is over', (
+    testWidgets('the retry button is dimmed until the lock is over', (
       tester,
     ) async {
       double promptOpacity() => tester
           .widget<Opacity>(
             find.ancestor(
-              of: find.text(UiStrings.retry),
+              of: find.byType(GrillButton),
               matching: find.byType(Opacity),
             ),
           )
@@ -241,6 +224,7 @@ void main() {
   });
 
   testWidgets('HUD follows the presenter state', (tester) async {
+    screen.flow.value = const Playing();
     await pump(tester);
     screen.hud.value = const HudUiState(
       secondsLeft: 65.2,

@@ -274,6 +274,12 @@
 - **Decyzje:** D-007
 - **Uwagi (z R-018):** SFX pakowania w `HotdogForgeGame._onSausageArrived` (dolot do licznika), nie na `Packed`.
 
+### R-036 [x] UI pass: ekran startowy i ekran porażki wg mockupów — Etap S7
+- **Cel:** start i fail wyglądają jak `art_src/ui-screens/start-screen-new.png` / `fail-screen-new.png`.
+- **Spec:** — (polish UI, decyzja użytkownika)
+- **Pliki:** lib/ui/overlays/start_menu_overlay.dart, lib/ui/overlays/summary_overlay.dart, lib/ui/widgets/{framed_screen,grill_button,stroked_text,highlighted_text}.dart, lib/ui/text/{ui_strings,ui_typography}.dart, lib/ui/art/ui_palette.dart, lib/app/game_screen.dart, assets/fonts/* (Rubik, OFL)
+- **Zrobione:** font Rubik (Medium/Bold/Black, bundlowany, też w HUD i liczniku Flame); oba ekrany na pełnym ekranie z własną ramką `field_frame` i scrimem zakrywającym panel (scrim wchodzi pod ramkę, żeby nic nie prześwitywało); HUD ukryty poza `Playing`/`RunEnding`; tekst z konturem/gradientem/poświatą, przyciski rysowane kodem (ember z wargą, outlined); teksty po polsku; z menu wyleciały BEST, „Push to start” i linia statusu, z fail podpowiedź „push”; `BarButton` usunięty. Bez nowych testów (widoki).
+
 ## Etap S8 — Kontroler Triki, firmware, CI/CD (D-039)
 
 ### R-026 [-] Telemetria + AntiCheatValidator — Etap S8

@@ -12,6 +12,7 @@ import '../ui/overlays/touch_controls_overlay.dart';
 import '../ui/presenters/hud_presenter.dart';
 import '../ui/presenters/menu_presenter.dart';
 import '../ui/presenters/summary_presenter.dart';
+import '../ui/text/ui_typography.dart';
 import '../ui/touch_controls.dart';
 import '../ui/widgets/bottom_panel.dart';
 import '../ui/widgets/cook_progress_bar.dart';
@@ -41,6 +42,7 @@ class _GameScreenState extends State<GameScreen> {
   late final TouchControls _controls = TouchControls(widget.touchInput);
 
   static const TextStyle _textStyle = TextStyle(
+    fontFamily: UiTypography.family,
     color: Color(0xFFFFFFFF),
     decoration: TextDecoration.none,
   );
@@ -62,7 +64,11 @@ class _GameScreenState extends State<GameScreen> {
     if (_precached) return;
     _precached = true;
     // Without it the first frames show the panel and bars without art.
-    for (final path in [..._uiImages, UiArt.bar.assetPath]) {
+    for (final path in [
+      ..._uiImages,
+      UiArt.bar.assetPath,
+      UiArt.fieldFrame.assetPath,
+    ]) {
       precacheImage(AssetImage(path), context);
     }
   }
@@ -80,18 +86,24 @@ class _GameScreenState extends State<GameScreen> {
           // No Material ancestor: without this, text gets debug underlines.
           return DefaultTextStyle(
             style: _textStyle,
-            child: Column(
+            child: Stack(
+              fit: StackFit.expand,
               children: [
-                SizedBox(
-                  width: constraints.maxWidth,
-                  height: constraints.maxHeight - panelHeight,
-                  child: _field(),
+                Column(
+                  children: [
+                    SizedBox(
+                      width: constraints.maxWidth,
+                      height: constraints.maxHeight - panelHeight,
+                      child: _field(),
+                    ),
+                    SizedBox(
+                      height: panelHeight,
+                      width: constraints.maxWidth,
+                      child: _panel(),
+                    ),
+                  ],
                 ),
-                SizedBox(
-                  height: panelHeight,
-                  width: constraints.maxWidth,
-                  child: _panel(),
-                ),
+                _screens(),
               ],
             ),
           );
@@ -106,11 +118,29 @@ class _GameScreenState extends State<GameScreen> {
       fit: StackFit.expand,
       children: [
         widget.gameView,
-        ValueListenableBuilder<HudUiState>(
-          valueListenable: b.hud,
-          builder: (context, hud, _) =>
-              HudOverlay(state: hud, dangerPulseHz: b.motion.dangerPulseHz),
+        ValueListenableBuilder<AppState>(
+          valueListenable: b.flow,
+          builder: (context, flow, _) => switch (flow) {
+            Playing() || RunEnding() => ValueListenableBuilder<HudUiState>(
+              valueListenable: b.hud,
+              builder: (context, hud, _) => HudOverlay(
+                state: hud,
+                dangerPulseHz: b.motion.dangerPulseHz,
+              ),
+            ),
+            StartMenu() || RunSummary() => const SizedBox.shrink(),
+          },
         ),
+      ],
+    );
+  }
+
+  /// Menu and summary cover the whole screen, bottom panel included.
+  Widget _screens() {
+    final b = widget.bindings;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
         ValueListenableBuilder<AppState>(
           valueListenable: b.flow,
           builder: (context, flow, _) => switch (flow) {

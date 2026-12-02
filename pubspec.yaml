@@ -35,3 +35,12 @@ flutter:
     - assets/audio/
   shaders:
     - shaders/coal_bed.frag
+  fonts:
+    - family: Rubik
+      fonts:
+        - asset: assets/fonts/Rubik-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Rubik-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Rubik-Black.ttf
+          weight: 900

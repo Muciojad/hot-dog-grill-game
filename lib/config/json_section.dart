@@ -39,6 +39,34 @@ final class JsonSection {
     return _ensure(isValid(value), pathOf(key), value, constraint);
   }
 
+  bool boolAt(String key) {
+    final value = _required(key);
+    if (value is bool) return value;
+    throw ConfigReadFailure(
+      WrongType(pathOf(key), expected: 'bool', actual: _describe(value)),
+    );
+  }
+
+  /// String value that must be one of the keys of [options].
+  T oneOf<T>(String key, Map<String, T> options) {
+    final path = pathOf(key);
+    final value = _required(key);
+    if (value is! String) {
+      throw ConfigReadFailure(
+        WrongType(path, expected: 'string', actual: _describe(value)),
+      );
+    }
+    final option = options[value];
+    if (option != null) return option;
+    throw ConfigReadFailure(
+      OutOfDomain(
+        path,
+        value: value,
+        constraint: 'one of ${options.keys.join(', ')}',
+      ),
+    );
+  }
+
   /// Pair `[d0, d1]`; [isValid] must hold for both ends.
   Range<double> rangeWhere(
     String key,

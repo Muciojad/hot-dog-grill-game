@@ -3,16 +3,29 @@ import 'dart:typed_data';
 
 import 'package:universal_ble/universal_ble.dart';
 
+/// A device found by a scan; [name] may be missing from the advertisement.
+final class BleScanHit {
+  const BleScanHit(this.deviceId, this.name);
+
+  final String deviceId;
+  final String? name;
+}
+
 /// Minimal BLE central operations used by the controller input — a seam over
 /// the static `UniversalBle` API so the connection flow can be tested.
 abstract interface class BleCentral {
   /// Throws when the user denies the Bluetooth permissions.
   Future<void> requestPermissions();
 
-  /// Device ids advertising [serviceUuid]; cancelling the subscription stops
-  /// the scan. On Web this opens the browser's device chooser — dismissing it
-  /// surfaces as a stream error.
-  Stream<String> scanForService(String serviceUuid);
+  /// Devices whose name starts with [namePrefix]; cancelling the subscription
+  /// stops the scan. [services] must list every service opened later — Web
+  /// Bluetooth refuses access to services left out of the request. On Web
+  /// this opens the browser's device chooser; dismissing it surfaces as a
+  /// stream error.
+  Stream<BleScanHit> scanByNamePrefix(
+    String namePrefix, {
+    required List<String> services,
+  });
 
   Future<void> connect(String deviceId, {required Duration timeout});
 
@@ -28,12 +41,13 @@ abstract interface class BleCentral {
   /// `false` when the link drops.
   Stream<bool> connection(String deviceId);
 
-  Future<void> writeWithoutResponse(
+  Future<void> write(
     String deviceId,
     String serviceUuid,
     String characteristicUuid,
-    Uint8List value,
-  );
+    Uint8List value, {
+    required bool withResponse,
+  });
 
   Future<void> disconnect(String deviceId);
 }
@@ -45,14 +59,25 @@ final class UniversalBleCentral implements BleCentral {
   Future<void> requestPermissions() => UniversalBle.requestPermissions();
 
   @override
-  Stream<String> scanForService(String serviceUuid) {
-    late final StreamController<String> controller;
-    controller = StreamController<String>(
+  Stream<BleScanHit> scanByNamePrefix(
+    String namePrefix, {
+    required List<String> services,
+  }) {
+    late final StreamController<BleScanHit> controller;
+    controller = StreamController<BleScanHit>(
       onListen: () {
-        UniversalBle.onScanResult = (device) => controller.add(device.deviceId);
+        // A duplicate hit may land after `.first` already closed the stream.
+        UniversalBle.onScanResult = (device) {
+          if (!controller.isClosed) {
+            controller.add(BleScanHit(device.deviceId, device.name));
+          }
+        };
         // On Web the chooser may reject after the scan was already cancelled.
         UniversalBle.startScan(
-          scanFilter: ScanFilter(withServices: [serviceUuid]),
+          scanFilter: ScanFilter(withNamePrefix: [namePrefix]),
+          platformConfig: PlatformConfig(
+            web: WebOptions(optionalServices: services),
+          ),
         ).catchError((Object e) {
           if (!controller.isClosed) controller.addError(e);
         });
@@ -98,17 +123,18 @@ final class UniversalBleCentral implements BleCentral {
       UniversalBle.connectionStream(deviceId);
 
   @override
-  Future<void> writeWithoutResponse(
+  Future<void> write(
     String deviceId,
     String serviceUuid,
     String characteristicUuid,
-    Uint8List value,
-  ) => UniversalBle.write(
+    Uint8List value, {
+    required bool withResponse,
+  }) => UniversalBle.write(
     deviceId,
     serviceUuid,
     characteristicUuid,
     value,
-    withoutResponse: true,
+    withoutResponse: !withResponse,
   );
 
   @override

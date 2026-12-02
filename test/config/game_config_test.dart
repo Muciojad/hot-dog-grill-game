@@ -70,7 +70,8 @@ void main() {
       expect(config.input.pushCooldownMs, 250);
       expect(config.input.virtualTiltRampPerSec, 6.0);
       expect(config.input.gyroSampleTimeoutMs, 1000);
-      expect(config.input.bleStaleResyncCount, 25);
+      expect(config.input.bleTiltAxis, ImuAxis.x);
+      expect(config.input.bleTiltInverted, isFalse);
       expect(config.juice.maxParticles, 220);
       expect(config.juice.maxEmitters, 24);
       expect(config.juice.flareSparkCount, 40);
@@ -248,14 +249,54 @@ void main() {
       );
     });
 
-    test('missing input.bleStaleResyncCount → MissingField (old live rejected)', () {
-      final json = _validJson();
-      _section(json, 'input').remove('bleStaleResyncCount');
-      expect(
-        _errorOf(GameConfig.fromJson(json)),
-        _errorAt<MissingField>('input.bleStaleResyncCount'),
-      );
+    for (final key in ['bleTiltAxis', 'bleTiltInverted']) {
+      test('missing input.$key → MissingField (old live rejected)', () {
+        final json = _validJson();
+        _section(json, 'input').remove(key);
+        expect(
+          _errorOf(GameConfig.fromJson(json)),
+          _errorAt<MissingField>('input.$key'),
+        );
+      });
+    }
+
+    for (final (axis, expected) in [
+      ('x', ImuAxis.x),
+      ('y', ImuAxis.y),
+      ('z', ImuAxis.z),
+    ]) {
+      test('input.bleTiltAxis "$axis" → $expected', () {
+        final config = _configOf(_jsonWith('input', 'bleTiltAxis', axis));
+        expect(config.input.bleTiltAxis, expected);
+      });
+    }
+
+    test('input.bleTiltInverted true is read', () {
+      final config = _configOf(_jsonWith('input', 'bleTiltInverted', true));
+      expect(config.input.bleTiltInverted, isTrue);
     });
+
+    for (final axis in ['w', 'X', '']) {
+      test('input.bleTiltAxis "$axis" → OutOfDomain', () {
+        expect(
+          _errorWith('input', 'bleTiltAxis', axis),
+          _errorAt<OutOfDomain>('input.bleTiltAxis'),
+        );
+      });
+    }
+
+    for (final (key, value) in <(String, Object?)>[
+      ('bleTiltAxis', 0),
+      ('bleTiltInverted', 'false'),
+      ('bleTiltInverted', 0),
+    ]) {
+      test('input.$key of the wrong JSON type ($value) → WrongType', () {
+        expect(
+          _errorWith('input', key, value),
+          _errorAt<WrongType>('input.$key'),
+        );
+      });
+    }
 
     test('missing round.failRevealSec → MissingField (old live rejected)', () {
       final json = _validJson();
@@ -664,8 +705,6 @@ void main() {
       ('input', 'virtualTiltRampPerSec', -1, 'input.virtualTiltRampPerSec'),
       ('input', 'gyroSampleTimeoutMs', 0, 'input.gyroSampleTimeoutMs'),
       ('input', 'gyroSampleTimeoutMs', -1, 'input.gyroSampleTimeoutMs'),
-      ('input', 'bleStaleResyncCount', 0, 'input.bleStaleResyncCount'),
-      ('input', 'bleStaleResyncCount', -1, 'input.bleStaleResyncCount'),
       ('round', 'failRevealSec', -0.01, 'round.failRevealSec'),
       ('round', 'failRevealSec', 3.01, 'round.failRevealSec'),
       ('juice', 'maxParticles', 0, 'juice.maxParticles'),

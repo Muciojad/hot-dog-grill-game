@@ -8,7 +8,7 @@ import 'package:hot_dog_grill/core/input/controller_input_source.dart';
 import 'package:hot_dog_grill/infrastructure/input/ble_central.dart';
 import 'package:hot_dog_grill/infrastructure/input/ble_triki_simulator_input.dart';
 
-/// No cooldown, so only arming and seq filtering decide Push.
+/// No cooldown, so only arming decides Push.
 const _config = InputConfig(
   tiltFullScaleG: 0.5,
   tiltDeadZone: 0.05,
@@ -17,37 +17,59 @@ const _config = InputConfig(
   pushCooldownMs: 0,
   virtualTiltRampPerSec: 6,
   gyroSampleTimeoutMs: 1000,
-  bleStaleResyncCount: 25,
+  bleTiltAxis: ImuAxis.x,
+  bleTiltInverted: false,
 );
 
-const _device = 'm5-atom';
-const _pushAz = 3000;
+const _device = 'triki-1';
+const _oneG = 2048;
+const _pushG = 3 * _oneG;
 
-Uint8List _packet(int seqNum, {int az = 1000}) {
+/// One Triki frame, optionally repeated in a single notification.
+Uint8List _packet({int az = _oneG, int frames = 1}) {
   final data = ByteData(14)
-    ..setInt16(4, az, Endian.little)
-    ..setUint32(8, seqNum * 20, Endian.little)
-    ..setUint16(12, seqNum, Endian.little);
-  return data.buffer.asUint8List();
+    ..setUint8(0, 0x22)
+    ..setInt16(12, az, Endian.little);
+  final frame = data.buffer.asUint8List();
+  return Uint8List.fromList([for (var i = 0; i < frames; i++) ...frame]);
 }
+
+/// Payload as hex, e.g. `F0 02` — records compare lists by identity.
+typedef _Write = (String service, String char, String hex, bool response);
+
+String _hex(List<int> bytes) => bytes
+    .map((b) => b.toRadixString(16).padLeft(2, '0').toUpperCase())
+    .join(' ');
 
 final class _FakeCentral implements BleCentral {
   bool denyPermissions = false;
-  List<String> advertised = [_device];
+  List<BleScanHit> advertised = [const BleScanHit(_device, 'Triki-M5')];
   Object? connectError;
-  Object? writeError;
-  String? scannedService;
+  Object? startError;
+  Object? ledError;
+  String? scannedPrefix;
+  List<String>? scannedServices;
   bool scanCancelled = false;
   int connectCalls = 0;
+  final calls = <String>[];
   final subscriptions = <(String, String, String)>[];
   final disconnects = <String>[];
-  /// The LED payload is exactly one byte; `single` fails otherwise.
-  final writes = <(String, String, int)>[];
+  final writes = <_Write>[];
   final packets = StreamController<Uint8List>.broadcast();
   final link = StreamController<bool>.broadcast();
   Completer<void>? connectGate;
   Completer<void>? disconnectGate;
   bool dropLinkOnSubscribe = false;
+
+  List<_Write> get startWrites => [
+    for (final w in writes)
+      if (w.$3.startsWith('20')) w,
+  ];
+
+  List<_Write> get ledWrites => [
+    for (final w in writes)
+      if (w.$3.startsWith('F0')) w,
+  ];
 
   Future<void> close() => Future.wait([packets.close(), link.close()]);
 
@@ -57,10 +79,14 @@ final class _FakeCentral implements BleCentral {
   }
 
   @override
-  Stream<String> scanForService(String serviceUuid) {
-    scannedService = serviceUuid;
-    late final StreamController<String> c;
-    c = StreamController<String>(
+  Stream<BleScanHit> scanByNamePrefix(
+    String namePrefix, {
+    required List<String> services,
+  }) {
+    scannedPrefix = namePrefix;
+    scannedServices = services;
+    late final StreamController<BleScanHit> c;
+    c = StreamController<BleScanHit>(
       onListen: () => advertised.forEach(c.add),
       onCancel: () {
         scanCancelled = true;
@@ -73,12 +99,14 @@ final class _FakeCentral implements BleCentral {
   @override
   Future<void> connect(String deviceId, {required Duration timeout}) async {
     connectCalls++;
+    calls.add('connect');
     await connectGate?.future;
     if (connectError case final e?) throw e;
   }
 
   @override
   Future<void> subscribe(String deviceId, String service, String char) async {
+    calls.add('subscribe');
     subscriptions.add((deviceId, service, char));
     if (dropLinkOnSubscribe) {
       link.add(false);
@@ -93,14 +121,18 @@ final class _FakeCentral implements BleCentral {
   Stream<bool> connection(String deviceId) => link.stream;
 
   @override
-  Future<void> writeWithoutResponse(
+  Future<void> write(
     String deviceId,
     String service,
     String char,
-    Uint8List value,
-  ) async {
-    if (writeError case final e?) throw e;
-    writes.add((service, char, value.single));
+    Uint8List value, {
+    required bool withResponse,
+  }) async {
+    final isLed = value.length == 2;
+    calls.add(isLed ? 'led' : 'start');
+    final error = isLed ? ledError : startError;
+    if (error != null) throw error;
+    writes.add((service, char, _hex(value), withResponse));
   }
 
   @override
@@ -114,14 +146,17 @@ void main() {
   late _FakeCentral central;
   late BleTrikiSimulatorInput input;
   late List<ControllerFrame> frames;
+  late int nowMs;
 
   setUp(() {
     central = _FakeCentral();
+    nowMs = 0;
     input = BleTrikiSimulatorInput(
       _config,
       central: central,
       scanTimeout: const Duration(milliseconds: 20),
       connectTimeout: const Duration(seconds: 1),
+      nowMs: () => nowMs,
     );
     frames = [];
     input.frames.listen(frames.add);
@@ -138,38 +173,78 @@ void main() {
   }
 
   group('connect', () {
-    test('scans for our service, connects and subscribes to IMU notify', () async {
-      expect(await input.connect(), isA<BleConnected>());
-      expect(input.status, isA<BleConnected>());
-      expect(central.scannedService, BleProtocol.serviceUuid);
-      expect(central.scanCancelled, isTrue, reason: 'scan stops on a match');
+    test(
+      'scans by the Triki name prefix with NUS as an optional service',
+      () async {
+        expect(await input.connect(), isA<BleConnected>());
+        expect(input.status, isA<BleConnected>());
+        expect(central.scannedPrefix, 'Triki');
+        expect(central.scannedServices, [BleProtocol.serviceUuid]);
+        expect(central.scanCancelled, isTrue, reason: 'scan stops on a match');
+      },
+    );
+
+    test('subscribes to TX, then writes the start command to RX', () async {
+      await input.connect();
+      expect(central.calls, ['connect', 'subscribe', 'start']);
       expect(central.subscriptions.single, (
         _device,
         BleProtocol.serviceUuid,
-        BleProtocol.imuNotifyCharUuid,
+        BleProtocol.txCharUuid,
+      ));
+      expect(central.startWrites.single, (
+        BleProtocol.serviceUuid,
+        BleProtocol.rxCharUuid,
+        '20 10 00 D0 07 68 00 03',
+        true,
       ));
     });
 
+    test(
+      'rejected start command → connectionFailed and the link is released',
+      () async {
+        central.startError = StateError('write not permitted');
+        expect(
+          await input.connect(),
+          const BleFailed(BleFailure.connectionFailed),
+        );
+        expect(central.disconnects, [_device]);
+        await send(_packet());
+        expect(frames, isEmpty);
+      },
+    );
+
     test('denied permissions → permissionDenied, no scan', () async {
       central.denyPermissions = true;
-      expect(await input.connect(), const BleFailed(BleFailure.permissionDenied));
-      expect(central.scannedService, isNull);
+      expect(
+        await input.connect(),
+        const BleFailed(BleFailure.permissionDenied),
+      );
+      expect(central.scannedPrefix, isNull);
     });
 
-    test('no device before the scan timeout → notFound, scan stopped', () async {
-      central.advertised = [];
-      expect(await input.connect(), const BleFailed(BleFailure.notFound));
-      expect(central.scanCancelled, isTrue);
-      expect(central.connectCalls, 0);
-    });
+    test(
+      'no device before the scan timeout → notFound, scan stopped',
+      () async {
+        central.advertised = [];
+        expect(await input.connect(), const BleFailed(BleFailure.notFound));
+        expect(central.scanCancelled, isTrue);
+        expect(central.connectCalls, 0);
+      },
+    );
 
-    test('connection error → connectionFailed and the link is released', () async {
-      central.connectError = StateError('gatt 133');
-      expect(await input.connect(), const BleFailed(BleFailure.connectionFailed));
-      expect(central.disconnects, [_device]);
-      await send(_packet(1));
-      expect(frames, isEmpty);
-    });
+    test(
+      'connection error → connectionFailed and the link is released',
+      () async {
+        central.connectError = StateError('gatt 133');
+        expect(
+          await input.connect(),
+          const BleFailed(BleFailure.connectionFailed),
+        );
+        expect(central.disconnects, [_device]);
+        expect(central.startWrites, isEmpty);
+      },
+    );
 
     test('concurrent connect calls share one attempt', () async {
       central.connectGate = Completer<void>();
@@ -182,58 +257,73 @@ void main() {
       expect(central.connectCalls, 1);
     });
 
-    test('dispose during connect releases the link and emits nothing', () async {
-      central.connectGate = Completer<void>();
-      final attempt = input.connect();
-      await pumpEventQueue();
-      await input.dispose();
-      central.connectGate!.complete();
-      expect(await attempt, isA<BleFailed>());
-      expect(central.disconnects, contains(_device));
-      expect(central.packets.hasListener, isFalse);
-      expect(central.link.hasListener, isFalse);
-    });
+    test(
+      'dispose during connect releases the link and emits nothing',
+      () async {
+        central.connectGate = Completer<void>();
+        final attempt = input.connect();
+        await pumpEventQueue();
+        await input.dispose();
+        central.connectGate!.complete();
+        expect(await attempt, isA<BleFailed>());
+        expect(central.disconnects, contains(_device));
+        expect(central.packets.hasListener, isFalse);
+        expect(central.link.hasListener, isFalse);
+      },
+    );
 
-    test('link drop during setup fails the attempt, not BleConnected', () async {
-      central.dropLinkOnSubscribe = true;
-      expect(await input.connect(), const BleFailed(BleFailure.connectionFailed));
-      expect(central.packets.hasListener, isFalse);
-    });
+    test(
+      'link drop during setup fails the attempt, not BleConnected',
+      () async {
+        central.dropLinkOnSubscribe = true;
+        expect(
+          await input.connect(),
+          const BleFailed(BleFailure.connectionFailed),
+        );
+        expect(central.packets.hasListener, isFalse);
+      },
+    );
   });
 
   group('frames', () {
     setUp(() => input.connect());
 
-    test('notify packet becomes a frame', () async {
-      await send(_packet(5));
-      expect(frames.single.seqNum, 5);
-    });
+    test(
+      'notification becomes a frame stamped with its arrival time',
+      () async {
+        nowMs = 1500;
+        await send(_packet());
+        expect(frames.single.timestampMs, 1500);
+        expect(frames.single.az, 1.0);
+      },
+    );
 
-    test('duplicate packet does not produce a second Push', () async {
-      await send(_packet(1));
-      await send(_packet(2, az: _pushAz));
-      await send(_packet(2));
-      await send(_packet(3, az: _pushAz));
-      expect(frames.map((f) => f.isPushTriggered), [false, true, false]);
+    test('two frames in one notification become two frames', () async {
+      await send(_packet(frames: 2));
+      expect(frames.map((f) => f.seqNum), [0, 1]);
     });
 
     test('link loss → Disconnected, later packets ignored', () async {
       central.link.add(false);
       await pumpEventQueue();
       expect(input.status, isA<BleDisconnected>());
-      await send(_packet(1));
+      await send(_packet());
       expect(frames, isEmpty);
     });
 
-    test('reconnect resets seq tracking and Push arming', () async {
-      await send(_packet(1000));
-      central.link.add(false);
-      await pumpEventQueue();
-      expect(await input.connect(), isA<BleConnected>());
-      await send(_packet(0, az: _pushAz));
-      expect(frames.last.seqNum, 0);
-      expect(frames.last.isPushTriggered, isFalse);
-    });
+    test(
+      'reconnect resends the start command and resets numbering and Push',
+      () async {
+        await send(_packet(frames: 2));
+        central.link.add(false);
+        await pumpEventQueue();
+        expect(await input.connect(), isA<BleConnected>());
+        expect(central.startWrites, hasLength(2));
+        await send(_packet(az: _pushG));
+        expect(frames.last.seqNum, 0);
+        expect(frames.last.isPushTriggered, isFalse);
+      },
+    );
 
     test('reconnect waits for a slow close and keeps its own link', () async {
       central.disconnectGate = Completer<void>();
@@ -244,8 +334,8 @@ void main() {
       expect(central.connectCalls, 1, reason: 'waits for the old close');
       central.disconnectGate!.complete();
       expect(await reconnect, isA<BleConnected>());
-      await send(_packet(7));
-      expect(frames.single.seqNum, 7);
+      await send(_packet());
+      expect(frames, hasLength(1));
     });
   });
 
@@ -255,24 +345,42 @@ void main() {
       expect(central.writes, isEmpty);
     });
 
-    test('writes the encoded state, skipping repeats', () async {
-      await input.connect();
-      await input.sendHapticOrLedState(ControllerFeedbackState.cooking);
-      await input.sendHapticOrLedState(ControllerFeedbackState.cooking);
-      await input.sendHapticOrLedState(ControllerFeedbackState.sweetSpot);
-      expect(central.writes, [
-        (BleProtocol.serviceUuid, BleProtocol.ledWriteCharUuid, 1),
-        (BleProtocol.serviceUuid, BleProtocol.ledWriteCharUuid, 2),
-      ]);
-    });
+    test(
+      'Triki-M5 gets F0+state on RX without response, skipping repeats',
+      () async {
+        await input.connect();
+        await input.sendHapticOrLedState(ControllerFeedbackState.cooking);
+        await input.sendHapticOrLedState(ControllerFeedbackState.cooking);
+        await input.sendHapticOrLedState(ControllerFeedbackState.sweetSpot);
+        expect(central.ledWrites, [
+          (BleProtocol.serviceUuid, BleProtocol.rxCharUuid, 'F0 01', false),
+          (BleProtocol.serviceUuid, BleProtocol.rxCharUuid, 'F0 02', false),
+        ]);
+      },
+    );
+
+    for (final name in ['Triki', 'Triki-1A2B', null]) {
+      test(
+        'original Triki ("$name") gets nothing but the start command',
+        () async {
+          central.advertised = [BleScanHit(_device, name)];
+          await input.connect();
+          for (final state in ControllerFeedbackState.values) {
+            await input.sendHapticOrLedState(state);
+          }
+          expect(central.writes, hasLength(1));
+          expect(central.startWrites, hasLength(1));
+        },
+      );
+    }
 
     test('a failed write is swallowed and retried on the next call', () async {
       await input.connect();
-      central.writeError = StateError('busy');
+      central.ledError = StateError('busy');
       await input.sendHapticOrLedState(ControllerFeedbackState.dangerOrBurnt);
-      central.writeError = null;
+      central.ledError = null;
       await input.sendHapticOrLedState(ControllerFeedbackState.dangerOrBurnt);
-      expect(central.writes.single.$3, 3);
+      expect(central.ledWrites.single.$3, 'F0 03');
     });
   });
 

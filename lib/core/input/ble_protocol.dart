@@ -2,22 +2,52 @@ import 'dart:typed_data';
 
 import 'controller_input_source.dart';
 
-/// GATT contract shared with the M5Stack firmware (§3) — change both sides together.
+/// Żabka Triki BLE protocol (§3, D-039), also spoken by the M5Stack
+/// Triki-mimic firmware — change both sides together.
 abstract final class BleProtocol {
-  static const serviceUuid = '4b74e95b-123f-48e5-966d-56184d5df9c7';
-  static const imuNotifyCharUuid = '0f473ccd-f19b-42ca-9e10-aaa9b707db9c';
-  static const ledWriteCharUuid = '3804e106-459e-4e90-8df5-660d9a3af90c';
+  /// Nordic UART Service.
+  static const serviceUuid = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
 
-  /// int16 ax, ay, az, gx · uint32 timestampMs · uint16 seqNum, little-endian.
-  static const imuPacketLength = 14;
+  /// Commands to the device (write).
+  static const rxCharUuid = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
 
-  /// Fixed-point scale of the int16 fields: raw / 1000 = g or rad/s.
-  static const fixedPointScale = 1000.0;
+  /// IMU frames from the device (notify).
+  static const txCharUuid = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
 
-  /// One-byte LED payload. Explicit codes, so reordering the enum cannot
+  /// The original Triki may not advertise the service, so devices are
+  /// found by name.
+  static const deviceNamePrefix = 'Triki';
+
+  /// Only our firmware understands the LED extension.
+  static const ledCapableNamePrefix = 'Triki-M5';
+
+  /// Written to RX after subscribing; the device streams nothing before it.
+  /// A fresh copy each time, so no caller can corrupt it.
+  static Uint8List get startStreamingCommand => Uint8List.fromList(const [
+    0x20, 0x10, 0x00, 0xD0, 0x07, 0x68, 0x00, 0x03, //
+  ]);
+
+  /// `22 00` + int16 LE gyroX, gyroY, gyroZ, accelX, accelY, accelZ.
+  static const frameLength = 14;
+  static const _frameHeader0 = 0x22;
+  static const _frameHeader1 = 0x00;
+
+  static bool hasFrameHeaderAt(Uint8List bytes, int offset) =>
+      bytes[offset] == _frameHeader0 && bytes[offset + 1] == _frameHeader1;
+
+  static const accelLsbPerG = 2048.0;
+  static const gyroLsbPerDegPerSec = 131.0;
+
+  static const _ledOpcode = 0xF0;
+
+  static bool supportsLed(String? deviceName) =>
+      deviceName?.startsWith(ledCapableNamePrefix) ?? false;
+
+  /// Two-byte LED payload. Explicit codes, so reordering the enum cannot
   /// silently change the wire format.
   static Uint8List encodeLedState(ControllerFeedbackState state) =>
       Uint8List.fromList([
+        _ledOpcode,
         switch (state) {
           ControllerFeedbackState.idle => 0,
           ControllerFeedbackState.cooking => 1,

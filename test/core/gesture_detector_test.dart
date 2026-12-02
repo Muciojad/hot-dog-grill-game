@@ -22,7 +22,8 @@ InputConfig _config({
   pushCooldownMs: pushCooldownMs,
   virtualTiltRampPerSec: 6,
   gyroSampleTimeoutMs: 1000,
-  bleStaleResyncCount: 25,
+  bleTiltAxis: ImuAxis.x,
+  bleTiltInverted: false,
 );
 
 /// Rest = gravity on the z axis (`az = 1 g`).

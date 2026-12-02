@@ -1,5 +1,8 @@
 part of 'game_config.dart';
 
+/// Device axis of a three-axis IMU.
+enum ImuAxis { x, y, z }
+
 /// Gesture detection parameters for raw IMU data (§2.4, §3). Accelerations in `g`.
 final class InputConfig {
   const InputConfig({
@@ -10,7 +13,8 @@ final class InputConfig {
     required this.pushCooldownMs,
     required this.virtualTiltRampPerSec,
     required this.gyroSampleTimeoutMs,
-    required this.bleStaleResyncCount,
+    required this.bleTiltAxis,
+    required this.bleTiltInverted,
   });
 
   factory InputConfig._read(JsonSection s) => InputConfig(
@@ -33,7 +37,10 @@ final class InputConfig {
       '> 0',
     ),
     gyroSampleTimeoutMs: s.intWhere('gyroSampleTimeoutMs', (v) => v > 0, '> 0'),
-    bleStaleResyncCount: s.intWhere('bleStaleResyncCount', (v) => v > 0, '> 0'),
+    bleTiltAxis: s.oneOf('bleTiltAxis', {
+      for (final axis in ImuAxis.values) axis.name: axis,
+    }),
+    bleTiltInverted: s.boolAt('bleTiltInverted'),
   );
 
   /// Tilt (`ax` component) at which the output reaches ±1.
@@ -60,9 +67,12 @@ final class InputConfig {
   /// the rest of the session (D-021).
   final int gyroSampleTimeoutMs;
 
-  /// This many consecutive stale BLE packets mean the firmware restarted its
-  /// `seqNum` without disconnecting — the decoder resynchronises (D-023).
-  final int bleStaleResyncCount;
+  /// Accelerometer axis of the BLE controller that drives tilt (the device's
+  /// own axes, before any mapping).
+  final ImuAxis bleTiltAxis;
+
+  /// Flips the sign of [bleTiltAxis], for a controller held the other way.
+  final bool bleTiltInverted;
 
   /// A cooldown shorter than the Anti-Cheat minimum interval would let an
   /// honest player exceed `maxPushCadenceHz` and get flagged.

@@ -57,7 +57,7 @@ Parametr `difficulty ∈ [0.0, 1.0]` steruje wartościami z konfiguracji JSON. Z
 | Tłuszcz: zapłon po postoju / mnożnik ognia (`grease.dripScaleRange`, `grease.heatMultiplierRange`) | `1.25 s` / `×3.0` | `~1.1 s` / `×3.25` | `1.0 s` / `×3.5` (cap) |
 
 ### 2.6. Przepływ ekranów (Minimal UI — zero ustawień i zbędnych ekranów)
-1. **Start Menu:** Tytuł gry, Best Score, przycisk połączenia **BLE** (dla M5Stacka / Web Bluetooth), dyskretny status wejścia oraz źródła configu (`LIVE • RuntimeDeck` / `LOCAL`), przycisk **PLAY** (lub gest `Push`).
+1. **Start Menu:** Tytuł gry, Best Score, przycisk połączenia **BLE** (Triki / Triki-mimic, Web Bluetooth), dyskretny status wejścia oraz źródła configu (`LIVE • RuntimeDeck` / `LOCAL`), przycisk **PLAY** (lub gest `Push`).
 2. **Gameplay (HUD):** Licznik `Streak`, pasek wysmażenia z dynamicznie zwężającym się złotym oknem `[targetMin, targetMax]`, cienki pasek czasu zamówienia, widok grilla/parówki.
 3. **Run Summary (po porażce):** Powód porażki (Spalona / Surowa / Czas minął), wynik bieżący, badge **NEW RECORD!**, dyskretny badge weryfikacji Anti-Cheat, przycisk **TAP / PUSH TO RETRY** (instant restart < 0.3 s).
 
@@ -68,15 +68,15 @@ Parametr `difficulty ∈ [0.0, 1.0]` steruje wartościami z konfiguracji JSON. Z
 Interfejs `ControllerInputSource` (`abstract interface class`) wystawia strumień `ControllerFrame` (`timestampMs`, `seqNum`, `ax`, `ay`, `az`, `gx`, `tiltX`, `isPushTriggered`) oraz metodę opcjonalnego feedbacku LED `sendHapticOrLedState(ControllerFeedbackState state)`.
 
 Implementacje w `lib/infrastructure/input/`:
-1. **`BleTrikiSimulatorInput` (priorytet sprzętowy — pakiet `universal_ble`, licencja BSD-3):**
-   - Łączy się z M5Stack Atom Matrix (ESP32 BLE GATT Server) na Androidzie, iOS oraz w przeglądarce (Web Bluetooth w Chrome/Edge po HTTPS/localhost).
-   - Wymaga jawnego `Service UUID` przekazywanego w `withServices` podczas skanowania (wymóg Web Bluetooth).
-   - Charakterystyka **Notify** (~50 Hz) wysyła **14-bajtowy spakowany pakiet binarny** (little-endian — mieści się w domyślnym 20-bajtowym ATT MTU bez fragmentacji):
-     - bajty `0..7`: `int16` `ax, ay, az, gx` (skala `× 1000`),
-     - bajty `8..11`: `uint32` `deviceTimestampMs`,
-     - bajty `12..13`: `uint16` `seqNum` (wykrywanie zgubionych ramek / replay-attacków w Anti-Cheat).
-   - Charakterystyka **Write Without Response** (1 bajt) wysyła stan gry na matrycę LED 5x5 M5Stacka (`0=idle/blue`, `1=cooking/orange`, `2=sweet_spot/green`, `3=danger_or_burnt/red`).
-   - Dedykowany, czystodartowy parser `BleImuPacketParser` w `lib/core/input/` pokryty testami jednostkowymi (w tym błędne/skrócone ramki).
+1. **`BleTrikiSimulatorInput` (priorytet sprzętowy, pakiet `universal_ble`, licencja BSD-3). Protokół Żabka Triki (D-039):**
+   - Łączy się z oryginalnym Triki albo z M5Stack Atom Matrix z firmware Triki-mimic (`firmware/`, nazwa `Triki-M5`). Działa w przeglądarce (Web Bluetooth w Chrome/Edge, po HTTPS albo na localhost) i na Androidzie.
+   - **Skan po nazwie** z prefiksem `Triki`, bo oryginał może nie ogłaszać usługi. Usługa NUS `6e400001-b5a3-f393-e0a9-e50e24dcca9e` idzie w `optionalServices`, bez czego Web Bluetooth nie pozwala jej otworzyć. Na Web przycisk „Connect controller” jest widoczny, gdy istnieje `navigator.bluetooth`; stanu adaptera nie sprawdzamy, a błędy widać dopiero po kliknięciu.
+   - **Sesja:** connect → subscribe na TX `…0003` (Notify) → zapis komendy startowej `20 10 00 D0 07 68 00 03` na RX `…0002`, z odpowiedzią (błąd zapisu kończy próbę). Przed tą komendą urządzenie nic nie wysyła. Po każdym ponownym połączeniu komenda leci jeszcze raz.
+   - **Ramka TX (14 B):** `22 00` + `int16` LE gyroX, gyroY, gyroZ, accelX, accelY, accelZ. Skala to 2048 LSB/g i 131 LSB/(°/s), w grze przeliczane na g i rad/s. Częstotliwość ok. 100 Hz. Notyfikacja może zawierać kilka ramek, wtedy jest cięta po 14 B. Ramki z innym nagłówkiem i niepełną resztę pomijamy bez błędu.
+   - **Czas i kolejność:** protokół nie ma znacznika czasu ani numeru sekwencji. `timestampMs` to czas przyjścia notyfikacji (monotoniczny zegar, ramki z jednej notyfikacji mają ten sam czas), a `seqNum` to lokalny licznik `uint16`.
+   - **Osie:** oś akcelerometru sterująca tiltem i jej znak pochodzą z `input.bleTiltAxis` / `input.bleTiltInverted`. Push liczy moduł wektora, więc od mapowania nie zależy.
+   - **LED (rozszerzenie spoza protokołu Triki):** zapis bez odpowiedzi `F0 <stan>` na RX (`0=idle/blue`, `1=cooking/orange`, `2=sweet_spot/green`, `3=danger_or_burnt/red`). Wysyłany tylko do urządzeń, których nazwa zaczyna się od `Triki-M5`. Do oryginału poza komendą startową nic nie wysyłamy.
+   - Czystodartowe `BleImuPacketParser` i `BleFrameDecoder` w `lib/core/input/` mają testy jednostkowe, w tym na ramki złe, krótkie i sklejone.
 2. **`PhoneGyroInput`:** sensory telefonu (`sensors_plus`) + filtr dolnoprzepustowy.
 3. **`KeyboardTouchInput`:** strzałki/A-D lub przeciąganie = `Tilt`, Spacja / przycisk „PACK!” = `Push` (domyślny fallback w Flutter Web).
 
@@ -156,7 +156,8 @@ Konfiguracja gry nie jest hardkodowana w logice. Wszystkie parametry pochodzą z
     "pushCooldownMs": 250,
     "virtualTiltRampPerSec": 6.0,
     "gyroSampleTimeoutMs": 1000,
-    "bleStaleResyncCount": 25
+    "bleTiltAxis": "x",
+    "bleTiltInverted": false
   },
   "juice": {
     "maxParticles": 220,

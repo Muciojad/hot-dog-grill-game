@@ -304,7 +304,7 @@
   - Ręczny test: nRF Connect / Chrome `about:bluetooth-internals` widzi nazwę z `Triki`, po komendzie startowej przychodzą ramki `22 00`.
 - **Decyzje:** D-039
 
-### R-034 [ ] Gra: profil BLE Triki + działający „Connect controller” na Web — Etap S8
+### R-034 [x] Gra: profil BLE Triki + działający „Connect controller” na Web — Etap S8
 - **Cel:** na Web (Chrome/Edge, GitHub Pages) menu zawsze pokazuje „CONNECT CONTROLLER”. Gra łączy się z urządzeniem z `Triki` w nazwie, czyli z oryginalnym Triki albo Triki-mimic z R-028, i steruje nim parówką.
 - **Spec:** §3 (przepisać na protokół Triki), §2.4 (gesty)
 - **Pliki:** lib/core/input/{ble_protocol.dart, ble_imu_packet_parser.dart, ble_frame_decoder.dart, ble_seq_tracker.dart, input_source_selector.dart}, lib/infrastructure/input/{ble_central.dart, ble_triki_simulator_input.dart, input_capabilities_probe.dart}, ich testy, PROJECT_SPEC.md §3
@@ -334,6 +334,29 @@
 - **Pliki:** .github/workflows/ci_deploy.yml, README.md
 - **Zależy od:** R-020, R-034
 - **DoD:** analyze → test → build web (`--dart-define` z GitHub Secrets, `--base-href`) → Pages. APK jako artefakt jest opcjonalny, bo priorytetem jest Web (D-039). README: GIF/wideo, diagram warstw, opis BLE (zgodność z Triki) i firmware'u, uruchomienie lokalne, jak podłączyć Triki w Chrome.
+
+## Etap S9 — Poprawki z playtestu na telefonie (2026-12-02)
+
+### R-038 [ ] Playtest: ekran nie gaśnie, szybsza trudność, Push bez menu/retry, układ dolnego panelu — Etap S9
+- **Cel:** poprawki z testu wersji Web na telefonie z kontrolerem Triki-mimic (przez tunel cloudflared).
+- **Spec:** §2.5 (krzywa trudności), §2.6 (przepływ ekranów: dziś PLAY „lub gest Push” i „TAP / PUSH TO RETRY” — do zmiany)
+- **Pliki:** lib/app/, lib/infrastructure/ (wake lock), assets/config/grill_config.json (`difficulty`), lib/ui/overlays/ (menu, podsumowanie, HUD/dolny panel), lib/ui/presenters/, lib/core/ (jeśli Push jest mapowany na intencje UI), ich testy, PROJECT_SPEC.md §2.5/§2.6
+- **Zależy od:** —
+- **DoD:**
+  - **Ekran nie gaśnie:** w trakcie gry na Web na telefonie ekran gaśnie. Screen Wake Lock API (`navigator.wakeLock.request('screen')` przez `dart:js_interop`, import warunkowy jak w `web_bluetooth_api_*`), ponowne pobranie po powrocie karty na pierwszy plan (`visibilitychange`), zwolnienie poza rundą albo dopiero po wyjściu z gry — do ustalenia w planie. Na Androidzie natywnym ewentualnie `wakelock_plus` (nowy pakiet = zgoda użytkownika).
+  - **Trudność rośnie za wolno:** na spokojnie robi się 15+ parówek. Przyspieszyć krzywą (np. poziom mistrzowski wcześniej niż przy 30+ albo ostrzejsze keyframe'y) — tylko przez `difficulty` w configu i §2.5, bez liczb w kodzie. Zmiana testów krzywej tylko jako skutek jawnej zmiany specu.
+  - **Push nie robi RETRY:** gest Push na ekranie porażki natychmiast restartuje i pomija podsumowanie. Retry tylko dotykiem/klawiszem.
+  - **Push nie startuje z menu:** start gry tylko przyciskiem PLAY (nie gestem).
+  - **Dolny panel:** pasek wysmażenia na większą szerokość dolnego panelu; przycisk mute przenieść do narożnika, pod jeden z liczników (punktów albo czasu).
+  - Testy: Push nie zmienia stanu na ekranie menu i porażki (presenter/flow), wake lock: pobranie/zwolnienie przez fake API.
+- **Decyzje:** nowy wpis D-0xx (zmiana §2.6: Push tylko w rozgrywce).
+
+### R-039 [ ] Sprite'y parówek: usunięcie zielonej poświaty z wycięcia (kodowo) — Etap S9
+- **Cel:** usunąć zielone obwódki (halo po kluczowaniu zieleni w GIMP-ie) z krawędzi sprite'ów parówki.
+- **Spec:** —
+- **Pliki:** assets/images/sausage_raw.png, sausage_cooked.png, sausage_burnt.png (sprawdzić też hotdog_bun_open.png), nowe narzędzie w `tool/` (np. skrypt Dart z pakietem `image` jako dev_dependency albo Python/Pillow — do uzgodnienia), oryginały w `art_src/` jako backup
+- **Zależy od:** —
+- **DoD:** jednorazowe przetworzenie offline, nie w runtime: despill (kanał G ograniczony do max(R, B) przy krawędzi), odcięcie/erozja półprzezroczystych pikseli z dominującą zielenią, ewentualnie 1 px wygładzenia alfy. Skrypt powtarzalny (`tool/…`), oryginały zachowane. Porównanie przed/po na ciemnym i jasnym tle oraz w grze na ruszcie; rozmiar i pivot sprite'ów bez zmian.
 
 ## Opcjonalne — tylko gdy zajdzie potrzeba
 

@@ -11,22 +11,31 @@ import 'ble_central.dart';
 
 export '../../core/input/ble_link_status.dart';
 
-/// M5Stack Atom Matrix running our firmware as a controller (§3 item 1).
+/// Żabka Triki, or the M5Stack Triki-mimic, as a controller (§3 item 1).
 ///
-/// [connect] scans for [BleProtocol.serviceUuid] and takes the first match.
-/// [scanTimeout] also bounds the Web device chooser, so it must leave the
-/// player time to pick.
+/// [connect] scans for names starting with [BleProtocol.deviceNamePrefix]
+/// and takes the first match. [scanTimeout] also bounds the Web device
+/// chooser, so it must leave the player time to pick. [nowMs] is a monotonic
+/// clock stamping notifications, as the protocol carries no time.
 final class BleTrikiSimulatorInput implements ControllerInputSource {
   BleTrikiSimulatorInput(
     InputConfig config, {
     required this._central,
     required this._scanTimeout,
     required this._connectTimeout,
-  }) : _decoder = BleFrameDecoder(config);
+    int Function()? nowMs,
+  }) : _decoder = BleFrameDecoder(config),
+       _nowMs = nowMs ?? _stopwatchClock();
+
+  static int Function() _stopwatchClock() {
+    final stopwatch = Stopwatch()..start();
+    return () => stopwatch.elapsedMilliseconds;
+  }
 
   final BleCentral _central;
   final Duration _scanTimeout;
   final Duration _connectTimeout;
+  final int Function() _nowMs;
   final BleFrameDecoder _decoder;
   final StreamController<ControllerFrame> _frames =
       StreamController<ControllerFrame>.broadcast();
@@ -36,6 +45,7 @@ final class BleTrikiSimulatorInput implements ControllerInputSource {
   BleLinkStatus _status = const BleIdle();
   Future<BleLinkStatus>? _pendingConnect;
   String? _deviceId;
+  bool _ledCapable = false;
   StreamSubscription<Uint8List>? _valueSub;
   StreamSubscription<bool>? _linkSub;
   ControllerFeedbackState? _lastLed;
@@ -64,21 +74,24 @@ final class BleTrikiSimulatorInput implements ControllerInputSource {
     } on Object catch (e) {
       return _fail(BleFailure.permissionDenied, e);
     }
-    final deviceId = await _findDevice();
-    if (deviceId == null) return _fail(BleFailure.notFound, 'no device');
+    final device = await _findDevice();
+    if (device == null) return _fail(BleFailure.notFound, 'no device');
     try {
-      await _open(deviceId);
+      await _open(device);
     } on Object catch (e) {
-      await _close(deviceId);
+      await _close(device.deviceId);
       return _fail(BleFailure.connectionFailed, e);
     }
     return _setStatus(const BleConnected());
   }
 
-  Future<String?> _findDevice() async {
+  Future<BleScanHit?> _findDevice() async {
     try {
       return await _central
-          .scanForService(BleProtocol.serviceUuid)
+          .scanByNamePrefix(
+            BleProtocol.deviceNamePrefix,
+            services: const [BleProtocol.serviceUuid],
+          )
           .timeout(_scanTimeout)
           .first;
     } on Object catch (e) {
@@ -88,11 +101,15 @@ final class BleTrikiSimulatorInput implements ControllerInputSource {
   }
 
   /// The link is watched before connecting, so a drop during setup fails the
-  /// attempt instead of reporting a dead link as connected.
-  Future<void> _open(String deviceId) async {
+  /// attempt instead of reporting a dead link as connected. The start command
+  /// is written with a response, so a device that rejects it fails the
+  /// attempt instead of staying connected and silent.
+  Future<void> _open(BleScanHit device) async {
+    final deviceId = device.deviceId;
     _linkDropped = false;
     _ensureAlive();
     _deviceId = deviceId;
+    _ledCapable = BleProtocol.supportsLed(device.name);
     _linkSub = _central.connection(deviceId).listen((up) {
       if (!up) _onLinkDown();
     });
@@ -101,12 +118,20 @@ final class BleTrikiSimulatorInput implements ControllerInputSource {
     _decoder.reset();
     _lastLed = null;
     _valueSub = _central
-        .values(deviceId, BleProtocol.imuNotifyCharUuid)
+        .values(deviceId, BleProtocol.txCharUuid)
         .listen(_onPacket);
     await _central.subscribe(
       deviceId,
       BleProtocol.serviceUuid,
-      BleProtocol.imuNotifyCharUuid,
+      BleProtocol.txCharUuid,
+    );
+    _ensureAlive();
+    await _central.write(
+      deviceId,
+      BleProtocol.serviceUuid,
+      BleProtocol.rxCharUuid,
+      BleProtocol.startStreamingCommand,
+      withResponse: true,
     );
     _ensureAlive();
   }
@@ -118,8 +143,7 @@ final class BleTrikiSimulatorInput implements ControllerInputSource {
 
   void _onPacket(Uint8List packet) {
     if (_disposed) return;
-    final frame = _decoder.decode(packet);
-    if (frame != null) _frames.add(frame);
+    _decoder.decode(packet, arrivalMs: _nowMs()).forEach(_frames.add);
   }
 
   void _onLinkDown() {
@@ -158,21 +182,27 @@ final class BleTrikiSimulatorInput implements ControllerInputSource {
     return status;
   }
 
-  /// Skips repeated states so the game can call this every tick without
-  /// flooding the GATT queue. A failed write is retried on the next call.
+  /// Only the Triki-mimic gets LED commands — the original Triki's command
+  /// set beyond the start command is unknown (D-039). Skips repeated states
+  /// so the game can call this every tick without flooding the GATT queue. A
+  /// failed write is retried on the next call.
   @override
   Future<void> sendHapticOrLedState(ControllerFeedbackState state) async {
     final deviceId = _deviceId;
-    if (deviceId == null || _status is! BleConnected || state == _lastLed) {
+    if (deviceId == null ||
+        !_ledCapable ||
+        _status is! BleConnected ||
+        state == _lastLed) {
       return;
     }
     _lastLed = state;
     try {
-      await _central.writeWithoutResponse(
+      await _central.write(
         deviceId,
         BleProtocol.serviceUuid,
-        BleProtocol.ledWriteCharUuid,
+        BleProtocol.rxCharUuid,
         BleProtocol.encodeLedState(state),
+        withResponse: false,
       );
     } on Object catch (e) {
       if (_lastLed == state) _lastLed = null;

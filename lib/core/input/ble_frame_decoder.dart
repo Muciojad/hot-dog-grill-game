@@ -2,51 +2,62 @@ import 'dart:typed_data';
 
 import '../../config/game_config.dart';
 import 'ble_imu_packet_parser.dart';
-import 'ble_seq_tracker.dart';
 import 'controller_input_source.dart';
 import 'gesture_detector.dart';
+import 'imu_sample.dart';
 
-/// Turns raw BLE IMU notifications into [ControllerFrame]s (D-022, D-023).
+/// Turns Triki notifications into [ControllerFrame]s (D-039).
 ///
-/// Duplicate and stale packets never reach the gesture detector, so a
-/// replayed packet cannot produce a second Push. A run of
-/// [InputConfig.bleStaleResyncCount] consecutive stale packets is treated as
-/// a firmware reboot without disconnect: the decoder resets and accepts the
-/// packet that completed the run as the first of a new session.
+/// The protocol carries no timestamp or sequence number: time is the
+/// notification's arrival and `seqNum` a local uint16 counter. Frames batched
+/// into one notification share its arrival time. The configured tilt axis
+/// becomes `ax`; Push uses the vector magnitude, so it does not depend on
+/// the mapping.
 final class BleFrameDecoder {
   BleFrameDecoder(InputConfig config)
-    : _resyncCount = config.bleStaleResyncCount,
+    : _tiltAxis = config.bleTiltAxis,
+      _tiltSign = config.bleTiltInverted ? -1 : 1,
       _detector = ImuGestureDetector(config);
 
-  final int _resyncCount;
+  static const _seqModulus = 0x10000;
+
+  final ImuAxis _tiltAxis;
+  final int _tiltSign;
   final ImuGestureDetector _detector;
   final BleImuPacketParser _parser = const BleImuPacketParser();
-  final BleSeqTracker _tracker = BleSeqTracker();
-  int _staleRun = 0;
+  int _nextSeq = 0;
 
-  /// Frame for [packet], or `null` when it is malformed, duplicate or stale.
-  ControllerFrame? decode(Uint8List packet) {
-    final sample = _parser.parse(packet);
-    if (sample == null) return null;
-    switch (_tracker.observe(sample.seqNum)) {
-      case SeqFirst() || SeqInOrder():
-        _staleRun = 0;
-      // Neutral for the stale run: a rebooted device may repeat the last seq.
-      case SeqDuplicate():
-        return null;
-      case SeqStale():
-        if (++_staleRun < _resyncCount) return null;
-        reset();
-        _tracker.observe(sample.seqNum);
-    }
-    return _detector.process(sample);
+  /// Frames for [notification] in order; empty when it holds no valid frame.
+  List<ControllerFrame> decode(
+    Uint8List notification, {
+    required int arrivalMs,
+  }) => [
+    for (final reading in _parser.parse(notification))
+      ?_detector.process(_sample(reading, arrivalMs)),
+  ];
+
+  ImuSample _sample(TrikiImuReading r, int arrivalMs) {
+    final (tilt, second, third) = switch (_tiltAxis) {
+      ImuAxis.x => (r.accelX, r.accelY, r.accelZ),
+      ImuAxis.y => (r.accelY, r.accelZ, r.accelX),
+      ImuAxis.z => (r.accelZ, r.accelX, r.accelY),
+    };
+    final seq = _nextSeq;
+    _nextSeq = (_nextSeq + 1) % _seqModulus;
+    return ImuSample(
+      timestampMs: arrivalMs,
+      seqNum: seq,
+      ax: _tiltSign * tilt,
+      ay: second,
+      az: third,
+      gx: r.gyroX,
+    );
   }
 
-  /// Call on every new connection — the device restarts its counter and
-  /// Push must be re-armed.
+  /// Call on every new connection: numbering restarts and Push must be
+  /// re-armed.
   void reset() {
-    _tracker.reset();
     _detector.reset();
-    _staleRun = 0;
+    _nextSeq = 0;
   }
 }

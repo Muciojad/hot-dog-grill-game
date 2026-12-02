@@ -60,6 +60,7 @@ void main() {
       expect(config.antiCheat.minHardwareGyroVariance, 0.00001);
       expect(config.round.spawnDurationSec, 0.5);
       expect(config.round.packAnimationSec, 0.35);
+      expect(config.round.retryLockSec, 0.25);
       expect(config.input.tiltFullScaleG, 0.5);
       expect(config.input.tiltDeadZone, 0.05);
       expect(config.input.tiltFilterTimeConstantMs, 80);
@@ -211,6 +212,21 @@ void main() {
         _errorOf(GameConfig.fromJson(json)),
         _errorAt<MissingField>('input.virtualTiltRampPerSec'),
       );
+    });
+
+    test('missing round.retryLockSec → MissingField (old live rejected)', () {
+      final json = _validJson();
+      _section(json, 'round').remove('retryLockSec');
+      expect(
+        _errorOf(GameConfig.fromJson(json)),
+        _errorAt<MissingField>('round.retryLockSec'),
+      );
+    });
+
+    test('round.retryLockSec of 0 (no lock) is accepted', () {
+      final json = _validJson();
+      _section(json, 'round')['retryLockSec'] = 0;
+      expect(_configOf(json).round.retryLockSec, 0);
     });
 
     test('missing input.gyroSampleTimeoutMs → MissingField (old live rejected)', () {
@@ -459,6 +475,9 @@ void main() {
       ('round', 'spawnDurationSec', 0, 'round.spawnDurationSec'),
       ('round', 'packAnimationSec', 0, 'round.packAnimationSec'),
       ('round', 'packAnimationSec', -0.1, 'round.packAnimationSec'),
+      ('round', 'retryLockSec', -0.01, 'round.retryLockSec'),
+      ('round', 'retryLockSec', 0.3, 'round.retryLockSec'),
+      ('round', 'retryLockSec', double.nan, 'round.retryLockSec'),
       (
         'difficulty',
         'maxRoundForFullScale',

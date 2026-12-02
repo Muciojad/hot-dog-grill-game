@@ -7,6 +7,8 @@ import 'package:hot_dog_grill/game/field_layout.dart';
 import 'package:hot_dog_grill/ui/widgets/bottom_panel.dart';
 import 'package:hot_dog_grill/ui/widgets/timer_badge.dart';
 
+import 'fake_bindings.dart';
+
 final class _NullSink implements VirtualInputSink {
   @override
   void pressPush() {}
@@ -31,6 +33,7 @@ void main() {
           child: GameScreen(
             gameView: const SizedBox.expand(key: gameKey),
             touchInput: _NullSink(),
+            bindings: fakeBindings(),
           ),
         ),
       ),

@@ -14,6 +14,7 @@ import '../core/input/controller_input_source.dart';
 import '../core/input/input_latch.dart';
 import '../core/input/input_source_selector.dart';
 import '../core/input/virtual_input_sink.dart';
+import '../core/input/virtual_tilt_mixer.dart';
 import '../core/simulation/run_session.dart';
 import '../game/hotdog_forge_game.dart';
 import '../infrastructure/config/asset_config_reader.dart';
@@ -29,6 +30,7 @@ import '../ui/presenters/hud_presenter.dart';
 import '../ui/presenters/menu_presenter.dart';
 import '../ui/presenters/summary_presenter.dart';
 import 'app_env.dart';
+import 'screen_bindings.dart';
 
 /// Composition root: config → input → game, wired by constructor injection.
 final class AppBootstrap {
@@ -65,6 +67,16 @@ final class AppBootstrap {
   final HudPresenter hud;
   final SummaryPresenter summary;
 
+  ScreenBindings get screenBindings => ScreenBindings(
+    flow: flow.state,
+    hud: hud.state,
+    menu: menu.state,
+    summary: summary.state,
+    onPlay: menu.playTapped,
+    onConnectBle: menu.connectBleTapped,
+    onRetry: summary.retryTapped,
+  );
+
   // Kept open after loading: a late live response is still cached (D-011).
   final http.Client _httpClient;
   final ActiveInputRouter _router;
@@ -96,10 +108,16 @@ final class AppBootstrap {
         sources: sources,
       );
       final session = RunSession.fromGameConfig(config, math.Random());
+      final hud = HudPresenter(session);
       // Leaving the menu locks the input choice (D-021).
       final flow = AppFlowPresenter(
         onPlay: selector.lock,
-        onRetry: session.restart,
+        // The HUD shows the fresh run at once, not after the first tick.
+        onRetry: () {
+          session.restart();
+          hud.refresh(session);
+        },
+        retryLockSec: config.round.retryLockSec,
       );
       final menu = MenuPresenter(
         configSource: loaded.source,
@@ -107,19 +125,19 @@ final class AppBootstrap {
         onPlay: flow.play,
         connectBle: ble?.connect,
       );
-      final hud = HudPresenter(session);
+      final virtualControls = VirtualTiltMixer(keyboard);
 
       return AppBootstrap._(
         game: HotdogForgeGame(
           config: config,
           session: session,
           input: router,
-          inputClocks: [keyboard, selector, menu],
+          inputClocks: [keyboard, selector, menu, flow],
           host: flow,
           observers: [hud, flow],
-          virtualInput: keyboard,
+          virtualInput: virtualControls.channel(),
         ),
-        touchInput: keyboard,
+        touchInput: virtualControls.channel(),
         flow: flow,
         menu: menu,
         hud: hud,

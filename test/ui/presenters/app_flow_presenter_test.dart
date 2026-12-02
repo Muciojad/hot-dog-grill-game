@@ -14,7 +14,11 @@ void main() {
   setUp(() {
     plays = 0;
     retries = 0;
-    flow = AppFlowPresenter(onPlay: () => plays++, onRetry: () => retries++);
+    flow = AppFlowPresenter(
+      onPlay: () => plays++,
+      onRetry: () => retries++,
+      retryLockSec: 0,
+    );
   });
 
   tearDown(() => flow.dispose());
@@ -124,5 +128,101 @@ void main() {
     flow.retry();
 
     expect(seenRetries, [1]);
+  });
+
+  group('retry lock', () {
+    const lockSec = 0.25;
+    late AppFlowPresenter locked;
+
+    setUp(() {
+      locked = AppFlowPresenter(
+        onPlay: () => plays++,
+        onRetry: () => retries++,
+        retryLockSec: lockSec,
+      );
+    });
+
+    tearDown(() => locked.dispose());
+
+    void failLocked() => locked.onRunTick(FakeRun(streak: 2), const [
+      RunFailed(FailReason.burnt),
+    ]);
+
+    test('PLAY in the menu is never locked', () {
+      locked.onIdlePush();
+
+      expect(locked.state.value, const Playing());
+      expect(plays, 1);
+    });
+
+    test('Push spam right after a failure keeps the summary', () {
+      locked.play();
+      failLocked();
+      locked
+        ..onIdlePush()
+        ..advance(0.1)
+        ..onIdlePush()
+        ..retry();
+
+      expect(locked.state.value, isA<RunSummary>());
+      expect(retries, 0);
+    });
+
+    test('retry is accepted once the lock has fully elapsed', () {
+      locked.play();
+      failLocked();
+      locked
+        ..advance(0.125)
+        ..advance(0.125)
+        ..onIdlePush();
+
+      expect(locked.state.value, const Playing());
+      expect(retries, 1);
+    });
+
+    test('retry just before the lock ends is still ignored', () {
+      locked.play();
+      failLocked();
+      locked
+        ..advance(0.124)
+        ..advance(0.124)
+        ..retry();
+
+      expect(retries, 0);
+    });
+
+    test('one long frame releases the lock', () {
+      locked.play();
+      failLocked();
+      locked
+        ..advance(5)
+        ..retry();
+
+      expect(retries, 1);
+    });
+
+    test('zero, negative and non-finite dt do not release the lock', () {
+      locked.play();
+      failLocked();
+      for (final dt in [0.0, -1.0, double.nan, double.infinity]) {
+        locked.advance(dt);
+      }
+      locked.retry();
+
+      expect(retries, 0);
+    });
+
+    test('every failure re-arms the lock', () {
+      locked.play();
+      failLocked();
+      locked
+        ..advance(lockSec)
+        ..retry();
+      failLocked();
+      locked.retry();
+
+      expect(retries, 1);
+      expect(locked.state.value, isA<RunSummary>());
+    });
   });
 }

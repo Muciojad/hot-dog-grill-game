@@ -48,8 +48,10 @@ final class HudPresenter implements RunObserver {
   ValueListenable<HudUiState> get state => _state;
 
   @override
-  void onRunTick(RunReadout run, List<GameEvent> events) =>
-      _state.value = _map(run);
+  void onRunTick(RunReadout run, List<GameEvent> events) => refresh(run);
+
+  /// Shows [run] right away, e.g. a restarted run before its first tick.
+  void refresh(RunReadout run) => _state.value = _map(run);
 
   static HudUiState _map(RunReadout run) => HudUiState(
     secondsLeft: math.max(0, run.remainingSec),

@@ -1,30 +1,29 @@
 import 'package:flutter/widgets.dart';
 
 import '../art/ui_art.dart';
-import '../touch_controls.dart';
 import 'audio_toggle_button.dart';
 import 'cook_progress_bar.dart';
-import 'pressable_image_button.dart';
 
-/// Bottom panel under the game field: cook progress, sound toggle and the
-/// on-screen controls. All sizes follow the panel width.
+/// Bottom panel under the game field: cook progress, sound toggle and an
+/// optional controls row (`null` keeps the plate empty there).
+/// All sizes follow the panel width.
 class BottomPanel extends StatelessWidget {
   const BottomPanel({
-    required this.controls,
     required this.doneness,
     required this.targetMin,
     required this.targetMax,
     required this.soundOn,
     required this.onSoundToggle,
+    this.controls,
     super.key,
   });
 
-  final TouchControls controls;
   final double doneness;
   final double targetMin;
   final double targetMax;
   final bool soundOn;
   final VoidCallback onSoundToggle;
+  final Widget? controls;
 
   @override
   Widget build(BuildContext context) {
@@ -71,7 +70,7 @@ class BottomPanel extends StatelessWidget {
                   ),
                 ),
                 SizedBox(height: w * 0.03),
-                Expanded(child: _ControlsRow(controls)),
+                Expanded(child: controls ?? const SizedBox.shrink()),
               ],
             ),
           ),
@@ -79,49 +78,4 @@ class BottomPanel extends StatelessWidget {
       },
     );
   }
-}
-
-class _ControlsRow extends StatelessWidget {
-  const _ControlsRow(this._controls);
-
-  final TouchControls _controls;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        _sized(
-          0.82,
-          PressableImageButton(
-            image: UiArt.buttonTiltLeft,
-            aspectRatio: UiArt.buttonTiltAspect,
-            onPressedChanged: _controls.holdLeft,
-            semanticLabel: 'Tilt left',
-          ),
-        ),
-        _sized(
-          1,
-          PressableImageButton(
-            image: UiArt.buttonPush,
-            aspectRatio: UiArt.buttonPushAspect,
-            onPressed: _controls.push,
-            semanticLabel: 'Push',
-          ),
-        ),
-        _sized(
-          0.82,
-          PressableImageButton(
-            image: UiArt.buttonTiltRight,
-            aspectRatio: UiArt.buttonTiltAspect,
-            onPressedChanged: _controls.holdRight,
-            semanticLabel: 'Tilt right',
-          ),
-        ),
-      ],
-    );
-  }
-
-  static Widget _sized(double heightFactor, Widget button) =>
-      FractionallySizedBox(heightFactor: heightFactor, child: button);
 }

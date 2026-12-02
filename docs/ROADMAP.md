@@ -204,7 +204,7 @@
 
 - **Uwagi (z R-016, D-024):** rozważyć przeniesienie timeoutów bootstrapu (live config 3 s, sonda BLE 2 s, skan 30 s, connect 10 s) do `GameConfig.input` — wymaga decyzji (D-023 wybrał stałe bootstrapu); przycisk BLE woła `connect()` przed `selector.lock()`.
 - **Uwagi (z R-018, D-028):** usunąć tymczasowe „Push w `Failed` → `restartRun()`” z `HotdogForgeGame.update` (Retry z Summary woła `restartRun()`); regułę „kiedy parówka może się toczyć” (`_canRoll`) przenieść do `RunSession`/`RoundState`; nowe reakcje na `GameEvent` wydzielić z `HotdogForgeGame._onEvent` (klasa ~190 linii).
-### R-020 [ ] Overlaye + kontrolki ekranowe — Etap S6
+### R-020 [x] Overlaye + kontrolki ekranowe — Etap S6
 - **Cel:** głupie widgety: menu, HUD (pasek wysmażenia ze złotym oknem, timer, streak), podsumowanie, przyciski dotykowe.
 - **Spec:** §2.6
 - **Pliki:** lib/ui/overlays/{start_menu_overlay.dart, hud_overlay.dart, summary_overlay.dart, touch_controls_overlay.dart}
@@ -236,6 +236,7 @@
 - **Zależy od:** R-022
 - **DoD:** efekty wyzwalane wyłącznie przez `GameEvent`; intensywności w `GameConfig.juice` (w tym `stepTime` animacji `spark_sheet` i parametry `burst_star` — D-009); limit liczby cząsteczek/emiterów z configu, stabilne FPS na web mobile.
 - **Flame (D-019):** `ParticleSystemComponent`, `SpriteAnimationComponent`, shake jako efekt na `camera.viewfinder`, hitstop przez `timeScale` (`HasTimeScale`), squash & stretch przez `ScaleEffect`.
+- **Uwagi (z R-020, D-031):** podsumowanie ignoruje retry przez `round.retryLockSec` bez wizualnej podpowiedzi — rozważyć wejście podsumowania z animacją / przygaszony napis na czas blokady; ułamki układu overlayów nadal w plikach widgetów (kolory już w `UiPalette`).
 
 ### R-024 [ ] Juice UI + haptyka + LED — Etap S7
 - **Cel:** pop licznika, pulsowanie złotego okna i strefy zagrożenia, animacje podsumowania, wibracje i LED kontrolera.

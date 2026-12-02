@@ -125,7 +125,8 @@ Konfiguracja gry nie jest hardkodowana w logice. Wszystkie parametry pochodzą z
   },
   "round": {
     "spawnDurationSec": 0.5,
-    "packAnimationSec": 0.35
+    "packAnimationSec": 0.35,
+    "retryLockSec": 0.25
   },
   "input": {
     "tiltFullScaleG": 0.5,

@@ -1,31 +1,35 @@
 import 'package:flutter/widgets.dart';
 
+import '../core/input/input_source_selector.dart';
 import '../core/input/virtual_input_sink.dart';
+import '../core/state/app_state.dart';
 import '../game/field_layout.dart';
-import '../game/streak_counter_layout.dart';
+import '../ui/art/ui_art.dart';
+import '../ui/overlays/hud_overlay.dart';
+import '../ui/overlays/start_menu_overlay.dart';
+import '../ui/overlays/summary_overlay.dart';
+import '../ui/overlays/touch_controls_overlay.dart';
+import '../ui/presenters/hud_presenter.dart';
+import '../ui/presenters/menu_presenter.dart';
+import '../ui/presenters/summary_presenter.dart';
 import '../ui/touch_controls.dart';
 import '../ui/widgets/bottom_panel.dart';
-import '../ui/widgets/timer_badge.dart';
-
-/// HUD values shown until the HUD presenter (R-019/R-020) feeds real ones.
-abstract final class HudPreview {
-  static const double secondsLeft = 7;
-  static const double doneness = 0.64;
-  static const double targetMin = 0.78;
-  static const double targetMax = 0.90;
-}
+import 'screen_bindings.dart';
 
 /// Inside the 9:16 frame: the game field on top (its aspect is
-/// [FieldLayout.aspect]) and the bottom panel under it.
+/// [FieldLayout.aspect]) with the HUD, menu and summary over it, and the
+/// bottom panel under it.
 class GameScreen extends StatefulWidget {
   const GameScreen({
     required this.gameView,
     required this.touchInput,
+    required this.bindings,
     super.key,
   });
 
   final Widget gameView;
   final VirtualInputSink touchInput;
+  final ScreenBindings bindings;
 
   @override
   State<GameScreen> createState() => _GameScreenState();
@@ -39,43 +43,49 @@ class _GameScreenState extends State<GameScreen> {
     decoration: TextDecoration.none,
   );
 
+  static const List<String> _uiImages = [
+    UiArt.panel,
+    UiArt.buttonPush,
+    UiArt.buttonTiltLeft,
+    UiArt.buttonTiltRight,
+    UiArt.audio,
+    UiArt.timeIcon,
+  ];
+
   // Becomes the real mute switch in R-025.
   bool _soundOn = true;
+  bool _precached = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_precached) return;
+    _precached = true;
+    // Without it the first frames show the panel and bars without art.
+    for (final path in [..._uiImages, UiArt.bar.assetPath]) {
+      precacheImage(AssetImage(path), context);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final panelHeight = constraints.maxHeight * FieldLayout.panelFraction;
-        final field = Size(
-          constraints.maxWidth,
-          constraints.maxHeight - panelHeight,
-        );
         // No Material ancestor: without this, text gets debug underlines.
         return DefaultTextStyle(
           style: _textStyle,
           child: Column(
             children: [
-              SizedBox.fromSize(
-                size: field,
-                child: Stack(
-                  children: [
-                    Positioned.fill(child: widget.gameView),
-                    _timerBadge(field),
-                  ],
-                ),
+              SizedBox(
+                width: constraints.maxWidth,
+                height: constraints.maxHeight - panelHeight,
+                child: _field(),
               ),
               SizedBox(
                 height: panelHeight,
                 width: constraints.maxWidth,
-                child: BottomPanel(
-                  controls: _controls,
-                  doneness: HudPreview.doneness,
-                  targetMin: HudPreview.targetMin,
-                  targetMax: HudPreview.targetMax,
-                  soundOn: _soundOn,
-                  onSoundToggle: () => setState(() => _soundOn = !_soundOn),
-                ),
+                child: _panel(),
               ),
             ],
           ),
@@ -84,17 +94,57 @@ class _GameScreenState extends State<GameScreen> {
     );
   }
 
-  /// Mirrors the streak counter bar in the opposite corner.
-  static Widget _timerBadge(Size field) {
-    const iconFraction = StreakCounterLayout.defaultIconToViewHeight;
-    final margin = field.width * StreakCounterLayout.defaultMarginToViewWidth;
-    final iconHeight = field.height * iconFraction;
-    final height = iconHeight * StreakCounterLayout.defaultBarToIcon;
-    return Positioned(
-      left: margin,
-      top: margin + (iconHeight - height) / 2,
-      height: height,
-      child: const TimerBadge(secondsLeft: HudPreview.secondsLeft),
+  Widget _field() {
+    final b = widget.bindings;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        widget.gameView,
+        ValueListenableBuilder<HudUiState>(
+          valueListenable: b.hud,
+          builder: (context, hud, _) => HudOverlay(state: hud),
+        ),
+        ValueListenableBuilder<AppState>(
+          valueListenable: b.flow,
+          builder: (context, flow, _) => switch (flow) {
+            StartMenu() => ValueListenableBuilder<MenuUiState>(
+              valueListenable: b.menu,
+              builder: (context, menu, _) => StartMenuOverlay(
+                state: menu,
+                onPlay: b.onPlay,
+                onConnectBle: b.onConnectBle,
+              ),
+            ),
+            Playing() || RunSummary() => const SizedBox.shrink(),
+          },
+        ),
+        ValueListenableBuilder<SummaryUiState?>(
+          valueListenable: b.summary,
+          builder: (context, summary, _) => summary == null
+              ? const SizedBox.shrink()
+              : SummaryOverlay(state: summary, onRetry: b.onRetry),
+        ),
+      ],
+    );
+  }
+
+  Widget _panel() {
+    final b = widget.bindings;
+    return ValueListenableBuilder<HudUiState>(
+      valueListenable: b.hud,
+      builder: (context, hud, _) => ValueListenableBuilder<MenuUiState>(
+        valueListenable: b.menu,
+        builder: (context, menu, _) => BottomPanel(
+          doneness: hud.doneness,
+          targetMin: hud.targetMin,
+          targetMax: hud.targetMax,
+          soundOn: _soundOn,
+          onSoundToggle: () => setState(() => _soundOn = !_soundOn),
+          controls: menu.activeInput == InputKind.virtual
+              ? TouchControlsOverlay(_controls)
+              : null,
+        ),
+      ),
     );
   }
 }

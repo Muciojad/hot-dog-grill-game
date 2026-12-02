@@ -57,6 +57,7 @@ class _HotdogAppState extends State<HotdogApp> {
         child: GameScreen(
           gameView: GameWidget(game: widget.app.game, focusNode: _gameFocus),
           touchInput: widget.app.touchInput,
+          bindings: widget.app.screenBindings,
         ),
       ),
     );

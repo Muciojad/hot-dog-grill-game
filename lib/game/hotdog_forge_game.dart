@@ -55,7 +55,8 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
        ),
        super(world: GrillWorld(gravity: Vector2.zero()));
 
-  static const LogicalKeyboardKey _debugToggleKey = LogicalKeyboardKey.f3;
+  static const LogicalKeyboardKey _readoutToggleKey = LogicalKeyboardKey.f3;
+  static const LogicalKeyboardKey _debugDrawToggleKey = LogicalKeyboardKey.f4;
   static const SausageLook _sausageLook = SausageLook();
 
   /// Every sausage lands in the middle of the grill.
@@ -78,8 +79,10 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
 
   GrillWorld get _grillWorld => world as GrillWorld;
 
-  /// F3 debug text (FPS and the run), `null` while debug is off; the app
-  /// draws it above every widget, since Flutter overlays cover the canvas.
+  /// F3 debug text (FPS and the run), `null` while hidden; the app draws it
+  /// above every widget, since Flutter overlays cover the canvas. It does
+  /// not enable Flame's [debugMode] (F4), whose per-component boxes and
+  /// coordinate text would skew the FPS it shows.
   ValueListenable<String?> get debugReadout => _debugReadout;
 
   /// Outside the field frame's rounded corners the app background shows.
@@ -169,7 +172,7 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
       _grillWorld.timeScale = 1;
     }
     super.update(dtc);
-    if (debugMode) {
+    if (_fps.isMounted) {
       _debugReadout.value =
           'FPS ${_fps.fps.toStringAsFixed(0)}\n${runDebugText(_session)}';
     }
@@ -255,9 +258,15 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
     KeyEvent event,
     Set<LogicalKeyboardKey> keysPressed,
   ) {
-    if (event is KeyDownEvent && event.logicalKey == _debugToggleKey) {
-      _toggleDebug();
-      return KeyEventResult.handled;
+    if (event is KeyDownEvent) {
+      if (event.logicalKey == _readoutToggleKey) {
+        _toggleReadout();
+        return KeyEventResult.handled;
+      }
+      if (event.logicalKey == _debugDrawToggleKey) {
+        _toggleDebugDraw();
+        return KeyEventResult.handled;
+      }
     }
     return _keyboard.onKeyEvent(event, keysPressed);
   }
@@ -275,17 +284,20 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
     if (state != AppLifecycleState.resumed) _keyboard.releaseAll();
   }
 
+  void _toggleReadout() {
+    if (_fps.parent != null) {
+      _fps.removeFromParent();
+      _debugReadout.value = null;
+    } else {
+      add(_fps);
+    }
+  }
+
   // Flame copies debugMode to children only when they are added.
-  void _toggleDebug() {
+  void _toggleDebugDraw() {
     final enabled = !debugMode;
     for (final component in descendants(includeSelf: true)) {
       component.debugMode = enabled;
-    }
-    if (enabled) {
-      add(_fps);
-    } else {
-      _fps.removeFromParent();
-      _debugReadout.value = null;
     }
   }
 }

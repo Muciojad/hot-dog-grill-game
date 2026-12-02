@@ -47,7 +47,7 @@
 - BLE i żyroskop są poza Flame (`infrastructure`) — gra widzi tylko `InputLatch.take()`.
 
 ## 7. Debug, audio, testy
-- `debugMode = true` (hitboxy) + `FpsTextComponent`, przełączane z configu/klawisza.
+- Odczyt FPS + stan rundy: F3 (bez `debugMode`, nie zakłóca pomiaru); `debugMode = true` (hitboxy, współrzędne): F4 — mierzy się FPS tylko z wyłączonym F4.
 - Audio: za portem `SfxPort`/`AudioOutput` (`lib/core/audio`); implementacja `FlameAudioOutput` — własny pierścień `AudioPlayer` na dźwięk (limit głosów, `AudioPool` go nie egzekwuje) + `MusicPlaylist`; dźwięki wyzwala `SfxCuer` z `GameEvent` i stanu (drip) — D-038.
 - Testy warstwy gry są opcjonalne (D-014). Jeśli potrzebne: `flame_test` (`testWithGame`) — nowa dev-dependency wymaga zgody użytkownika.
 

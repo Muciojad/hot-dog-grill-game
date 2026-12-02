@@ -334,3 +334,17 @@
 - **Pliki:** .github/workflows/ci_deploy.yml, README.md
 - **Zależy od:** R-020, R-034
 - **DoD:** analyze → test → build web (`--dart-define` z GitHub Secrets, `--base-href`) → Pages. APK jako artefakt jest opcjonalny, bo priorytetem jest Web (D-039). README: GIF/wideo, diagram warstw, opis BLE (zgodność z Triki) i firmware'u, uruchomienie lokalne, jak podłączyć Triki w Chrome.
+
+## Opcjonalne — tylko gdy zajdzie potrzeba
+
+### R-037 [ ] (opcjonalne) Optymalizacja VFX: pula cząsteczek + tańszy żar — Etap opcjonalny
+- **Cel:** zapas wydajności na słabszym sprzęcie (telefon, przeglądarka mobilna). Na desktopie w release stałe 60 FPS (2026-12-02), więc **nie robić bez potwierdzonych spadków** (pomiar: release + F3 przy wyłączonym F4).
+- **Spec:** —
+- **Pliki:** lib/game/components/vfx_manager.dart, spark_particles.dart, vfx_particles.dart, budgeted_particles.dart, lib/game/juice/particle_budget.dart, shaders/coal_bed.frag
+- **Zależy od:** —
+- **DoD:** zmierzony spadek na urządzeniu docelowym (DevTools Performance: CPU vs GPU), potem w kolejności zysku:
+  - Stały komponent na typ efektu z pulą cząsteczek w tablicach (cap z `maxParticles`) zamiast `ParticleSystemComponent` na każdą emisję; brak alokacji `Paint`/`Color`/domknięć per cząsteczka w trakcie gry.
+  - Rysowanie jednym wywołaniem `Canvas.drawAtlas` z gotowych sprite'ów (płomień, iskra, kłąb dymu) zamiast `drawCircle` z gradientem i `BlendMode.plus` per cząsteczka.
+  - Płomienie tłuszczu: jeden emiter na płonącą strefę zamiast emisji per komórka ciepła (dziś zapychają `maxEmitters` i wypierają iskry Flare-Upa); ewentualnie mniejsze `greaseFlamesPerSec`/`burnFlameSizeM`/`flareFlashSizeM` w configu.
+  - `coal_bed.frag`: poświata `haloAt` (12 próbek/piksel) policzona raz przy ładowaniu jako rozmyta maska → 1 próbka.
+  - Wygląd efektów bez zmian wobec obecnego (porównanie na zrzutach).

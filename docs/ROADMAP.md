@@ -285,7 +285,7 @@
 ### R-026 [-] Telemetria + AntiCheatValidator — Etap S8
 - Porzucone decyzją użytkownika (D-039). Sprzątanie resztek (`antiCheat` w configu/specu) → R-035.
 
-### R-028 [ ] Firmware M5Stack Atom Matrix jako „Triki-mimic” (PlatformIO) — Etap S8
+### R-028 [x] Firmware M5Stack Atom Matrix jako „Triki-mimic” (PlatformIO) — Etap S8
 - **Cel:** Atom Matrix na BLE wygląda i nadaje jak kontroler Żabka Triki, więc gra obsługuje go tak samo jak oryginał. Po stronie gry Triki to profil bazowy, a M5Stack tylko go udaje.
 - **Źródło protokołu:** https://github.com/Piwencjusz/zabka-triki-hardware (README, sekcja o protokole BLE; analiza autorów, niezweryfikowana na urządzeniu).
 - **Spec:** §3 pkt 1 (do przepisania w R-034)

@@ -47,6 +47,7 @@
 | D-037 | 2026-12-02 | [arch] [ui] [input] [config] [spec-change] | Feedback: `FeedbackPolicy` (LED + pulsy HUD z jednej definicji), `ControllerFeedbackSink` w routerze, haptyka bez BLE, sekcja `feedback`, retry nie czeka na animację |
 | D-038 | 2026-12-02 | [arch] [config] [spec-change] [gotcha] | Audio: `SfxPort`/`AudioOutput` w core, `SfxCuer` (eventy + drip ∝ ciepło), własny pierścień `AudioPlayer` zamiast `AudioPool`, playlista muzyki, mute w prefs, sekcja `audio`, pitch dripa wypieczony |
 | D-039 | 2026-12-02 | [spec-change] [input] [workflow] | Bez Anti-Cheat; protokół BLE = Żabka Triki (NUS, ramka `22 00`), M5Stack jako Triki-mimic, priorytet Web |
+| D-040 | 2026-12-02 | [ble] [input] [gotcha] | Firmware Triki-mimic: Atom Matrix v1.1 = BMI270 przez M5Unified, LED przez FastLED (M5Unified myli płytkę), komendy RX także jako tekst hex |
 
 ## Wpisy
 
@@ -254,3 +255,8 @@
 
   Skan po nazwie z prefiksem `Triki`. Firmware M5Stack (R-028) udaje Triki: nazwa `Triki-M5`, ten sam protokół. LED to rozszerzenie (opcode `0xF0`+stan) wysyłane tylko do Triki-mimic. Kolejność prac: R-028 → R-034 (gra: profil Triki + przycisk Connect na Web) → R-035 → R-027.
 - **Konsekwencje:** protokół pochodzi z analizy osób trzecich i nie był weryfikowany na sprzęcie. Znaczenie bajtów komendy startowej, orientacja osi i komendy LED/wibracji oryginału są nieznane. Do potwierdzenia na Triki, jeśli będzie dostępny. Bez `seqNum`/timestamp czas liczy się z przyjścia notyfikacji. §3 specu do przepisania w R-034. APK opcjonalny.
+
+### D-040 · 2026-12-02 · [ble] [input] [gotcha] Firmware Triki-mimic: BMI270 przez M5Unified, LED przez FastLED, komendy hex-tekst
+- **Kontekst:** R-028 na sprzęcie. Atom Matrix v1.1 ma **BMI270** (`0x68`, ID `0x24` w rej. `0x00`), a nie MPU6886. BMI270 wymaga wgrania bloba konfiguracyjnego. M5Unified rozpoznaje płytkę błędnie (`board id 130`, heurystyka pojemności G27) i jego `M5.Led` się nie inicjalizuje. nRF Connect (wersja użytkownika) wysyła wpisane wartości jako tekst ASCII.
+- **Decyzja:** IMU i przycisk obsługuje `M5Unified@0.2.29` (+`M5GFX@0.2.36`), z autodetekcją BMI270/MPU6886. Wartości fizyczne są przeliczane na skalę Triki z nasyceniem `int16` (gyro obcięte przy ±250 °/s). Matrycą LED steruje `FastLED@3.6.0` (`WS2812`, `GRB`, G27), a `M5.Led` nie jest używane. RX przyjmuje też komendy w postaci tekstu hex (`201000D007680003`, `F002`). Formaty nie kolidują, bo komendy binarne zawierają bajty spoza ASCII. Na Serial lecą logi diagnostyczne (RX, `TX n frames/s`).
+- **Konsekwencje:** osie z M5Unified (pomiary w `firmware/README.md`): +Z wychodzi z tyłu płytki, +Y wskazuje od strony USB. Mapowanie osi na Triki jest tożsamościowe, do ustalenia w R-034 (`kGyroAxisMap`/`kAccelAxisMap`). Zmierzone ok. 100 ramek/s. Flash zajęty w ~58%.

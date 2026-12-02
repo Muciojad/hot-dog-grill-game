@@ -168,6 +168,23 @@
 - **Flame (D-019):** lot = `MoveEffect` + `EffectController(duration: z configu)`; restart = `RunSession.restart()` + reset body, bez przebudowy gry.
 - **Decyzje:** D-014
 
+### R-030 [x] Kadr gry 9:16 (letterbox) — Etap S5
+- **Cel:** content gry zawsze 9:16 na każdej platformie (także Web); skaluje się do rozmiaru okna, reszta to puste tło strony.
+- **Spec:** §2.1 (Kadr)
+- **Pliki:** lib/app/*, lib/game/hotdog_forge_game.dart
+- **DoD:** `GameWidget` (i przyszłe overlaye HUD) w kontenerze `AspectRatio(9/16)` wyśrodkowanym w oknie, dopasowanym „contain”; szerokie okno → pasy po bokach, wąskie/wysokie → pasy u góry/dołu; tło poza kadrem neutralne; kamera i węgle liczone względem kadru, nie okna; resize okna bez zniekształceń; sprawdzone w Chrome przy kilku proporcjach okna.
+- **Uwagi:** mockup `art_src/look-reference.png` (1152×2048) jest 9:16 — HUD z R-020 projektowany pod ten kadr.
+- **Decyzje:** D-026
+
+### R-029 [ ] Żar v2: shader węgli wg mockupu — Etap S5
+- **Cel:** zastąpić rozciągnięte `flame_glow` shaderem, w którym żarzą się same węgle (szczeliny/krawędzie) wg pola ciepła, jak na `art_src/look-reference.png`.
+- **Spec:** §2.2; D-025 (do zastąpienia)
+- **Pliki:** shaders/coal_bed.frag, lib/game/components/coal_bed_component.dart, lib/game/view_mapping.dart, assets/images/ (nowy asset węgli), test/game/view_mapping_test.dart
+- **Zależy od:** R-030 (asset 9:16 = kadr)
+- **DoD:** jeden asset docelowy `art_src/raw/coals-burning.png` (1152×2048, kolorowy, rozżarzony); shader wyprowadza z niego wersję zimną (odbarwienie/przyciemnienie) i maskę „gorąca” piksela; ujawnianie żaru progiem zapłonu (najpierw czerwone szczeliny, żółte płomienie z assetu dopiero przy wysokim cieple) — bez widocznych pionowych pasów komórek; wolne migotanie szumem w czasie; telegraph = narastające rozżarzanie strefy, active = pełny żółty żar; 16 komórek w uniformach `vec4`; logika intensywności w czystym Darcie (`view_mapping.dart`, testy); stałe wyglądu w `lib/game`; brak alokacji `ColorFilter`/`Paint` co klatkę; działa na Web i Androidzie.
+- **Flame (D-019):** `FragmentProgram.fromAsset` w `onLoad`, rysowanie `canvas.drawRect` z `Paint()..shader`.
+- **Uwagi:** iskry/żarzące się drobiny w R-023 proceduralnie (`ParticleSystemComponent` + `ComputedParticle`), nie z `spark_sheet` — decyzja przy R-023.
+
 ## Etap S6 — UI (idiomatyczne MVP)
 
 ### R-019 [ ] Presentery Menu / HUD / Summary + przepływ AppState — Etap S6

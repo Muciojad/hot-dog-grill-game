@@ -27,12 +27,45 @@ abstract final class ArtMetrics {
   static const double sausageOpaqueHeight = 397 / 512;
   static const double sausageHeightToWidth = 397 / 75;
 
-  /// `grill_grate.png`: inner opening 800 px wide, outer frame 892×574 px,
-  /// all of 1024×1024.
-  static const double grateInnerWidth = 800 / 1024;
-  static const double grateOuterWidth = 892 / 1024;
-  static const double grateOuterHeight = 574 / 1024;
+  /// `grill_grate.png` is 1152×2048 (9:16) and fills the whole game frame:
+  /// opening between the side rails 1004 px wide and centred, frame from
+  /// y = 97 to y = 1688 px; the margin below is left for the HUD.
+  static const double grateAspect = 1152 / 2048;
+  static const double grateInnerWidth = 1004 / 1152;
+  static const double grateFrameTop = 97 / 2048;
+  static const double grateFrameBottom = 1688 / 2048;
+}
 
-  /// Side of the grate sprite whose inner opening spans [grillWidth].
-  static double grateSideFor(double grillWidth) => grillWidth / grateInnerWidth;
+/// World placement of the grate sprite, which is also the whole visible
+/// world: its opening spans the walls (`±grillWidth / 2`) and its frame is
+/// centred on `y = 0`, where the sausage rolls.
+final class GrateLayout {
+  factory GrateLayout(double grillWidth) {
+    final width = grillWidth / ArtMetrics.grateInnerWidth;
+    final height = width / ArtMetrics.grateAspect;
+    const frameMid = (ArtMetrics.grateFrameTop + ArtMetrics.grateFrameBottom) / 2;
+    return GrateLayout._(
+      width: width,
+      height: height,
+      centerY: height * (0.5 - frameMid),
+      frameHeight:
+          height * (ArtMetrics.grateFrameBottom - ArtMetrics.grateFrameTop),
+    );
+  }
+
+  const GrateLayout._({
+    required this.width,
+    required this.height,
+    required this.centerY,
+    required this.frameHeight,
+  });
+
+  final double width;
+  final double height;
+
+  /// Sprite centre below the origin (Flame's `y` grows downwards).
+  final double centerY;
+
+  /// Height of the grate frame, from the top bar to the bottom one.
+  final double frameHeight;
 }

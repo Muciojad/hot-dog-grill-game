@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app/app_bootstrap.dart';
 import 'app/app_env.dart';
+import 'app/game_frame.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -50,7 +51,10 @@ class _HotdogAppState extends State<HotdogApp> {
       title: HotdogApp.title,
       debugShowCheckedModeBanner: false,
       theme: ThemeData.dark(),
-      home: GameWidget(game: widget.app.game, focusNode: _gameFocus),
+      color: GameFrame.background,
+      home: GameFrame(
+        child: GameWidget(game: widget.app.game, focusNode: _gameFocus),
+      ),
     );
   }
 }

@@ -33,6 +33,7 @@
 | D-023 | 2026-12-01 | [arch] [ble] [input] [config] [spec-change] | `BleFrameDecoder` z resync po `bleStaleResyncCount`, seam `BleCentral`, flow łączenia bez auto-retry |
 | D-024 | 2026-12-01 | [arch] [config] [input] [ui] [spec-change] [gotcha] | Świat Forge2D w metrach (`grillWidthM`, `maxFrameDtSec`), masa 1 kg, kapsuła wg `ArtMetrics`, `ActiveInputRouter` |
 | D-025 | 2026-12-01 | [arch] [input] [ui] | Gra na wąskich interfejsach (`InputSnapshotReader`, `LoopDriven`), wygląd żaru/parówki w `view_mapping.dart` (stałe w `lib/game`) |
+| D-026 | 2026-12-02 | [arch] [ui] [spec-change] | Kadr 9:16 przez `GameFrame` (Flutter), ruszt 9:16 = cały widok kamery (`GrateLayout`) |
 
 ## Wpisy
 
@@ -160,3 +161,8 @@
 - **Kontekst:** R-017 — gra miała tykać `RunSession` i pokazywać żar/doneness; konstruktor gry brał konkretne `ActiveInputRouter`/`InputSourceSelector`, a komponenty Flame nie mają testów (D-014).
 - **Decyzja:** w `core` wąskie interfejsy `InputSnapshotReader` (`take()`) i `LoopDriven` (`advance(dt)`, implementują go `FrameDrivenInput` i selektor); gra dostaje `RunSession` z `AppBootstrap` (`Random()` bez ziarna tylko w composition root) i listę zegarów wejścia w kolejności (klawiatura przed selektorem). Mapowanie stan → wygląd w czystym Darcie `lib/game/view_mapping.dart` (testowane): glow 0 → `restOpacity` przy `baseHeat` → 1 przy `baseHeat × flareUpHeatMultiplier`; telegraph = puls ×3 ze smoothstep strefy; cooked 100% przy `targetMin`, burnt narasta od środka okna do 40% przy `targetMax`, 100% po nim. Stałe wyglądu w `lib/game` (nie `GameConfig`) — do ewentualnego przeniesienia do `juice` w R-023. `RunSession.sausageHeat` (0 poza smażeniem) dla debug-tekstu F3.
 - **Konsekwencje:** wygląd żaru/flary oceniony przez użytkownika jako zły — do przeróbki wg mockupu referencyjnego; `CoalBedComponent` alokuje `ColorFilter` co klatkę w strefie flary (do cache przy przeróbce). Tłumienie parówki ustawiane na `SausageSpawned`.
+
+### D-026 · 2026-12-02 · [arch] [ui] [spec-change] Kadr gry 9:16 i ruszt jako cały widok
+- **Kontekst:** R-030 — użytkownik: gra zawsze 9:16 (także Web), reszta okna = puste tło; nowy asset `grill_grate.png` 1152×2048 (9:16) z miejscem na HUD pod ramą.
+- **Decyzja:** letterbox w Flutterze, nie w kamerze Flame: `GameFrame` (`lib/app`) = `ColoredBox(#101010)` → `Center` → `AspectRatio(9/16)` → `GameWidget`, więc overlaye HUD/kontrolki (R-020) też siedzą w kadrze. Ruszt wypełnia cały widok: `GrateLayout` (`lib/game/game_assets.dart`) — otwór (1004/1152) = `grillWidthM`, środek ramy (y 97–1688 z 2048) w `y = 0`; kamera `visibleGameSize` = sprite, `position` = środek sprite'a. Proporcja i kolor kadru to stałe układu (nie `GameConfig`); test pilnuje `GameFrame.aspectRatio == ArtMetrics.grateAspect` i wymiarów PNG. §2.1 specu uzupełniony o kadr.
+- **Konsekwencje:** podmiana assetu rusztu ⇒ ponowny pomiar `ArtMetrics` (test PNG to wyłapie dla proporcji/szerokości otworu). Na wysokich telefonach cienkie pasy góra/dół. Dotyk w pasach letterboxu nie trafia do gry. `flame_glow` rozciągnięty na wysoką ramę wygląda jeszcze gorzej — do usunięcia w R-029; parówka wizualnie mała względem nowego rusztu (strojenie wyglądu później).

@@ -47,12 +47,11 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
   Future<void> onLoad() async {
     await super.onLoad();
     final grillWidth = _config.physics.grillWidthM;
-    // The whole grate frame stays visible whatever the screen proportions.
-    final grateSide = ArtMetrics.grateSideFor(grillWidth);
-    camera.viewfinder.visibleGameSize = Vector2(
-      grateSide * ArtMetrics.grateOuterWidth,
-      grateSide * ArtMetrics.grateOuterHeight,
-    );
+    // The app frames the game at the grate's 9:16, so the grate fills it.
+    final grate = GrateLayout(grillWidth);
+    camera.viewfinder
+      ..visibleGameSize = Vector2(grate.width, grate.height)
+      ..position = Vector2(0, grate.centerY);
     await images.loadAll(GameAssets.preload);
 
     final sausage = SausageBodyComponent(
@@ -61,12 +60,12 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
     );
     await world.addAll([
       GrillBackgroundComponent(
-        grillWidth: grillWidth,
+        grate: grate,
         coalGlow: CoalBedComponent(
           session: _session,
           heat: _config.heat,
           grillWidth: grillWidth,
-          height: grateSide * ArtMetrics.grateOuterHeight,
+          height: grate.frameHeight,
         ),
       ),
       GrillWallsComponent(_config.physics),

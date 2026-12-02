@@ -6,13 +6,13 @@ import '../game_assets.dart';
 import '../hotdog_forge_game.dart';
 
 /// Coal bed covering the whole visible world, then [_coalGlow], with the
-/// grate on top whose inner opening spans exactly the walls (`±grillWidth / 2`).
+/// grate on top placed by [GrateLayout].
 final class GrillBackgroundComponent extends Component
     with HasGameReference<HotdogForgeGame> {
-  GrillBackgroundComponent({required this._grillWidth, required this._coalGlow})
+  GrillBackgroundComponent({required this._grate, required this._coalGlow})
     : super(priority: -1);
 
-  final double _grillWidth;
+  final GrateLayout _grate;
   final Component _coalGlow;
   late final SpriteComponent _coals;
   double _coalsSide = 0;
@@ -25,7 +25,8 @@ final class GrillBackgroundComponent extends Component
     );
     final grate = SpriteComponent(
       sprite: Sprite(game.images.fromCache(GameAssets.grillGrate)),
-      size: Vector2.all(ArtMetrics.grateSideFor(_grillWidth)),
+      size: Vector2(_grate.width, _grate.height),
+      position: Vector2(0, _grate.centerY),
       anchor: Anchor.center,
     );
     await addAll([_coals, _coalGlow, grate]);

@@ -4,16 +4,17 @@
 _Ostatnia aktualizacja: 2026-12-02_
 
 ## ▶ Następny krok
-- **Task:** `R-026` — Telemetria + AntiCheatValidator (etap S8)
-- **Szczegóły:** `docs/ROADMAP.md` → `### R-026`
+- **Task:** `R-028` — Firmware M5Stack Atom Matrix jako Triki-mimic (etap S8, D-039)
+- **Szczegóły:** `docs/ROADMAP.md` → `### R-028`
 - **W toku / przerwane:** —
 - **Otwarte pytania do użytkownika (PRZYPOMNIJ na starcie sesji):** źródła/licencje dźwięków do `assets/audio/CREDITS.md` (TODO); odsłuch R-025 (balans dripa, głośność flary, przerwa między utworami) i audio na Androidzie niesprawdzone; playtest ostrego tłuszczu (R-033: zapłon 1.25 → 1.0 s, ×3.0 → ×3.5, cap 6.5) — czy panika jest właściwa; ewentualne `required` dla `RoundParams.grease` (sugestia review, D-036); playtest R-024 — czy pulsowanie paska/timera, wejście podsumowania i progi danger (2.5× ciepła, 1.5 s) dobrze się czują; wibracje Android i LED M5Stack niesprawdzone na sprzęcie.
 - **Kierunek wyglądu:** mockup `art_src/look-reference.png` (9:16); żar = shader `coal_bed.frag` (strojenie w `CoalShaderTuning`); iskry proceduralne i ogień = `SparkParticles`/`VfxParticles` (strojenie w `juice`, wygląd w `VfxLook`); fioletowy glif współrzędnych sprite'ów parówki w F3 — do decyzji (`debugCoordinatesPrecision = null`).
 
 ## ⏭ Kolejka (max 5, kolejność = priorytet)
-- `R-026` — Telemetria + AntiCheatValidator
-- `R-027` — CI/CD: Web → GitHub Pages + APK + README
-- `R-028` — Firmware M5Stack Atom Matrix (PlatformIO)
+- `R-028` — Firmware M5Stack jako Triki-mimic (NUS, nazwa `Triki-M5`)
+- `R-034` — Gra: profil BLE Triki + przycisk „Connect controller” na Web
+- `R-035` — Usunięcie Anti-Cheat z configu i specu
+- `R-027` — CI/CD: Web → GitHub Pages (+ APK opcjonalnie) + README
 
 ## ✅ Ostatnio zrobione (max 5, najnowsze na górze; starsze → `git log`)
 - 2026-12-02 · `R-025` · audio: `flame_audio`, MP3 z `art_src/sfx-raw` (`tool/prepare_audio.sh`, drip w 5 wariantach pitchu ±10%), `SfxCuer` (flara/zapłon z odstępem, spalenie, ding przy dolocie, drip ∝ ciepło), pierścień 3 głosów na dźwięk, playlista 1→2→pętla od pierwszego gestu (też menu, pauza w tle, ponowienie po odmowie przeglądarki), mute zapisywany w prefs; sekcja `audio` w configu · ~46 nowych testów (playlista/mute/config) · decyzje: D-038

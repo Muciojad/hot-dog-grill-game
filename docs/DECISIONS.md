@@ -46,6 +46,7 @@
 | D-036 | 2026-12-02 | [sim] [config] [spec-change] [arch] | Tłuszcz: `GreaseField` (paliwo → zapłon → ogień/wypalenie) w `HeatField`, ostre liczby (×3–3.5, zapłon 1.25→1.0 s), cap `min(flare·grease, 6.5)`, `GreaseIgnited` + płomienie |
 | D-037 | 2026-12-02 | [arch] [ui] [input] [config] [spec-change] | Feedback: `FeedbackPolicy` (LED + pulsy HUD z jednej definicji), `ControllerFeedbackSink` w routerze, haptyka bez BLE, sekcja `feedback`, retry nie czeka na animację |
 | D-038 | 2026-12-02 | [arch] [config] [spec-change] [gotcha] | Audio: `SfxPort`/`AudioOutput` w core, `SfxCuer` (eventy + drip ∝ ciepło), własny pierścień `AudioPlayer` zamiast `AudioPool`, playlista muzyki, mute w prefs, sekcja `audio`, pitch dripa wypieczony |
+| D-039 | 2026-12-02 | [spec-change] [input] [workflow] | Bez Anti-Cheat; protokół BLE = Żabka Triki (NUS, ramka `22 00`), M5Stack jako Triki-mimic, priorytet Web |
 
 ## Wpisy
 
@@ -242,3 +243,14 @@
 - **Kontekst:** R-025 — dźwięki od użytkownika (`art_src/sfx-raw`, `sfx-desc.txt`): playlista 2 utworów, flara, spalenie, ding licznika, drip tłuszczu z pitchem ±10%, max 3 głosy na dźwięk; brak pliku pętli skwierczenia z roadmapy.
 - **Decyzja:** `lib/core/audio`: `SfxCue`, `SfxPort` (gra), `AudioOutput` (+ `startMusic`/`setMuted`/`setActive`), `SfxDirector` (flara i `GreaseIgnited` → `fireBurst`, tylko `RunFailed(burnt)` → `sausageIgnite`), `SoundSettingsStore`. `SfxCuer` (`lib/game/juice`): odstęp `fireMinGapSec`, drip jako emisja stanu w `Grilling` (`dripsPerSecAtBaseHeat × heat/baseHeat`, cap `maxDripsPerSec`, max 1 na klatkę) — zamiast pętli skwierczenia; ding w `_onSausageArrived`. `FlameAudioOutput`: pierścień `maxVoicesPerCue` `AudioPlayer` na dźwięk (najstarszy ustępuje) — **`AudioPool` nie ogranicza liczby graczy** (gotcha). Pitch dripa = 5 wypieczonych wariantów (`tool/prepare_audio.sh`), bo na Webie `playbackRate` zachowuje wysokość. Muzyka: `MusicPlaylist` 1→2→pętla od pierwszego gestu (`AudioActivityScope`: pointer-up / klawisz), też w menu, pauza w tle, odrzucone `play()` ponawiane przy kolejnym geście. Mute = głośność 0 (playlista gra dalej), zapis w prefs (`audio.soundOn.v1`). Brak/uszkodzony asset nie blokuje startu. Nowa wymagana sekcja `audio` (§4.1). Testy tylko playlista/mute/config (decyzja użytkownika).
 - **Konsekwencje:** live JSON w RuntimeDeck musi mieć `audio`. Źródła WAV w `art_src/` (gitignore) — MP3 regenerowane skryptem. `CREDITS.md` ma TODO licencji. Do rozważenia (review): górny limit `maxVoicesPerCue`, rozdzielenie `AudioOutput` na SFX/muzykę, gdy urośnie. Nieprzetestowane na Androidzie (lowLatency/SoundPool).
+
+### D-039 · 2026-12-02 · [spec-change] [input] [workflow] Bez Anti-Cheat; protokół BLE = Triki; priorytet Web
+- **Kontekst:** decyzja użytkownika. Anti-Cheat i telemetria są zbędne. Rekruterzy mają kontrolery Żabka Triki, więc gra na GitHub Pages powinna obsłużyć oryginalny Triki. Testy będą głównie na Web, a APK może nie powstać.
+- **Decyzja:** R-026 porzucone, resztki `antiCheat` usuwa R-035 (zmiana testów configu uzasadniona tą zmianą specu). Własny protokół z R-014 (custom UUID-y, ramka z `timestamp`/`seqNum`, skala ×1000) zastępuje protokół Triki wg https://github.com/Piwencjusz/zabka-triki-hardware:
+  - NUS: usługa `6e400001-b5a3-f393-e0a9-e50e24dcca9e`, RX `…0002` (write), TX `…0003` (notify);
+  - start streamingu zapisem `20 10 00 D0 07 68 00 03` na RX;
+  - ramka 14 B: `22 00` + `int16` LE gyroXYZ, accelXYZ;
+  - skala 131 LSB/(°/s) i 2048 LSB/g, ok. 104 Hz, ramki seriami.
+
+  Skan po nazwie z prefiksem `Triki`. Firmware M5Stack (R-028) udaje Triki: nazwa `Triki-M5`, ten sam protokół. LED to rozszerzenie (opcode `0xF0`+stan) wysyłane tylko do Triki-mimic. Kolejność prac: R-028 → R-034 (gra: profil Triki + przycisk Connect na Web) → R-035 → R-027.
+- **Konsekwencje:** protokół pochodzi z analizy osób trzecich i nie był weryfikowany na sprzęcie. Znaczenie bajtów komendy startowej, orientacja osi i komendy LED/wibracji oryginału są nieznane. Do potwierdzenia na Triki, jeśli będzie dostępny. Bez `seqNum`/timestamp czas liczy się z przyjścia notyfikacji. §3 specu do przepisania w R-034. APK opcjonalny.

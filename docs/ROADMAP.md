@@ -274,25 +274,57 @@
 - **Decyzje:** D-007
 - **Uwagi (z R-018):** SFX pakowania w `HotdogForgeGame._onSausageArrived` (dolot do licznika), nie na `Packed`.
 
-## Etap S8 — Anti-Cheat, firmware, CI/CD
+## Etap S8 — Kontroler Triki, firmware, CI/CD (D-039)
 
-### R-026 [ ] Telemetria + AntiCheatValidator — Etap S8
-- **Cel:** deterministyczna weryfikacja runu + dyskretny badge w podsumowaniu.
-- **Spec:** §1, §3 (`seqNum`), §4.1 (`antiCheat`), §2.6
-- **Pliki:** lib/core/anticheat/{telemetry.dart, anticheat_validator.dart}, test/core/anticheat_validator_test.dart
-- **Zależy od:** R-010, R-014
-- **DoD:** reguły: kadencja Push ≤ `maxPushCadenceHz`, runda ≥ `minRoundDurationMs`, integralność wysmażenia (rekonstrukcja z telemetrii ± tolerancja), wariancja gyro dla BLE, ciągłość `seqNum`; wynik sealed `Verified | Suspicious(reasons)`; progi tylko z configu; testy każdej reguły na granicy.
+### R-026 [-] Telemetria + AntiCheatValidator — Etap S8
+- Porzucone decyzją użytkownika (D-039). Sprzątanie resztek (`antiCheat` w configu/specu) → R-035.
+
+### R-028 [ ] Firmware M5Stack Atom Matrix jako „Triki-mimic” (PlatformIO) — Etap S8
+- **Cel:** Atom Matrix na BLE wygląda i nadaje jak kontroler Żabka Triki, więc gra obsługuje go tak samo jak oryginał. Po stronie gry Triki to profil bazowy, a M5Stack tylko go udaje.
+- **Źródło protokołu:** https://github.com/Piwencjusz/zabka-triki-hardware (README, sekcja o protokole BLE; analiza autorów, niezweryfikowana na urządzeniu).
+- **Spec:** §3 pkt 1 (do przepisania w R-034)
+- **Pliki:** firmware/platformio.ini, firmware/src/main.cpp, firmware/include/triki_protocol.h, firmware/README.md
+- **DoD:**
+  - Nazwa w advertisingu zawiera `Triki`, np. `Triki-M5`. Ma się mieścić w pakiecie advertisingu razem z UUID usługi, ewentualnie w scan response.
+  - NimBLE z Nordic UART Service. Usługa `6e400001-b5a3-f393-e0a9-e50e24dcca9e`, RX (Write / Write Without Response) `6e400002-…`, TX (Notify) `6e400003-…`.
+  - Streaming rusza dopiero po zapisie na RX komendy startowej `20 10 00 D0 07 68 00 03`. Do tego czasu urządzenie milczy, jak Triki.
+  - Ramka TX ma 14 B: nagłówek `22 00`, potem `int16` LE kolejno gyroX, gyroY, gyroZ, accelX, accelY, accelZ.
+  - Skala jak w Triki: 131 LSB/(°/s) i 2048 LSB/g. MPU6886 ustawiony na ±250 dps i ±16 g, więc surowe wartości mają tę samą skalę.
+  - Osie przemapowane tak, żeby trzymanie Atoma odpowiadało trzymaniu Triki. Mapowanie opisać w README firmware'u.
+  - Częstotliwość ok. 100 Hz (Triki ok. 104 Hz, ramki przychodzą seriami). Dopuszczalne kilka ramek w jednym oknie połączenia.
+  - LED: rozszerzenie spoza protokołu Triki. Na RX osobny opcode (np. `0xF0` + bajt stanu 0..3) zmienia kolor matrycy 5×5: 0 niebieski, 1 pomarańczowy, 2 zielony, 3 czerwony. Nieznane komendy firmware ignoruje.
+  - Przycisk Atoma (opcjonalnie): lokalny test LED/IMU. Nie dodaje pól do ramki, żeby nie odbiegać od formatu Triki.
+  - Po rozłączeniu urządzenie wraca do advertisingu, a streaming się zatrzymuje.
+  - Ręczny test: nRF Connect / Chrome `about:bluetooth-internals` widzi nazwę z `Triki`, po komendzie startowej przychodzą ramki `22 00`.
+- **Decyzje:** D-039
+
+### R-034 [ ] Gra: profil BLE Triki + działający „Connect controller” na Web — Etap S8
+- **Cel:** na Web (Chrome/Edge, GitHub Pages) menu zawsze pokazuje „CONNECT CONTROLLER”. Gra łączy się z urządzeniem z `Triki` w nazwie, czyli z oryginalnym Triki albo Triki-mimic z R-028, i steruje nim parówką.
+- **Spec:** §3 (przepisać na protokół Triki), §2.4 (gesty)
+- **Pliki:** lib/core/input/{ble_protocol.dart, ble_imu_packet_parser.dart, ble_frame_decoder.dart, ble_seq_tracker.dart, input_source_selector.dart}, lib/infrastructure/input/{ble_central.dart, ble_triki_simulator_input.dart, input_capabilities_probe.dart}, ich testy, PROJECT_SPEC.md §3
+- **Zależy od:** R-028 do testów na sprzęcie. Parser i flow da się zrobić wcześniej na testach jednostkowych.
+- **DoD:**
+  - **Przycisk Web:** zdiagnozować, dlaczego `canOfferBle` bywa `false`. Podejrzani: `getBluetoothAvailabilityState` przekracza timeout albo zwraca `unsupported`/`unknown` w Chrome, `lock()` przed menu, `bleTimeout` w configu. Na Web przycisk opierać na samym `navigator.bluetooth` (bez stanu adaptera), a błędy pokazywać dopiero po kliknięciu. Bez Web Bluetooth (Firefox/Safari) przycisk ukryty albo wyłączony z podpowiedzią.
+  - **Skan:** filtr `namePrefix: 'Triki'` i NUS w `optionalServices`, bo Triki może nie ogłaszać UUID usługi, a Web Bluetooth wymaga usługi w optional, żeby ją potem otworzyć. Na Androidzie ten sam filtr po nazwie.
+  - **Sesja:** connect → discover NUS → subscribe TX → zapis komendy startowej na RX. Po rozłączeniu bez zmian względem R-015, czyli fallback i RECONNECT.
+  - **Parser:** ramka `22 00` + 6×`int16` LE. Przelicza na g (÷2048) i rad/s (÷131 → °/s → rad/s). Ramki z innym nagłówkiem albo długością ignoruje bez błędu. Kilka ramek w jednej notyfikacji, o ile wystąpią, tnie po 14 B.
+  - **Czas i kolejność:** protokół Triki nie ma `timestamp`/`seqNum`, więc liczy je z czasu przyjścia. `BleSeqTracker` usunąć albo zastąpić licznikiem lokalnym.
+  - **Gesty:** tilt i Push z osi Triki. Progi i mapowanie osi w `input` w configu, nic na sztywno. Kalibracja na Triki-mimic.
+  - **LED:** zapis opcode `0xF0`+stan tylko do urządzenia, które go obsługuje (nazwa `Triki-M5`). Do oryginalnego Triki nic poza komendą startową. Sposób wykrycia do uzgodnienia w planie.
+  - Testy: parser (poprawne, krótkie, zły nagłówek, sklejone ramki), skala, filtr nazwy, sekwencja startowa (fake central), widoczność przycisku na Web.
+  - Ręczny test w Chrome na Triki-mimic, a jeśli się da, na oryginalnym Triki.
+- **Decyzje:** D-039
+
+### R-035 [ ] Usunięcie Anti-Cheat z configu i specu — Etap S8
+- **Cel:** zero martwego kodu po porzuceniu R-026.
+- **Spec:** §1, §2.6, §4.1 (`antiCheat`)
+- **Pliki:** lib/config/{anti_cheat_config.dart, game_config.dart, input_config.dart}, assets/config/grill_config.json, test/config/game_config_test.dart, PROJECT_SPEC.md
+- **DoD:** sekcja `antiCheat` usunięta z JSON, §4.1 i `GameConfig`. Zmiana testów configu jest uzasadniona zmianą specu (zgoda: D-039). Do ustalenia: czy live config z polem `antiCheat` ma być tolerowany. Notatka o wklejeniu nowego JSON do RuntimeDeck. Można zrobić razem z R-034, jeśli diff się zmieści.
+- **Decyzje:** D-039
 
 ### R-027 [ ] CI/CD: Web → GitHub Pages + APK + README — Etap S8
 - **Cel:** push na `main` publikuje grę; README prezentuje projekt rekruterom.
 - **Spec:** §5 (`ci_deploy.yml`)
 - **Pliki:** .github/workflows/ci_deploy.yml, README.md
-- **Zależy od:** R-020
-- **DoD:** analyze → test → build web (`--dart-define` z GitHub Secrets, `--base-href`) → Pages; APK jako artefakt; README: GIF/wideo, diagram warstw, opis BLE i firmware, uruchomienie lokalne.
-
-### R-028 [ ] Firmware M5Stack Atom Matrix (PlatformIO) — Etap S8
-- **Cel:** kontroler wysyła 14-bajtowe ramki IMU ~50 Hz i pokazuje stan gry na matrycy 5×5.
-- **Spec:** §3 pkt 1
-- **Pliki:** firmware/platformio.ini, firmware/src/main.cpp, firmware/include/ble_protocol.h, firmware/README.md
-- **Zależy od:** R-014 (UUID-y i format wspólne z `ble_protocol.dart`)
-- **DoD:** NimBLE GATT server z Service UUID z R-014; Notify 14 B little-endian (MPU6886, skala ×1000, timestamp, seqNum); Write Without Response → kolory LED (0 niebieski, 1 pomarańczowy, 2 zielony, 3 czerwony); opcjonalnie przycisk jako Push; połączenie z Chrome (Web Bluetooth) i Androidem.
+- **Zależy od:** R-020, R-034
+- **DoD:** analyze → test → build web (`--dart-define` z GitHub Secrets, `--base-href`) → Pages. APK jako artefakt jest opcjonalny, bo priorytetem jest Web (D-039). README: GIF/wideo, diagram warstw, opis BLE (zgodność z Triki) i firmware'u, uruchomienie lokalne, jak podłączyć Triki w Chrome.

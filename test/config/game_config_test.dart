@@ -54,7 +54,9 @@ void main() {
       expect(config.physics.grillWidthM, 10.0);
       expect(config.physics.maxFrameDtSec, 0.05);
       expect(config.difficulty.maxRoundForFullScale, 30);
-      expect(config.difficulty.targetMinRange, const Range(0.68, 0.87));
+      expect(config.difficulty.windowBounds, const Range(0.65, 0.90));
+      expect(config.difficulty.windowWidthMinRange, const Range(0.21, 0.04));
+      expect(config.difficulty.windowWidthMaxRange, const Range(0.25, 0.09));
       expect(config.difficulty.roundTimeLimitRangeSec, const Range(11.0, 5.5));
       expect(config.antiCheat.minRoundDurationMs, 900);
       expect(config.antiCheat.minHardwareGyroVariance, 0.00001);
@@ -322,6 +324,19 @@ void main() {
       );
     });
 
+    test('missing windowBounds → MissingField (no legacy fallback)', () {
+      final json = _validJson();
+      _section(json, 'difficulty')
+        ..remove('windowBounds')
+        ..['targetMinRange'] = <Object?>[0.68, 0.87]
+        ..['targetMaxRange'] = <Object?>[1.00, 0.96];
+
+      expect(
+        _errorOf(GameConfig.fromJson(json)),
+        _errorAt<MissingField>('difficulty.windowBounds'),
+      );
+    });
+
     test('section that is not an object → WrongType', () {
       final json = _validJson()..['physics'] = 5;
 
@@ -472,6 +487,9 @@ void main() {
       ('difficulty', 'breathWaveAmplitude', 0.5),
       ('difficulty', 'noiseSpeedRange', <Object?>[0, 0]),
       ('difficulty', 'linearDampingRange', <Object?>[0, 0]),
+      ('difficulty', 'windowBounds', <Object?>[0, 1]),
+      ('difficulty', 'windowWidthMinRange', <Object?>[0.25, 0.09]),
+      ('difficulty', 'windowWidthMaxRange', <Object?>[0.25, 0.25]),
       ('antiCheat', 'minRoundDurationMs', 0),
       ('antiCheat', 'cookIntegrityTolerance', 0.99),
       ('antiCheat', 'minHardwareGyroVariance', 0),
@@ -564,15 +582,33 @@ void main() {
       ),
       (
         'difficulty',
-        'targetMaxRange',
-        <Object?>[1.01, 0.96],
-        'difficulty.targetMaxRange[0]',
+        'windowBounds',
+        <Object?>[0.65, 1.01],
+        'difficulty.windowBounds[1]',
       ),
       (
         'difficulty',
-        'targetMinRange',
-        <Object?>[-0.01, 0.87],
-        'difficulty.targetMinRange[0]',
+        'windowBounds',
+        <Object?>[-0.01, 0.90],
+        'difficulty.windowBounds[0]',
+      ),
+      (
+        'difficulty',
+        'windowWidthMinRange',
+        <Object?>[0.21, 0],
+        'difficulty.windowWidthMinRange[1]',
+      ),
+      (
+        'difficulty',
+        'windowWidthMinRange',
+        <Object?>[-0.01, 0.04],
+        'difficulty.windowWidthMinRange[0]',
+      ),
+      (
+        'difficulty',
+        'windowWidthMaxRange',
+        <Object?>[0.25, 1.01],
+        'difficulty.windowWidthMaxRange[1]',
       ),
       (
         'difficulty',
@@ -675,31 +711,44 @@ void main() {
   });
 
   group('cross-field rules', () {
-    const minPath = 'difficulty.targetMinRange';
+    const boundsPath = 'difficulty.windowBounds';
+    const widthMinPath = 'difficulty.windowWidthMinRange';
+    const widthMaxPath = 'difficulty.windowWidthMaxRange';
     const telegraphPath = 'difficulty.flareUpTelegraphRangeSec';
 
-    test('zero-width success window at d=1 → OutOfDomain', () {
+    test('empty or inverted window bounds → OutOfDomain', () {
       expect(
-        _errorWith('difficulty', 'targetMinRange', <Object?>[0.68, 0.96]),
-        _errorAt<OutOfDomain>(minPath),
+        _errorWith('difficulty', 'windowBounds', <Object?>[0.65, 0.65]),
+        _errorAt<OutOfDomain>(boundsPath),
+      );
+      expect(
+        _errorWith('difficulty', 'windowBounds', <Object?>[0.90, 0.65]),
+        _errorAt<OutOfDomain>(boundsPath),
       );
     });
 
-    test('inverted success window at d=0 → OutOfDomain', () {
+    test('width band inverted at d=0 or d=1 → OutOfDomain', () {
       expect(
-        _errorWith('difficulty', 'targetMinRange', <Object?>[1.0, 0.87]),
-        _errorAt<OutOfDomain>(minPath),
+        _errorWith('difficulty', 'windowWidthMinRange', <Object?>[0.26, 0.04]),
+        _errorAt<OutOfDomain>(widthMinPath),
       );
       expect(
-        _errorWith('difficulty', 'targetMaxRange', <Object?>[0.60, 0.96]),
-        _errorAt<OutOfDomain>(minPath),
+        _errorWith('difficulty', 'windowWidthMinRange', <Object?>[0.21, 0.10]),
+        _errorAt<OutOfDomain>(widthMinPath),
       );
     });
 
-    test('success window narrowed to d=1 via targetMaxRange → OutOfDomain', () {
+    test('widest window wider than the bounds at d=0 → OutOfDomain', () {
       expect(
-        _errorWith('difficulty', 'targetMaxRange', <Object?>[1.0, 0.87]),
-        _errorAt<OutOfDomain>(minPath),
+        _errorWith('difficulty', 'windowWidthMaxRange', <Object?>[0.26, 0.09]),
+        _errorAt<OutOfDomain>(widthMaxPath),
+      );
+    });
+
+    test('bounds narrowed below the widest window → OutOfDomain', () {
+      expect(
+        _errorWith('difficulty', 'windowBounds', <Object?>[0.70, 0.90]),
+        _errorAt<OutOfDomain>(widthMaxPath),
       );
     });
 

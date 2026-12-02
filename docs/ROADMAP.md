@@ -224,12 +224,12 @@
 
 ## Etap S6.5 — Balans: dynamika rozgrywki (D-034)
 
-### R-032 [ ] Losowe, zwężające się okno wysmażenia — Etap S6.5
+### R-032 [x] Losowe, zwężające się okno wysmażenia — Etap S6.5
 - **Cel:** złote okno na każdej parówce ma losową pozycję w `[0.65, 0.90]` i szerokość z pasma zależnego od `d` (start ~21–25%, cap ~4–9%), zamiast stałego przesuwania granic ku 100%.
 - **Spec:** §2.5, §4.1 (`difficulty`) — do aktualizacji w tasku
 - **Pliki:** lib/config/difficulty_config.dart, lib/core/difficulty/difficulty_curve.dart, lib/core/simulation/run_session.dart, assets/config/grill_config.json, test/config/*, test/core/difficulty/*
 - **DoD:** `targetMinRange`/`targetMaxRange` zastąpione przez `windowBounds` + pasma szerokości (start/koniec) z walidacją krzyżową (najszersze okno mieści się w granicach); `DifficultyCurve` losuje okno wstrzykniętym `Random` (deterministycznie przy tym samym seedzie — pod R-026); fala oddechu i `roundTimeLimitRangeSec` bez zmian; testy rozkładu (granice, szerokości, zwężanie z `d`); przepisanie dotychczasowych testów okna za zgodą (zmiana spec).
-- **Decyzje:** D-034, D-012
+- **Decyzje:** D-034, D-035, D-012
 
 ### R-033 [ ] Kapiący tłuszcz: płonąca plama pod stojącą parówką — Etap S6.5
 - **Cel:** parówka stale kapie tłuszczem; postój ≥ ~1–1.5 s zapala komórki pod nią (silny, ale ograniczony mnożnik ciepła), plama dogasa 1–2 s po odjechaniu; z każdą parówką w runie kapie szybciej i mocniej, do capa.

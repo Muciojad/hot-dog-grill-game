@@ -13,7 +13,13 @@ const _step = 0.02;
 
 /// Asset with a flat heat field (`noiseAmplitude = 0`, `baseHeat = 1`), so
 /// `doneness = cookRate · grilling time` regardless of sausage position.
-GameConfig _config({double cookRate = 0.16, int flareStartRound = 100}) {
+/// [fixedWindow] pins every golden window to the full `windowBounds`
+/// (`[0.65, 0.90]`), independent of the random draw.
+GameConfig _config({
+  double cookRate = 0.16,
+  int flareStartRound = 100,
+  bool fixedWindow = false,
+}) {
   final json = jsonDecode(
     File('assets/config/grill_config.json').readAsStringSync(),
   ) as Map<String, Object?>;
@@ -22,6 +28,11 @@ GameConfig _config({double cookRate = 0.16, int flareStartRound = 100}) {
     ..['baseHeat'] = 1.0
     ..['baseCookRate'] = cookRate
     ..['flareUpStartRound'] = flareStartRound;
+  if (fixedWindow) {
+    (json['difficulty']! as Map<String, Object?>)
+      ..['windowWidthMinRange'] = <Object?>[0.25, 0.25]
+      ..['windowWidthMaxRange'] = <Object?>[0.25, 0.25];
+  }
   return switch (GameConfig.fromJson(json)) {
     ConfigParsed(:final config) => config,
     ConfigInvalid(:final error) => throw StateError('$error'),
@@ -30,6 +41,30 @@ GameConfig _config({double cookRate = 0.16, int flareStartRound = 100}) {
 
 RunSession _session([GameConfig? config]) =>
     RunSession.fromGameConfig(config ?? _config(), math.Random(1));
+
+/// Non-window params equal the curve's for [round]; the random golden
+/// window lies within the bounds and the width band of that round's `d`.
+void _expectParamsOfRound(RunSession s, GameConfig config, int round) {
+  final curve = DifficultyCurve.fromGameConfig(config, math.Random(0));
+  final expected = curve.paramsFor(round);
+  final d = curve.difficultyFor(round);
+  final difficulty = config.difficulty;
+  final p = s.params;
+
+  expect(p.timeLimitSec, expected.timeLimitSec);
+  expect(p.noiseSpeed, expected.noiseSpeed);
+  expect(p.linearDamping, expected.linearDamping);
+  expect(p.flare, expected.flare);
+  expect(p.targetMin, greaterThanOrEqualTo(difficulty.windowBounds.start));
+  expect(p.targetMax, lessThanOrEqualTo(difficulty.windowBounds.end));
+  expect(
+    p.targetMax - p.targetMin,
+    inInclusiveRange(
+      difficulty.windowWidthMinRange.lerp(d) - 1e-9,
+      difficulty.windowWidthMaxRange.lerp(d) + 1e-9,
+    ),
+  );
+}
 
 List<GameEvent> _tick(RunSession s, double dt, {bool push = false}) =>
     s.tick(dt, sausageX: 0, push: push);
@@ -172,7 +207,7 @@ void main() {
       expect(events.whereType<SausageSpawned>().last, const SausageSpawned(4));
       expect(s.streak, 3);
       expect(s.round, 4);
-      expect(s.params, DifficultyCurve.fromGameConfig(config).paramsFor(4));
+      _expectParamsOfRound(s, config, 4);
     });
   });
 
@@ -203,8 +238,8 @@ void main() {
     });
 
     test('order time running out → RunFailed(timeout)', () {
-      // 0.08/s → at timeout (11 s) doneness is 0.88, i.e. inside the window.
-      final s = _session(_config(cookRate: 0.08));
+      // 0.075/s → after 11.5 s doneness is 0.8625, inside [0.65, 0.90].
+      final s = _session(_config(cookRate: 0.075, fixedWindow: true));
       _toGrilling(s);
 
       final events = _tick(s, s.params.timeLimitSec + 0.5);
@@ -214,7 +249,7 @@ void main() {
     });
 
     test('Push in the timeout frame wins (push before tick, D-015)', () {
-      final s = _session(_config(cookRate: 0.08));
+      final s = _session(_config(cookRate: 0.075, fixedWindow: true));
       _toGrilling(s);
       _tick(s, s.params.timeLimitSec - 0.1);
 
@@ -268,6 +303,21 @@ void main() {
     });
   });
 
+  group('seeded replay', () {
+    test('same seed → identical windows and heat over several sausages', () {
+      final config = _config();
+      final a = RunSession.fromGameConfig(config, math.Random(9));
+      final b = RunSession.fromGameConfig(config, math.Random(9));
+
+      for (var i = 0; i < 4; i++) {
+        _packOnce(a);
+        _packOnce(b);
+        expect(a.params, b.params, reason: 'sausage #${a.round}');
+        expect(a.heatCells, b.heatCells, reason: 'sausage #${a.round}');
+      }
+    });
+  });
+
   group('restart', () {
     test(
       'resets streak, round, doneness and timer; emits SausageSpawned(1)',
@@ -287,7 +337,7 @@ void main() {
         expect(s.round, 1);
         expect(s.roundState, const Spawning());
         expect(s.doneness, 0);
-        expect(s.params, DifficultyCurve.fromGameConfig(config).paramsFor(1));
+        _expectParamsOfRound(s, config, 1);
         expect(s.remainingSec, s.params.timeLimitSec);
         expect(_tick(s, 0), [const SausageSpawned(1)]);
       },

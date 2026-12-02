@@ -42,6 +42,7 @@
 | D-032 | 2026-12-02 | [arch] [ui] | Best Score: werdykt rekordu w pamięci (`BestScoreBook`), zapis w tle tylko przy poprawie, remis ≠ rekord; napisy UI w `UiStrings` |
 | D-033 | 2026-12-02 | [arch] [ui] [config] [spec-change] [gotcha] | Juice: `JuiceDirector` (event → cue) + `VfxManager`, iskry proceduralne (bez `spark_sheet`), hitstop na `GrillWorld`, `RunEnding` + `round.failRevealSec` |
 | D-034 | 2026-12-02 | [sim] [config] [spec-change] | Balans: losowe zwężające się okno w `[0.65, 0.90]` (R-032) + kapiący tłuszcz zapalający plamę pod stojącą parówką (R-033) |
+| D-035 | 2026-12-02 | [sim] [config] [spec-change] [gotcha] | Okno: `windowBounds` + pasma `windowWidthMin/MaxRange`, 2 losowania (szerokość → pozycja), wspólny `Random` z `HeatField`, `paramsFor` nieidempotentne |
 
 ## Wpisy
 
@@ -218,3 +219,8 @@
 - **Decyzja (okno, R-032):** okno losowane per parówka w granicach `[0.65, 0.90]`; szerokość z pasma lerpowanego po `d` (start ~0.21–0.25, koniec ~0.04–0.09; pośrednio ~15–20 i ~10–15), najwęższe ok. 25–30. parówki (`maxRoundForFullScale`). Losowość z wstrzykniętego `Random` (seed runu → odtwarzalne w R-026). Fala oddechu zostaje; czas rundy bez zmian (`roundTimeLimitRangeSec` już maleje 11 → 5.5 s).
 - **Decyzja (tłuszcz, R-033):** deterministyczne pole tłuszczu na komórkach `HeatField` — przyrost pod parówką, zanik poza nią; po przekroczeniu progu (~1–1.5 s postoju) komórka płonie z mnożnikiem ciepła i dogasa 1–2 s po odjechaniu (plama zostaje jako pułapka). Działa od 1. parówki; tempo kapania i siła ognia rosną z postępem runu do capa w configu (bez skoków 0 → 100 w ułamku sekundy). Mnożnik umiarkowany (nie ×5) — postój ma być ryzykownym przyspieszeniem dla gracza, który skontruje ruchem lub szybkim Pushem, a długofalowo kończyć się spaleniem. Ciepło tłuszczu w `HeatField` (jeden model ciepła dla wysmażenia, renderu i przyszłej weryfikacji Anti-Cheat).
 - **Konsekwencje:** zmiana §2.2, §2.5, §4.1; dotychczasowe testy okna w `DifficultyCurve`/configu do przepisania (zmiana spec, zgoda użytkownika przy R-032); live JSON w RuntimeDeck do aktualizacji; liczby do strojenia wspólnie (najwęższe okno × cap mnożnika musi dawać realną szansę na Push).
+
+### D-035 · 2026-12-02 · [sim] [config] [spec-change] [gotcha] Kontrakt losowego okna wysmażenia (R-032)
+- **Kontekst:** realizacja okna z D-034 — kształt configu, sposób losowania i wpływ na powtarzalność runu.
+- **Decyzja:** `targetMinRange`/`targetMaxRange` zastąpione przez `windowBounds` (stały przedział — nie lerpować) oraz `windowWidthMinRange` `[0.21, 0.04]` i `windowWidthMaxRange` `[0.25, 0.09]` (pasmo przy `d` = lerp obu). Walidacja: bounds `start < end`, szerokości w `(0, 1]`, `min ≤ max` i najszersze okno ≤ szerokość bounds na obu końcach (równość dozwolona). `DifficultyCurve` dostaje `Random` (ten sam co `HeatField` w `RunSession.fromGameConfig`) i w `paramsFor` losuje zawsze dokładnie 2 liczby: szerokość, potem pozycję (jednostajnie w luzie granic).
+- **Konsekwencje (gotcha):** `paramsFor` nie jest idempotentne — woła je tylko `RunSession._beginNextRound`; każde dodatkowe wywołanie (debug, HUD) przesuwa strumień losowań i psuje replay R-026. Testy porównujące okno używają `fixedWindow` (pasma = szerokość bounds) albo asercji pasma. Live JSON w RuntimeDeck musi dostać nowe pola, inaczej odrzucony (fallback do assetu).

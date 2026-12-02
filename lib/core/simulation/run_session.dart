@@ -30,10 +30,11 @@ final class RunSession implements RunReadout {
     restart();
   }
 
-  /// Builds dependencies from the full config; [random] drives noise and flares.
+  /// Builds dependencies from the full config; [random] drives noise, flares
+  /// and golden windows (one stream, so a seed replays the whole run).
   factory RunSession.fromGameConfig(GameConfig config, math.Random random) =>
       RunSession(
-        curve: DifficultyCurve.fromGameConfig(config),
+        curve: DifficultyCurve.fromGameConfig(config, random),
         heat: HeatField(config: config.heat, random: random),
         cook: SausageCookModel(baseCookRate: config.heat.baseCookRate),
         timing: config.round,

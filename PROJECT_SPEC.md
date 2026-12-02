@@ -45,10 +45,10 @@ Każda parówka ma wartość `doneness ∈ [0.0, 1.2+]` (gdzie `1.0` = 100%):
 ### 2.5. Skalowanie trudności (Difficulty Curve)
 Czystodartowa klasa `DifficultyCurve` (interpolowane keyframes + lekka fala sinusoidalna „oddechu” co ~5 parówek, z trendem rosnącym aż do poziomu mistrzowskiego przy **30+ parówkach**).
 
-Parametr `difficulty ∈ [0.0, 1.0]` steruje wartościami z konfiguracji JSON:
+Parametr `difficulty ∈ [0.0, 1.0]` steruje wartościami z konfiguracji JSON. Złote okno jest losowane per parówka (wstrzyknięty `Random`, seed runu → odtwarzalne): szerokość z pasma `[windowWidthMinRange.lerp(d), windowWidthMaxRange.lerp(d)]`, pozycja dowolna w stałych granicach `windowBounds` (D-034):
 | Parametr | Parówka #1 (`d=0.0`) | Parówka #15 (`d=0.5`) | Parówka #30+ (`d=1.0`) |
 | :--- | :---: | :---: | :---: |
-| Okno sukcesu `[targetMin, targetMax]` | `[0.68, 1.00]` (32%) | `[0.80, 0.97]` (17%) | `[0.87, 0.96]` (9%) |
+| Szerokość okna sukcesu `[targetMin, targetMax]` (losowa pozycja w `windowBounds` `[0.65, 0.90]`) | `21–25%` | `~12.5–17%` | `4–9%` |
 | Czas na parówkę (`roundTimeLimit`) | `11.0 s` | `8.0 s` | `5.5 s` |
 | Prędkość dryfu ognia (`noiseSpeed`) | `0.35` | `0.85` | `1.50` |
 | Interwał / telegraph Flare-Upów | brak do #3 / `0.90 s` | co `3.2 s` / `0.60 s` | co `1.6 s` / `0.35 s` |
@@ -109,8 +109,9 @@ Konfiguracja gry nie jest hardkodowana w logice. Wszystkie parametry pochodzą z
     "maxRoundForFullScale": 30,
     "breathWavePeriod": 5,
     "breathWaveAmplitude": 0.08,
-    "targetMinRange": [0.68, 0.87],
-    "targetMaxRange": [1.00, 0.96],
+    "windowBounds": [0.65, 0.90],
+    "windowWidthMinRange": [0.21, 0.04],
+    "windowWidthMaxRange": [0.25, 0.09],
     "roundTimeLimitRangeSec": [11.0, 5.5],
     "noiseSpeedRange": [0.35, 1.50],
     "flareUpIntervalRangeSec": [4.2, 1.6],

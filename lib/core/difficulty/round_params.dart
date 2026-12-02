@@ -9,7 +9,8 @@ final class RoundParams {
     required this.flare,
   });
 
-  /// Golden doneness window `[targetMin, targetMax]`, always `min < max`.
+  /// Golden doneness window `[targetMin, targetMax]`, always `min < max` and
+  /// within `DifficultyConfig.windowBounds`.
   final double targetMin;
   final double targetMax;
   final double timeLimitSec;

@@ -12,9 +12,18 @@ import '../widgets/stroked_text.dart';
 /// loading bar. Once the bar has reached the end it fades out and calls
 /// [onFaded]; taps never reach what is under it, the fade included.
 class LoadingOverlay extends StatefulWidget {
-  const LoadingOverlay({required this.state, required this.onFaded, super.key});
+  const LoadingOverlay({
+    required this.state,
+    required this.contentAspectRatio,
+    required this.onFaded,
+    super.key,
+  });
 
   final LoadingUiState state;
+
+  /// The content is laid out in a centred box of this ratio, as large as the
+  /// overlay allows; the background and the glow are not clipped to it.
+  final double contentAspectRatio;
   final VoidCallback onFaded;
 
   @override
@@ -62,29 +71,34 @@ class _LoadingOverlayState extends State<LoadingOverlay>
         opacity: _opacity,
         child: ColoredBox(
           color: UiPalette.loadingBackground,
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final w = constraints.maxWidth;
-              return Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _title(w),
-                    SizedBox(height: w * 0.12),
-                    SizedBox(
-                      width: w * 0.8,
-                      height: w * 0.15,
-                      child: _LoadingBar(
-                        fraction: fraction,
-                        catchUp: _barCatchUp,
-                        onSettled: _onBarSettled,
-                      ),
+          child: Center(
+            child: AspectRatio(
+              aspectRatio: widget.contentAspectRatio,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final w = constraints.maxWidth;
+                  return Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _title(w),
+                        SizedBox(height: w * 0.12),
+                        SizedBox(
+                          width: w * 0.8,
+                          height: w * 0.15,
+                          child: _LoadingBar(
+                            fraction: fraction,
+                            catchUp: _barCatchUp,
+                            onSettled: _onBarSettled,
+                          ),
+                        ),
+                        if (state is LoadingFailed) _error(w, state.detail),
+                      ],
                     ),
-                    if (state is LoadingFailed) _error(w, state.detail),
-                  ],
-                ),
-              );
-            },
+                  );
+                },
+              ),
+            ),
           ),
         ),
       ),

@@ -96,7 +96,11 @@ final class AppBootstrap {
     motion: _motion,
     soundOn: sound.soundOn,
     onSoundToggle: sound.toggleTapped,
-    onUserGesture: sound.userGestured,
+    // Some browsers (Safari) grant the wake lock only during a user gesture.
+    onUserGesture: () {
+      sound.userGestured();
+      _screenAwake.keepOn();
+    },
     onAppActiveChanged: sound.appActiveChanged,
   );
 
@@ -159,13 +163,9 @@ final class AppBootstrap {
       final screenAwake = ScreenWakeKeeper.forPlatform(
         onError: (error) => debugPrint('Screen wake lock failed: $error'),
       );
-      // Leaving the menu locks the input choice (D-021) and keeps the screen
-      // on until the app goes away (R-038).
+      // Leaving the menu locks the input choice (D-021).
       final flow = AppFlowPresenter(
-        onPlay: () {
-          selector.lock();
-          screenAwake.keepOn();
-        },
+        onPlay: selector.lock,
         // The HUD shows the fresh run at once, not after the first tick.
         onRetry: () {
           session.restart();
@@ -202,6 +202,8 @@ final class AppBootstrap {
         sfx: audio,
         showReadout: Uri.base.queryParameters.containsKey('fps'),
       );
+      // Kept on from the menu on, once nothing can fail any more (R-038).
+      screenAwake.keepOn();
       return AppBootstrap._(
         game: game,
         summaryRest: SummaryRest(

@@ -112,32 +112,41 @@ class _HotdogAppState extends State<HotdogApp> {
       debugShowCheckedModeBanner: false,
       theme: ThemeData.dark(),
       color: GameFrame.background,
-      home: GameFrame(
-        child: DefaultTextStyle(
-          style: GameScreen.textStyle,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              if (app != null)
-                ExcludeFocus(
-                  key: const ValueKey('screen'),
-                  excluding: _covered,
-                  child: _screen(app),
+      home: DefaultTextStyle(
+        style: GameScreen.textStyle,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            GameFrame(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (app != null)
+                    ExcludeFocus(
+                      key: const ValueKey('screen'),
+                      excluding: _covered,
+                      child: _screen(app),
+                    ),
+                  if (app != null && !_uiWarmedUp.isCompleted)
+                    UiWarmUp(
+                      key: const ValueKey('uiWarmUp'),
+                      onDone: _onUiWarmedUp,
+                    ),
+                ],
+              ),
+            ),
+            // Covers the whole window, outside the frame's clip, so the title
+            // glow fades into the letterbox instead of being cut at its edge.
+            if (_covered)
+              ValueListenableBuilder<LoadingUiState>(
+                valueListenable: _loading.state,
+                builder: (context, state, _) => LoadingOverlay(
+                  state: state,
+                  contentAspectRatio: GameFrame.aspectRatio,
+                  onFaded: _uncover,
                 ),
-              if (app != null && !_uiWarmedUp.isCompleted)
-                UiWarmUp(
-                  key: const ValueKey('uiWarmUp'),
-                  onDone: _onUiWarmedUp,
-                ),
-              if (_covered)
-                ValueListenableBuilder<LoadingUiState>(
-                  key: const ValueKey('loading'),
-                  valueListenable: _loading.state,
-                  builder: (context, state, _) =>
-                      LoadingOverlay(state: state, onFaded: _uncover),
-                ),
-            ],
-          ),
+              ),
+          ],
         ),
       ),
     );

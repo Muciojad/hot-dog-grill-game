@@ -358,6 +358,13 @@
 - **Zależy od:** —
 - **DoD:** jednorazowe przetworzenie offline, nie w runtime: despill (kanał G ograniczony do max(R, B) przy krawędzi), odcięcie/erozja półprzezroczystych pikseli z dominującą zielenią, ewentualnie 1 px wygładzenia alfy. Skrypt powtarzalny (`tool/…`), oryginały zachowane. Porównanie przed/po na ciemnym i jasnym tle oraz w grze na ruszcie; rozmiar i pivot sprite'ów bez zmian.
 
+### R-042 [x] Poprawki po wdrożeniu na Pages — Etap S9
+- **Cel:** domyślny favicon Fluttera, poświata tytułu ucinana na desktopie, ekran gaśnie na menu, myląca nazwa gestu „push”, „—” w README.
+- **Spec:** —
+- **Pliki:** web/, README.md, lib/main.dart, lib/ui/overlays/loading_overlay.dart, lib/app/app_bootstrap.dart, lib/infrastructure/platform/screen_wake_keeper.dart, lib/ui/text/ui_strings.dart
+- **Zależy od:** R-027, R-038, R-040
+- **DoD:** favicon + ikony PWA z hot-doga, tytuł karty „Hot-Dog Grill Rush”; ekran ładowania nad ramką 9:16 (poświata nieprzycinana); wake lock od załadowania + ponawiany przy geście; etykieta „Szarpnij w górę”.
+
 ### R-041 [x] Wydajność wejścia ekranu porażki (UI) — Etap S9
 - **Cel:** po R-037 gra trzyma 59–60 FPS na telefonie, ale wejście ekranu porażki zbija do ~52 FPS (`?fps`, release, Chrome Android).
 - **Spec:** —

@@ -4,7 +4,8 @@ import 'screen_wake_lock_api.dart';
 import 'screen_wake_lock_api_stub.dart'
     if (dart.library.js_interop) 'screen_wake_lock_api_web.dart';
 
-/// Keeps the screen on from the first PLAY until the app goes away (R-038).
+/// Keeps the screen on from app start until the app goes away (R-038); a
+/// refused first request is retried on each user gesture.
 ///
 /// The platform drops the lock whenever the page is hidden, so it is asked
 /// for again each time the page becomes visible. A refused request is only
@@ -31,7 +32,7 @@ final class ScreenWakeKeeper {
 
   bool get isHeld => _held != null;
 
-  /// Called when the run starts; later calls change nothing.
+  /// Asks for the lock unless it is held or being asked for already.
   void keepOn() {
     _wanted = true;
     unawaited(_acquire());

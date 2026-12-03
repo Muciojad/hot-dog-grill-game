@@ -5,27 +5,26 @@
 **▶ Play in the browser: https://muciojad.github.io/hot-dog-grill-game/**
 
 A top-down 2D arcade game built with **Flutter + Flame + Forge2D**. Roll a sausage across a grill whose heat drifts
-and flares up, then punch it into a bun while it sits in the golden doneness window. Too early — raw. Too late — burnt.
-Too slow — the order times out. One mistake ends the run; beat your best streak.
+and flares up, then punch it into a bun while it sits in the golden doneness window. Too early - raw. Too late - burnt.
+Too slow - the order times out. One mistake ends the run; beat your best streak.
 
 It is designed for a physical **BLE motion controller** (Żabka Triki protocol, or an M5Stack Atom Matrix running the
 Triki-mimic firmware from this repo), with phone-gyro and keyboard/touch fallbacks.
 
-<!-- Gameplay capture: put a 9:16 GIF or MP4 (≤ 10 MB, ~10 s) in docs/media/ and uncomment:
 ![Gameplay](docs/media/gameplay.gif)
--->
+
 
 ## Highlights
-- **Pure-Dart simulation core** — heat field, Flare-Ups, grease fires, doneness model, difficulty curve and app/round
+- **Pure-Dart simulation core** - heat field, Flare-Ups, grease fires, doneness model, difficulty curve and app/round
   state machines (`sealed` classes) have no Flutter or Flame imports and are unit-tested in isolation (1000+ tests).
-- **Data-driven** — every gameplay parameter lives in `assets/config/grill_config.json`. At startup the game fetches a
+- **Data-driven** - every gameplay parameter lives in `assets/config/grill_config.json`. At startup the game fetches a
   live config from **RuntimeDeck** (JSON API), validates it, caches it, and falls back to the bundled asset on any error.
-- **BLE controller over Web Bluetooth** — binary GATT protocol (Nordic UART Service, 14-byte IMU frames at ~100 Hz),
+- **BLE controller over Web Bluetooth** - binary GATT protocol (Nordic UART Service, 14-byte IMU frames at ~100 Hz),
   parsed by a pure-Dart, fuzz-style tested decoder; tilt drives the physics body, an accelerometer impulse is the `Push`.
-- **Custom firmware** — `firmware/` turns an M5Stack Atom Matrix into a Triki-compatible controller with LED feedback.
-- **Mobile-web performance** — fragment shader for the coal bed with baked halo/noise, pooled and batched particles
+- **Custom firmware** - `firmware/` turns an M5Stack Atom Matrix into a Triki-compatible controller with LED feedback.
+- **Mobile-web performance** - fragment shader for the coal bed with baked halo/noise, pooled and batched particles
   (`drawRawAtlas`), warm-up behind a loading screen; ~60 FPS on a mid-range phone.
-- **CI/CD** — format → analyze → test on every push and PR; `master` builds the web release and deploys it to GitHub
+- **CI/CD** - format → analyze → test on every push and PR; `master` builds the web release and deploys it to GitHub
   Pages.
 
 ## Architecture
@@ -39,7 +38,7 @@ flowchart TD
     config["config/<br/>immutable GameConfig + validation"] --> core
     core["core/<br/>pure Dart: simulation, state machines, input contracts"]
 ```
-- `core` and `config` are pure Dart. `game` and `ui` never import `infrastructure` — they see only the interfaces from
+- `core` and `config` are pure Dart. `game` and `ui` never import `infrastructure` - they see only the interfaces from
   `core` (e.g. `ControllerInputSource`). These boundaries are enforced by an edit hook (`.claude/hooks/`).
 - The game loop drives the simulation; Flame components only render state and emit effects.
 - Design notes and the decision log: [`PROJECT_SPEC.md`](PROJECT_SPEC.md), [`docs/DECISIONS.md`](docs/DECISIONS.md)
@@ -52,7 +51,7 @@ flowchart TD
 | Phone (no controller) | tilt the phone | sharp jab with the phone |
 | Keyboard / touch | ← → or A / D, side buttons, or drag | Space or the middle button |
 
-The in-game UI is in Polish. **GRAJ** (play) and **ZAGRAJ PONOWNIE** (retry) are tapped or confirmed with Enter — a
+The in-game UI is in Polish. **GRAJ** (play) and **ZAGRAJ PONOWNIE** (retry) are tapped or confirmed with Enter - a
 `Push` never starts or restarts a run.
 
 ## Connecting the controller (Chrome / Edge)
@@ -61,8 +60,8 @@ qualifies). Safari and iOS browsers do not support it.
 1. Power on the Triki or the Atom Matrix with the Triki-mimic firmware (its LED matrix breathes blue while advertising).
 2. Open the game and click **PODŁĄCZ KONTROLER** (connect controller) in the start menu.
 3. Pick a device whose name starts with `Triki` (the M5 shows up as `Triki-M5`) and confirm.
-4. The button changes to **KONTROLER PODŁĄCZONY** (connected); the Atom's LEDs then follow the game (orange — cooking,
-   green — in the golden window, red — danger).
+4. The button changes to **KONTROLER PODŁĄCZONY** (connected); the Atom's LEDs then follow the game (orange - cooking,
+   green - in the golden window, red - danger).
 
 If the button is missing, the browser has no `navigator.bluetooth`. If pairing fails, check `about:bluetooth-internals`.
 
@@ -70,8 +69,8 @@ If the button is missing, the browser has no `navigator.bluetooth`. If pairing f
 | Element | Value |
 | :-- | :-- |
 | Service (NUS) | `6e400001-b5a3-f393-e0a9-e50e24dcca9e` |
-| RX — write | `6e400002-…` |
-| TX — notify | `6e400003-…` |
+| RX - write | `6e400002-…` |
+| TX - notify | `6e400003-…` |
 | Start streaming | write `20 10 00 D0 07 68 00 03` to RX (again after every reconnect) |
 | Frame (14 B) | `22 00` + `int16` LE gyroX, gyroY, gyroZ, accelX, accelY, accelZ |
 | Scale | 131 LSB/(°/s), 2048 LSB/g; ~100 Hz |
@@ -91,7 +90,7 @@ dart analyze --fatal-infos
 ```
 Live config: copy `env.example.json` to `env.json` (git-ignored), fill in the three `RUNTIMEDECK_*` keys and run
 `flutter run -d chrome --dart-define-from-file=env.json`. The console logs `Config loaded from live`. The live JSON must be
-the full contract from `assets/config/grill_config.json` — a missing field rejects it and the game falls back to the
+the full contract from `assets/config/grill_config.json` - a missing field rejects it and the game falls back to the
 bundled config.
 
 Append `?fps` to the URL to show an FPS counter.

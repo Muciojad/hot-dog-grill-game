@@ -1,11 +1,11 @@
 {
-    "name": "hot_dog_grill",
-    "short_name": "hot_dog_grill",
+    "name": "Hot-Dog Grill Rush",
+    "short_name": "Grill Rush",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#101010",
     "theme_color": "#101010",
-    "description": "A new Flutter project.",
+    "description": "Roll the sausage over the grill and pack it into a bun at the perfect doneness.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

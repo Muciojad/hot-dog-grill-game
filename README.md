@@ -51,6 +51,45 @@ flowchart TD
 - Design notes and the decision log: [`PROJECT_SPEC.md`](PROJECT_SPEC.md), [`docs/DECISIONS.md`](docs/DECISIONS.md)
   (in Polish).
 
+## How it was built with agentic approach
+
+This was my first Flutter project. I come from 7 years of commercial Unity developer work experience. The game went from an empty repo to a deployed, playable build in about 2.5 days, with Claude Code as the main tool. The point was not to let the agent write everything. The point was to set up a workflow where I own the architecture and the agent's output is checked automatically and by me.
+
+### Ground rules
+- **Design before code.** Every bigger change starts in plan mode. Class structure, interfaces and edge cases are agreed in conversation before the first line is written.
+- **Work chunks.** One module or logical step per iteration.
+- **Tests are not negotiable.** The agent may not weaken assertions or thresholds to make a test pass. A failing test is treated as a bug in production code. Changing a test needs a written reason and my approval.
+- **Data-driven tuning.** No gameplay values are hardcoded. They live in a validated `GameConfig` that can be overridden live from a remote config service.
+
+### Knowledge base in the repo (`.claude/`, `docs/`)
+Internal docs and skills are written in Polish
+| Piece | What it does |
+| :-- | :-- |
+| `CLAUDE.md` + `STATUS.md` | Project rules and current state (next step, recent work, active pitfalls). Loaded every session, so a fresh context starts where the last one stopped. |
+| `docs/ROADMAP.md` | 44 small tasks (`R-0NN`). Each has scope, acceptance criteria and pointers to the spec sections it needs. |
+| `docs/DECISIONS.md` | 49 ADR-style entries: context, decision, consequences, gotchas. The agent reads only the entries tagged for the area it touches. |
+
+### Skills (task lifecycle)
+- **`/task-start`**: picks the task and loads only its roadmap entry and the spec/decision sections it references, which keeps the context small.
+- **`chunk-review-and-tests`**: *Phase A* drafts purpose-driven "sketchy tests" and asks me about edge cases before implementation. *Phase B* reviews the diff against the standards and starts the review agents.
+- **`flutter-architecture-standards`**: layer boundaries, DI, sealed state machines, MVP for overlays, naming and test conventions.
+- **`/task-done`**: runs analysis and tests, records progress in STATUS/ROADMAP/DECISIONS, proposes a one-line commit and reminds me to `/clear`.
+
+### Hooks (rules enforced by the harness, not by trust)
+- **PostToolUse `post_edit_guard.dart`**: runs after every Dart edit and blocks layer violations. `lib/core` must be pure Dart (allowlisted imports, no Flutter/Flame), presenters cannot import widgets, and `game`/`ui` cannot import `infrastructure`. It also returns per-file analyzer errors right away.
+- **Stop `stop_analyze_guard.dart`**: runs `dart analyze --fatal-infos` on changed files before the agent can finish its turn.
+- **Permissions**: secrets (`env.json`) cannot be read or committed, and destructive git/file commands are denied.
+
+### Parallel review agents
+Two read-only subagents review each chunk in parallel:
+- **`arch-reviewer`**: SOLID, layer boundaries, DI, state machines, config-driven values.
+- **`test-and-bug-reviewer`**: weakened or tautological tests, missing edge cases, and runtime/mobile/BLE bugs that unit tests don't catch.
+
+After that I review the change myself, playtest it on real hardware and fix small details by hand where that's faster.
+
+### Context management
+Sessions stay short and focused on one task. State is persisted to `STATUS.md` before every `/clear`. `CLAUDE.md` defines what must survive compaction (current task, agreed contracts, failing tests, open questions) and what to drop (build logs, dead ends). If two or three fix attempts fail, the agent stops, writes down what it learned and restarts with a clean context.
+
 ## Controls
 | Input | Tilt (roll the sausage) | Push (pack into the bun) |
 | :-- | :-- | :-- |

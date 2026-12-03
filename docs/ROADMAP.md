@@ -329,7 +329,7 @@
 - **Decyzje:** D-039
 
 ### R-027 [x] CI/CD: Web → GitHub Pages + APK + README — Etap S8
-- **Cel:** push na `main` publikuje grę; README prezentuje projekt rekruterom.
+- **Cel:** push na `master` publikuje grę (D-048; bez APK); README prezentuje projekt rekruterom.
 - **Spec:** §5 (`ci_deploy.yml`)
 - **Pliki:** .github/workflows/ci_deploy.yml, README.md
 - **Zależy od:** R-020, R-034
@@ -393,3 +393,23 @@
   - Płomienie tłuszczu: jeden emiter na płonącą strefę zamiast emisji per komórka ciepła (dziś zapychają `maxEmitters` i wypierają iskry Flare-Upa); ewentualnie mniejsze `greaseFlamesPerSec`/`burnFlameSizeM`/`flareFlashSizeM` w configu.
   - `coal_bed.frag`: poświata `haloAt` (12 próbek/piksel) policzona raz przy ładowaniu jako rozmyta maska → 1 próbka.
   - Wygląd efektów bez zmian wobec obecnego (porównanie na zrzutach).
+
+## Etap S10 — Po wdrożeniu (opcjonalne, 2026-12-03)
+
+### R-043 [ ] (opcjonalne) Drobne refaktory z uwag review — Etap S10
+- **Cel:** zamknąć odłożone drobne refaktory bez zmiany zachowania gry.
+- **Spec:** —
+- **Pliki:** lib/game/hotdog_forge_game.dart, lib/ui/art/, lib/app/
+- **DoD:** wąskie interfejsy `core` w konstruktorze gry zamiast konkretnych `ActiveInputRouter`/`InputSourceSelector`; ewentualne przeniesienie `lib/ui/art` → `lib/art` (sprawdzić hook granic warstw); bramkowanie pętli gry jako czysta funkcja z testem (D-030); ułamki układu overlayów nazwane obok `UiPalette`. Analyze + testy zielone, gra działa jak przed zmianą.
+
+### R-044 [ ] (opcjonalne) Audio: sugestie z review — Etap S10
+- **Cel:** domknąć sugestie z review R-025 (D-038).
+- **Spec:** §4.1 (sekcja `audio`)
+- **Pliki:** lib/config/audio_config.dart, lib/core/audio/sfx_port.dart, lib/infrastructure/audio/flame_audio_output.dart
+- **DoD:** górny limit walidacji `maxVoicesPerCue` w parserze configu (test); rozdzielenie `AudioOutput` na SFX i muzykę tylko jeśli uprości kod.
+
+### R-045 [ ] (opcjonalne) Test z oryginalnym Triki — Etap S10
+- **Cel:** potwierdzić działanie gry z oryginalnym kontrolerem Żabka Triki (dotąd tylko Triki-mimic na M5Stack, D-041).
+- **Spec:** §3
+- **Pliki:** lib/infrastructure/input/ble_triki_simulator_input.dart, lib/core/input/, assets/config/grill_config.json
+- **DoD:** połączenie w Chrome, tilt i Push działają; jeśli notyfikacje niosą serie ramek z `dt = 0`, rozłożyć ich czasy wstecz co okres ramki (nowe pole w `input`, D-041); oś/odwrócenie tiltu dobrane w configu.

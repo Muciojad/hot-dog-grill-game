@@ -358,7 +358,7 @@
 - **Zależy od:** —
 - **DoD:** jednorazowe przetworzenie offline, nie w runtime: despill (kanał G ograniczony do max(R, B) przy krawędzi), odcięcie/erozja półprzezroczystych pikseli z dominującą zielenią, ewentualnie 1 px wygładzenia alfy. Skrypt powtarzalny (`tool/…`), oryginały zachowane. Porównanie przed/po na ciemnym i jasnym tle oraz w grze na ruszcie; rozmiar i pivot sprite'ów bez zmian.
 
-### R-041 [ ] Wydajność wejścia ekranu porażki (UI) — Etap S9
+### R-041 [x] Wydajność wejścia ekranu porażki (UI) — Etap S9
 - **Cel:** po R-037 gra trzyma 59–60 FPS na telefonie, ale wejście ekranu porażki zbija do ~52 FPS (`?fps`, release, Chrome Android).
 - **Spec:** —
 - **Pliki:** lib/ui/widgets/stroked_text.dart, lib/ui/overlays/summary_overlay.dart, lib/ui/widgets/framed_screen.dart, lib/ui/art/ui_palette.dart

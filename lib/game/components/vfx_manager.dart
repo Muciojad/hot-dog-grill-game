@@ -100,6 +100,9 @@ final class VfxManager extends Component with HasGameReference<Forge2DGame> {
     await game.world.addAll(_layers);
   }
 
+  /// No particle is alive, so the next frame would draw no effect.
+  bool get isSettled => _pool.length == 0;
+
   @override
   void update(double dt) {
     _pool.step(dt);

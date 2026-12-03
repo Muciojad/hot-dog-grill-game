@@ -41,6 +41,7 @@ import '../ui/presenters/summary_presenter.dart';
 import '../ui/ui_motion.dart';
 import 'app_env.dart';
 import 'screen_bindings.dart';
+import 'summary_rest.dart';
 
 /// Composition root: config → input → game, wired by constructor injection.
 final class AppBootstrap {
@@ -58,6 +59,7 @@ final class AppBootstrap {
     required this._router,
     required this._sources,
     required this._screenAwake,
+    required this._summaryRest,
     required BleTrikiSimulatorInput? ble,
     required InputSourceSelector selector,
   }) : _bleStatusSub = ble?.statusChanges.listen(
@@ -99,6 +101,7 @@ final class AppBootstrap {
 
   final FlameAudioOutput _audio;
   final ScreenWakeKeeper _screenAwake;
+  final SummaryRest _summaryRest;
   final UiMotion _motion;
 
   // Kept open after loading: a late live response is still cached (D-011).
@@ -180,17 +183,23 @@ final class AppBootstrap {
         haptics: const PlatformHaptics(),
       );
 
+      final game = HotdogForgeGame(
+        config: config,
+        session: session,
+        input: router,
+        inputClocks: [keyboard, selector, menu, flow, feedback],
+        host: flow,
+        observers: [hud, flow, feedback],
+        virtualInput: virtualControls.channel(),
+        sfx: audio,
+        showReadout: Uri.base.queryParameters.containsKey('fps'),
+      );
       return AppBootstrap._(
-        game: HotdogForgeGame(
-          config: config,
-          session: session,
-          input: router,
-          inputClocks: [keyboard, selector, menu, flow, feedback],
-          host: flow,
-          observers: [hud, flow, feedback],
-          virtualInput: virtualControls.channel(),
-          sfx: audio,
-          showReadout: Uri.base.queryParameters.containsKey('fps'),
+        game: game,
+        summaryRest: SummaryRest(
+          flow: flow.state,
+          retryReady: flow.retryReady,
+          onChanged: (resting) => game.restWhenSettled = resting,
         ),
         touchInput: virtualControls.channel(),
         flow: flow,
@@ -308,6 +317,7 @@ final class AppBootstrap {
     await _release(_sources, _httpClient);
     await _guard('audio', _audio.dispose);
     await _guard('screen wake lock', _screenAwake.dispose);
+    _summaryRest.dispose();
     sound.dispose();
     summary.dispose();
     hud.dispose();

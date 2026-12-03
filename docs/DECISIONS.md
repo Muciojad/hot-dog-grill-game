@@ -51,6 +51,7 @@
 | D-041 | 2026-12-02 | [ble] [input] [config] [spec-change] [gotcha] | Gra na protokole Triki: probe Web po `navigator.bluetooth`, skan po nazwie + NUS w optionalServices, czas z przyjścia notyfikacji + lokalny `seqNum`, oś tiltu w configu, LED tylko `Triki-M5` |
 | D-042 | 2026-12-03 | [arch] [input] [ui] [config] [spec-change] | Push tylko w rundzie (`RunInputGate`), Enter = PLAY/retry, mistrz przy #15, wake lock Web od PLAY, mute w HUD |
 | D-043 | 2026-12-03 | [arch] [ui] [config] [spec-change] [gotcha] | Wydajność mobile Web: pula cząsteczek + `drawRawAtlas`/`drawVertices` zamiast `ParticleSystemComponent`, poświata i szum żaru wypiekane, bez `maxEmitters`, `?fps` |
+| D-044 | 2026-12-03 | [arch] [ui] [gotcha] | Podsumowanie zatrzymuje pętlę gry (`pauseEngine`) po blokadzie retry i dogaśnięciu VFX; snapshot nakładki nie pomaga na Web |
 
 ## Wpisy
 
@@ -279,3 +280,9 @@
 - **Decyzja:** jedna `ParticlePool` (tablice typowane, cap `maxParticles`, `trailBudgetShare` bez zmian, pełna pula odrzuca nowe) + `VfxLayer` per warstwa (pole / nad licznikiem): dym `drawRawAtlas`, ogień i błyski `drawRawAtlas` addytywnie z atlasu wypiekanego przy ładowaniu (`VfxSprites`), iskry jednym `drawVertices` (końce przedłużone zamiast zaokrąglonych). Odstępstwo od „gotowe API Flame” w FLAME_GUIDELINES (zaktualizowane). `juice.maxEmitters` usunięte (config, walidacja, §4.1). Żar: poświata (`CoalHaloBaker`, 1/4 rozdzielczości) i szum oddechu (`CoalNoiseBaker`, kafel 16×16 komórek) wypiekane przy ładowaniu jako samplery `uHalo`/`uNoise`; `glowRadius` nie jest już uniformem (`uGlowStrength`). `?fps` w URL pokazuje odczyt F3 od startu (pomiar na telefonie bez DevTools).
 - **Gotcha:** `setImageSampler` domyślnie filtruje `FilterQuality.none` — wypiekane maski wymagają `low`. Pierwsze użycie nowego potoku rysowania zacina (kompilacja GPU/JIT) → rozgrzewka 30 klatek prawie niewidocznymi sprite'ami (tymczasowo, docelowo za ekranem ładowania R-040). Zdalne DevTools przez USB same obniżają FPS — mierzyć `?fps`.
 - **Konsekwencje:** wynik: menu ~60, gra 59–60 (sporadycznie 55–56), porażka 52 FPS → R-041 (UI). Live JSON w RuntimeDeck ze starym `juice.maxEmitters` nadal przechodzi (parser ignoruje nadmiarowe pola) — można je usunąć przy następnej aktualizacji.
+
+### D-044 · 2026-12-03 · [arch] [ui] [gotcha] Spoczynek gry na podsumowaniu (R-041)
+- **Kontekst:** telefon: porażka 52–54 FPS, ale spalanie bez nakładki i menu z nakładką trzymają ~60 — przekracza budżet dopiero żar + ogień + pełnoekranowa nakładka naraz.
+- **Decyzja:** `SummaryRest` (`lib/app`) ustawia `HotdogForgeGame.restWhenSettled`, gdy stan = `RunSummary` i `retryReady`; gra woła `pauseEngine()` dopiero, gdy pula cząsteczek pusta (`VfxManager.isSettled`); wyjście z podsumowania wznawia. Enter działa w pauzie (zdarzenie klawiatury, nie `update`).
+- **Gotcha:** `SnapshotWidget` na nakładce nie dał nic (koszt to piksele warstwy, nie jej elementy) i przy pierwszym ujęciu zasłonił czernią przycisk — odrzucony. Licznik `?fps` w pauzie zamarza na ostatniej wartości. Blokada retry liczy się czasem pętli — pauza nie może jej poprzedzić.
+- **Konsekwencje:** wszystko, co ma tykać na podsumowaniu, nie może polegać na pętli gry. Szarpnięcie przy pierwszym wjeździe napisu „Spalona” → rozgrzewka w R-040.

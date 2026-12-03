@@ -85,6 +85,7 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
   late final StreakCounterComponent _counter;
   late final VfxManager _vfx;
   late final double _flightEndScale;
+  bool _restRequested = false;
 
   GrillWorld get _grillWorld => world as GrillWorld;
 
@@ -183,6 +184,15 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
       _debugReadout.value =
           'FPS ${_fps.fps.toStringAsFixed(0)}\n${runDebugText(_session)}';
     }
+    if (_restRequested && _vfx.isSettled && !paused) pauseEngine();
+  }
+
+  /// While `true`, the loop stops as soon as every effect has died out, so a
+  /// still screen (the summary) costs no frames; `false` resumes it (R-041).
+  /// Nothing that must keep counting may rely on the loop meanwhile.
+  set restWhenSettled(bool value) {
+    _restRequested = value;
+    if (!value && paused) resumeEngine();
   }
 
   void _tickRun(double dt, InputSnapshot input, SausageBodyComponent sausage) {

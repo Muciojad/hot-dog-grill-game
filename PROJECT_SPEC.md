@@ -209,7 +209,7 @@ Konfiguracja gry nie jest hardkodowana w logice. Wszystkie parametry pochodzą z
 assets/
 ├── config/
 │   └── grill_config.json              # Lokalny fallback i wzorzec kontraktu JSON
-├── audio/                             # MP3 z art_src/sfx-raw (tool/prepare_audio.sh) + CREDITS.md
+├── audio/                             # MP3 z art_src/sfx-raw (tool/prepare_audio.sh)
 └── images/                            # AI-generated top-down PNG assets
 env.example.json                       # Szablon konfiguracji (env.json w .gitignore!)
 

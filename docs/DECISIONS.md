@@ -55,6 +55,7 @@
 | D-045 | 2026-12-03 | [arch] [ui] [gotcha] | Ekran ładowania od `runApp`: kroki z wagami (`LoadingPresenter`), gra zgłasza `warmedUp`, rozgrzewki pod zasłoną, fokus gry dopiero po fade |
 | D-046 | 2026-12-03 | [assets] [gotcha] | Despill zielonej obwódki parówek w `tool/postprocess_assets.py` (`--only food`), ruszt z `grill_grate_9-16.png` |
 | D-047 | 2026-12-03 | [config] [spec-change] | `antiCheat` usunięte z `GameConfig`/§4.1; stara sekcja w live configu ignorowana; `pushCooldownMs` tylko `>= 0` |
+| D-048 | 2026-12-03 | [workflow] [gotcha] | CI/CD: jeden `ci_deploy.yml`, deploy Pages tylko z `master`, praca na `dev`, gate formatowania po jednorazowym formacie całości, klucze RuntimeDeck z Secrets |
 
 ## Wpisy
 
@@ -306,3 +307,8 @@
 - **Kontekst:** D-039 porzuciło Anti-Cheat; w `GameConfig` zostały `AntiCheatConfig` i reguły krzyżowe (`minRoundDurationMs` < limit rundy, `pushCooldownMs >= 1000 / maxPushCadenceHz`).
 - **Decyzja:** sekcja usunięta z JSON, §4.1, §1, §2.6 (badge weryfikacji) i §5; `pushCooldownMs` waliduje już tylko `>= 0`. Live config ze starą sekcją `antiCheat` jest akceptowany (nieznane sekcje są ignorowane) — test regresyjny.
 - **Konsekwencje:** w RuntimeDeck można zostawić stary JSON, ale docelowo wklej nowy `grill_config.json`. Wzmianki o Anti-Cheat w `.claude/agents` i skillach zostały (poza zakresem).
+
+### D-048 · 2026-12-03 · [workflow] [gotcha] CI/CD na GitHub Pages (R-027)
+- **Kontekst:** repo `Muciojad/hot-dog-grill-game` (publiczne — darmowy plan ma Pages tylko dla publicznych repo); stary `ci.yml` celował w nieistniejący `main`, a gate `dart format` padał na 40 plikach (D-029).
+- **Decyzja:** jeden `.github/workflows/ci_deploy.yml`: format → analyze → test na push `master`/`dev` i PR; build Web + `deploy-pages` tylko z `master` (push albo `workflow_dispatch`). `--base-href` z nazwy repo, klucze `RUNTIMEDECK_*` z Secrets przez `env` (brak sekretów = build z configiem `LOCAL`). Całość `lib`/`test` sformatowana jednorazowo osobnym commitem — od teraz `dart format` przed commitem obowiązkowy. Bez APK. Bez pliku CREDITS i AI disclosure (audio/sprite'y autora, gra poza sklepami). README po angielsku.
+- **Gotcha:** środowisko `github-pages` domyślnie przyjmuje deploy tylko z domyślnego brancha — `master` musi nim być. Zmiana nazwy repo zmienia URL gry (bez przekierowania) i linki w README. CORS RuntimeDeck dla `X-API-Key` naprawiony po stronie backendu, live config na Web potwierdzony.

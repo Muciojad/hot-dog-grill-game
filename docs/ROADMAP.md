@@ -328,7 +328,7 @@
 - **DoD:** sekcja `antiCheat` usunięta z JSON, §4.1 i `GameConfig`. Zmiana testów configu jest uzasadniona zmianą specu (zgoda: D-039). Do ustalenia: czy live config z polem `antiCheat` ma być tolerowany. Notatka o wklejeniu nowego JSON do RuntimeDeck. Można zrobić razem z R-034, jeśli diff się zmieści.
 - **Decyzje:** D-039
 
-### R-027 [ ] CI/CD: Web → GitHub Pages + APK + README — Etap S8
+### R-027 [x] CI/CD: Web → GitHub Pages + APK + README — Etap S8
 - **Cel:** push na `main` publikuje grę; README prezentuje projekt rekruterom.
 - **Spec:** §5 (`ci_deploy.yml`)
 - **Pliki:** .github/workflows/ci_deploy.yml, README.md

@@ -13,6 +13,13 @@ Triki-mimic firmware from this repo), with phone-gyro and keyboard/touch fallbac
 
 ![Gameplay](docs/media/gameplay.gif)
 
+### Playing with the BLE controller
+https://github.com/user-attachments/assets/4cb79a76-b42a-4ab5-9c7f-3623d077fa77
+
+Desktop Chrome connected over Web Bluetooth to an M5Stack Atom Matrix running the Triki-mimic
+firmware from `firmware/`. Tilting the controller left/right rolls the sausage across the grill,
+a quick upward flick packs it into the bun, and the Atom's LEDs mirror the game state
+(orange - cooking, green - golden window, red - danger).
 
 ## Highlights
 - **Pure-Dart simulation core** - heat field, Flare-Ups, grease fires, doneness model, difficulty curve and app/round

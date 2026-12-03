@@ -25,6 +25,8 @@ abstract final class UiStrings {
   static const String warning =
       'Nie spal kiełbaski ani nie podawaj\njej surowej!';
   static const String play = 'GRAJ';
+  static const String loading = 'Ładowanie…';
+  static const String loadFailed = 'Nie udało się wczytać gry';
 
   static String bleButton(BleLinkStatus status) => switch (status) {
     BleIdle() => 'PODŁĄCZ KONTROLER',

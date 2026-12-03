@@ -39,44 +39,33 @@ class GameScreen extends StatefulWidget {
   /// Debug text drawn above everything; `null` value hides it.
   final ValueListenable<String?>? debugReadout;
 
-  @override
-  State<GameScreen> createState() => _GameScreenState();
-}
-
-class _GameScreenState extends State<GameScreen> {
-  late final TouchControls _controls = TouchControls(widget.touchInput);
-
-  static const TextStyle _textStyle = TextStyle(
+  /// Base text style of every screen; there is no Material ancestor, so
+  /// without it text gets debug underlines.
+  static const TextStyle textStyle = TextStyle(
     fontFamily: UiTypography.family,
     color: Color(0xFFFFFFFF),
     decoration: TextDecoration.none,
   );
 
-  static const List<String> _uiImages = [
+  /// Art the screens draw; loaded before the loading screen lifts, or the
+  /// first frames show the panel and bars without it.
+  static final List<String> uiImages = [
     UiArt.panel,
     UiArt.buttonPush,
     UiArt.buttonTiltLeft,
     UiArt.buttonTiltRight,
     UiArt.audio,
     UiArt.timeIcon,
+    UiArt.bar.assetPath,
+    UiArt.fieldFrame.assetPath,
   ];
 
-  bool _precached = false;
-
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_precached) return;
-    _precached = true;
-    // Without it the first frames show the panel and bars without art.
-    for (final path in [
-      ..._uiImages,
-      UiArt.bar.assetPath,
-      UiArt.fieldFrame.assetPath,
-    ]) {
-      precacheImage(AssetImage(path), context);
-    }
-  }
+  State<GameScreen> createState() => _GameScreenState();
+}
+
+class _GameScreenState extends State<GameScreen> {
+  late final TouchControls _controls = TouchControls(widget.touchInput);
 
   @override
   Widget build(BuildContext context) {
@@ -88,9 +77,8 @@ class _GameScreenState extends State<GameScreen> {
         builder: (context, constraints) {
           final panelHeight =
               constraints.maxHeight * FieldLayout.panelFraction;
-          // No Material ancestor: without this, text gets debug underlines.
           return DefaultTextStyle(
-            style: _textStyle,
+            style: GameScreen.textStyle,
             child: Stack(
               fit: StackFit.expand,
               children: [

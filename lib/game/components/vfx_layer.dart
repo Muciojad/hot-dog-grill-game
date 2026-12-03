@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui';
@@ -33,10 +34,6 @@ final class VfxLayer extends Component {
   /// Outer glow is this many times wider than the core.
   static const double _glowWidth = 3.2;
 
-  /// Frames after load that draw one barely visible sprite of every kind,
-  /// so the browser compiles the draw pipelines and optimises this code in
-  /// the menu instead of stuttering at the first fire of a run.
-  static const int _warmUpFrames = 30;
   static const Color _warmUpColor = Color(0x01FFFFFF);
 
   final ParticlePool _pool;
@@ -50,9 +47,27 @@ final class VfxLayer extends Component {
   final Float32List _sparkXy;
   final Int32List _sparkColors;
   int _sparkCount = 0;
-  int _warmUpLeft = _warmUpFrames;
+  int _warmUpLeft = 0;
+  Completer<void>? _warmedUp;
   final Paint _normal = Paint();
   final Paint _additive = Paint()..blendMode = BlendMode.plus;
+
+  /// Draws one barely visible sprite of every kind for the next [frames]
+  /// rendered frames, so the browser compiles the draw pipelines and
+  /// optimises this code behind the loading screen instead of stuttering at
+  /// the first fire of a run; completes after the last of them.
+  Future<void> warmUp(int frames) {
+    _warmedUp?.complete();
+    final done = _warmedUp = Completer<void>();
+    _warmUpLeft = frames;
+    if (frames <= 0) _finishWarmUp();
+    return done.future;
+  }
+
+  void _finishWarmUp() {
+    _warmedUp?.complete();
+    _warmedUp = null;
+  }
 
   @override
   void render(Canvas canvas) {
@@ -72,13 +87,19 @@ final class VfxLayer extends Component {
           _addSpark(i);
       }
     }
-    if (_warmUpLeft > 0) {
-      _warmUpLeft--;
-      _addWarmUp();
-    }
+    final warming = _warmUpLeft > 0;
+    if (warming) _addWarmUp();
     _puffBatch.draw(canvas, _puff, _normal);
     _glowBatch.draw(canvas, _glow.image, _additive);
     _drawSparks(canvas);
+    if (warming && --_warmUpLeft == 0) _finishWarmUp();
+  }
+
+  @override
+  void onRemove() {
+    _warmUpLeft = 0;
+    _finishWarmUp();
+    super.onRemove();
   }
 
   /// Buffers have one spare slot per kind for these.

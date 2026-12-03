@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flame/components.dart';
@@ -25,6 +26,7 @@ import 'components/run_debug_text.dart';
 import 'components/sausage_body_component.dart';
 import 'components/sausage_flight_component.dart';
 import 'components/streak_counter_component.dart';
+import 'components/texture_warm_up.dart';
 import 'components/vfx_manager.dart';
 import 'field_layout.dart';
 import 'game_assets.dart';
@@ -158,6 +160,30 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
     ]);
     _sausage = sausage;
     if (_showReadout) _toggleReadout();
+    unawaited(_warmUp());
+  }
+
+  /// Frames each warm-up draws behind the loading screen.
+  static const int _warmUpFrames = 12;
+
+  final Completer<void> _ready = Completer<void>();
+
+  /// Completes when the game is loaded and its first-use stutters are spent
+  /// (R-040); the app keeps the loading screen up until then.
+  Future<void> get warmedUp => _ready.future;
+
+  /// A failure reaches the loading screen instead of leaving it waiting.
+  Future<void> _warmUp() async {
+    try {
+      final textures = TextureWarmUpComponent([
+        for (final name in GameAssets.preload) images.fromCache(name),
+      ], frames: _warmUpFrames);
+      await world.add(textures);
+      await Future.wait([_vfx.warmUp(_warmUpFrames), textures.done]);
+      _ready.complete();
+    } on Object catch (error, stack) {
+      _ready.completeError(error, stack);
+    }
   }
 
   /// Input and hitstop run on real time; the run and the world on time

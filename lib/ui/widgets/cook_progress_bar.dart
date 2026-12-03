@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../art/ui_art.dart';
+import '../art/ui_palette.dart';
 import '../text/ui_strings.dart';
 import 'nine_slice_box.dart';
 import 'pulse.dart';
@@ -233,10 +234,8 @@ class _CookTrackPainter extends CustomPainter {
   final double windowGlow;
   final double dangerGlow;
 
-  static const Color _track = Color(0xFF0B0E13);
-  static const Color _trackEdge = Color(0xFF3A3F4A);
-  static const Color _fillTop = Color(0xFFFFB524);
-  static const Color _fillBottom = Color(0xFFF08A00);
+  static const Color _track = UiPalette.barTrack;
+  static const Color _trackEdge = UiPalette.barTrackEdge;
   static const Color _burntTop = Color(0xFFFF5A4A);
   static const Color _burntBottom = Color(0xFFC81E12);
   static const Color _flashTop = Color(0xFFFFD2C8);
@@ -300,7 +299,7 @@ class _CookTrackPainter extends CustomPainter {
                     Color.lerp(_burntTop, _flashTop, burnFlash)!,
                     Color.lerp(_burntBottom, _flashBottom, burnFlash)!,
                   ]
-                : const [_fillTop, _fillBottom],
+                : UiPalette.barFill,
           ).createShader(rect),
       );
     }

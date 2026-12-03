@@ -52,6 +52,7 @@
 | D-042 | 2026-12-03 | [arch] [input] [ui] [config] [spec-change] | Push tylko w rundzie (`RunInputGate`), Enter = PLAY/retry, mistrz przy #15, wake lock Web od PLAY, mute w HUD |
 | D-043 | 2026-12-03 | [arch] [ui] [config] [spec-change] [gotcha] | Wydajność mobile Web: pula cząsteczek + `drawRawAtlas`/`drawVertices` zamiast `ParticleSystemComponent`, poświata i szum żaru wypiekane, bez `maxEmitters`, `?fps` |
 | D-044 | 2026-12-03 | [arch] [ui] [gotcha] | Podsumowanie zatrzymuje pętlę gry (`pauseEngine`) po blokadzie retry i dogaśnięciu VFX; snapshot nakładki nie pomaga na Web |
+| D-045 | 2026-12-03 | [arch] [ui] [gotcha] | Ekran ładowania od `runApp`: kroki z wagami (`LoadingPresenter`), gra zgłasza `warmedUp`, rozgrzewki pod zasłoną, fokus gry dopiero po fade |
 
 ## Wpisy
 
@@ -286,3 +287,9 @@
 - **Decyzja:** `SummaryRest` (`lib/app`) ustawia `HotdogForgeGame.restWhenSettled`, gdy stan = `RunSummary` i `retryReady`; gra woła `pauseEngine()` dopiero, gdy pula cząsteczek pusta (`VfxManager.isSettled`); wyjście z podsumowania wznawia. Enter działa w pauzie (zdarzenie klawiatury, nie `update`).
 - **Gotcha:** `SnapshotWidget` na nakładce nie dał nic (koszt to piksele warstwy, nie jej elementy) i przy pierwszym ujęciu zasłonił czernią przycisk — odrzucony. Licznik `?fps` w pauzie zamarza na ostatniej wartości. Blokada retry liczy się czasem pętli — pauza nie może jej poprzedzić.
 - **Konsekwencje:** wszystko, co ma tykać na podsumowaniu, nie może polegać na pętli gry. Szarpnięcie przy pierwszym wjeździe napisu „Spalona” → rozgrzewka w R-040.
+
+### D-045 · 2026-12-03 · [arch] [ui] [gotcha] Ekran ładowania z sygnałem gotowości (R-040)
+- **Kontekst:** `main` czekał na bootstrap przed `runApp` (pusty ekran do ~5 s), potem menu było widać, zanim gra się doładowała; rozgrzewka VFX była licznikiem 30 klatek w menu.
+- **Decyzja:** `runApp` od razu; `HotdogApp` (main) pokazuje `LoadingOverlay` (kryjący, `AbsorbPointer`), bootstrap raportuje kroki (`onStep`), `GameScreen` montuje się pod zasłoną. Gotowość = `LoadStep` z wagami: config, audio, wejścia, precache UI (przeniesiony z `GameScreen`), `game.loaded`, `game.warmedUp` (VfxLayer.warmUp + `TextureWarmUpComponent`, 12 klatek, Future zamiast licznika), `UiWarmUp` (próbne podsumowanie „Spalona” przez 6 klatek). 100% → fade 0.4 s → menu; błąd = czerwony komunikat + log. Stałe czasu/klatek w kodzie (config nie jest jeszcze wczytany).
+- **Gotcha:** `FlameGame.ready()` już istnieje — getter nazwany `warmedUp`. Wejście: `GameWidget(autofocus: false)` + `ExcludeFocus` pod zasłoną (Tab+Enter wcisnąłby GRAJ); `requestFocus` dopiero po klatce, bo w tym samym `setState` węzeł jest jeszcze wykluczony. Ukryta karta wstrzymuje rozgrzewkę (brak klatek) — ładowanie kończy się po powrocie.
+- **Konsekwencje:** nowe rozgrzewki dopinać jako `LoadStep`. Liczby klatek do weryfikacji na telefonie.

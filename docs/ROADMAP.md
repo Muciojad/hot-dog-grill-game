@@ -365,7 +365,7 @@
 - **Zależy od:** R-037
 - **DoD:** najpierw pomiar tymczasowymi przełącznikami URL (jak `?nocoals` w R-037), który element kosztuje; podejrzani: `ShaderMask` + rozmyty cień `glow` w `StrokedText` (co klatkę, bo gra pod spodem się rusza), `FadeTransition`/`ScaleTransition` per linia wjazdu, pełnoekranowy gradient scrimu. Poprawka bez zmiany wyglądu (np. wypieczony gradient/cień, `RepaintBoundary`), cel ≥ 58 FPS na ekranie porażki; spalona parówka dalej przebija przez scrim.
 
-### R-040 [ ] Ekran ładowania z sygnałem gotowości — Etap S9
+### R-040 [x] Ekran ładowania z sygnałem gotowości — Etap S9
 - **Cel:** gra wchodzi skokowo (elementy UI pojawiają się po kolei); start ma być zakryty do pełnej gotowości.
 - **Spec:** —
 - **Pliki:** lib/app/, lib/ui/overlays/, lib/game/hotdog_forge_game.dart, lib/game/components/vfx_layer.dart, coal_bed_component.dart

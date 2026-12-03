@@ -35,6 +35,7 @@ import '../infrastructure/platform/screen_wake_keeper.dart';
 import '../ui/presenters/app_flow_presenter.dart';
 import '../ui/presenters/controller_feedback_presenter.dart';
 import '../ui/presenters/hud_presenter.dart';
+import '../ui/presenters/loading_presenter.dart';
 import '../ui/presenters/menu_presenter.dart';
 import '../ui/presenters/sound_presenter.dart';
 import '../ui/presenters/summary_presenter.dart';
@@ -110,13 +111,18 @@ final class AppBootstrap {
   final List<ControllerInputSource> _sources;
   final StreamSubscription<BleLinkStatus>? _bleStatusSub;
 
-  /// Whatever was already created is released if startup fails.
-  static Future<AppBootstrap> create(AppEnv env) async {
+  /// Whatever was already created is released if startup fails; [onStep]
+  /// hears each finished step for the loading bar.
+  static Future<AppBootstrap> create(
+    AppEnv env, {
+    required void Function(LoadStep step) onStep,
+  }) async {
     final httpClient = http.Client();
     final sources = <InputKind, ControllerInputSource>{};
     FlameAudioOutput? loadedAudio;
     try {
       final loaded = await _loadConfig(env, httpClient);
+      onStep(LoadStep.config);
       final config = loaded.config;
       final bestScores = await BestScoreBook.load(
         LocalScoreRepository(SharedPreferencesAsync()),
@@ -128,9 +134,11 @@ final class AppBootstrap {
         store: LocalSoundSettingsStore(SharedPreferencesAsync()),
         onSaveError: (error) => debugPrint('Sound setting save failed: $error'),
       );
+      onStep(LoadStep.audio);
       final capabilities = await probeInputCapabilities(
         bleTimeout: _bleProbeTimeout,
       );
+      onStep(LoadStep.input);
       final keyboard = KeyboardTouchInput(config.input);
       sources[InputKind.virtual] = keyboard;
       if (capabilities.isMobile && capabilities.hasGyro) {

@@ -7,6 +7,15 @@ abstract final class UiPalette {
   static const Color failure = Color(0xFFFF6B3D);
   static const Color mutedText = Color(0xB3FFFFFF);
   static const Color text = Color(0xFFFFF6EC);
+  static const Color error = Color(0xFFFF3B30);
+
+  /// Same as the letterbox around the 9:16 frame.
+  static const Color loadingBackground = Color(0xFF101010);
+
+  // Progress tracks (cook bar, loading bar) and their grill-orange fill.
+  static const Color barTrack = Color(0xFF0B0E13);
+  static const Color barTrackEdge = Color(0xFF3A3F4A);
+  static const List<Color> barFill = [Color(0xFFFFB524), Color(0xFFF08A00)];
 
   // Headline lettering: gradient fill, dark outline, soft drop shadow.
   static const List<Color> titleHot = [Color(0xFFF2643A), Color(0xFFC8381F)];

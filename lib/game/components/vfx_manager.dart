@@ -100,6 +100,10 @@ final class VfxManager extends Component with HasGameReference<Forge2DGame> {
     await game.world.addAll(_layers);
   }
 
+  /// Completes once every effect layer has drawn its warm-up [frames].
+  Future<void> warmUp(int frames) =>
+      Future.wait([for (final layer in _layers) layer.warmUp(frames)]);
+
   /// No particle is alive, so the next frame would draw no effect.
   bool get isSettled => _pool.length == 0;
 

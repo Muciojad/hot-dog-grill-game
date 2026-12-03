@@ -53,11 +53,11 @@ void main() {
       expect(config.physics.tiltForce, 28.0);
       expect(config.physics.grillWidthM, 10.0);
       expect(config.physics.maxFrameDtSec, 0.05);
-      expect(config.difficulty.maxRoundForFullScale, 30);
+      expect(config.difficulty.maxRoundForFullScale, 15);
       expect(config.difficulty.windowBounds, const Range(0.65, 0.90));
-      expect(config.difficulty.windowWidthMinRange, const Range(0.21, 0.04));
-      expect(config.difficulty.windowWidthMaxRange, const Range(0.25, 0.09));
-      expect(config.difficulty.roundTimeLimitRangeSec, const Range(11.0, 5.5));
+      expect(config.difficulty.windowWidthMinRange, const Range(0.17, 0.04));
+      expect(config.difficulty.windowWidthMaxRange, const Range(0.21, 0.09));
+      expect(config.difficulty.roundTimeLimitRangeSec, const Range(9.5, 5.5));
       expect(config.antiCheat.minRoundDurationMs, 900);
       expect(config.antiCheat.minHardwareGyroVariance, 0.00001);
       expect(config.round.spawnDurationSec, 0.5);
@@ -504,8 +504,8 @@ void main() {
     test('descending pair is valid and lerps between ends', () {
       final range = _configOf(_validJson()).difficulty.roundTimeLimitRangeSec;
 
-      expect(range.lerp(0), 11.0);
-      expect(range.lerp(0.5), closeTo(8.25, 1e-9));
+      expect(range.lerp(0), 9.5);
+      expect(range.lerp(0.5), closeTo(7.5, 1e-9));
       expect(range.lerp(1), 5.5);
     });
   });
@@ -529,7 +529,7 @@ void main() {
       ('difficulty', 'noiseSpeedRange', <Object?>[0, 0]),
       ('difficulty', 'linearDampingRange', <Object?>[0, 0]),
       ('difficulty', 'windowBounds', <Object?>[0, 1]),
-      ('difficulty', 'windowWidthMinRange', <Object?>[0.25, 0.09]),
+      ('difficulty', 'windowWidthMinRange', <Object?>[0.21, 0.09]),
       ('difficulty', 'windowWidthMaxRange', <Object?>[0.25, 0.25]),
       ('antiCheat', 'minRoundDurationMs', 0),
       ('antiCheat', 'cookIntegrityTolerance', 0.99),

@@ -129,9 +129,14 @@ class _GameScreenState extends State<GameScreen> {
           builder: (context, flow, _) => switch (flow) {
             Playing() || RunEnding() => ValueListenableBuilder<HudUiState>(
               valueListenable: b.hud,
-              builder: (context, hud, _) => HudOverlay(
-                state: hud,
-                dangerPulseHz: b.motion.dangerPulseHz,
+              builder: (context, hud, _) => ValueListenableBuilder<bool>(
+                valueListenable: b.soundOn,
+                builder: (context, soundOn, _) => HudOverlay(
+                  state: hud,
+                  dangerPulseHz: b.motion.dangerPulseHz,
+                  soundOn: soundOn,
+                  onSoundToggle: b.onSoundToggle,
+                ),
               ),
             ),
             StartMenu() || RunSummary() => const SizedBox.shrink(),
@@ -208,24 +213,19 @@ class _GameScreenState extends State<GameScreen> {
       valueListenable: b.hud,
       builder: (context, hud, _) => ValueListenableBuilder<MenuUiState>(
         valueListenable: b.menu,
-        builder: (context, menu, _) => ValueListenableBuilder<bool>(
-          valueListenable: b.soundOn,
-          builder: (context, soundOn, _) => BottomPanel(
-            cookBar: CookProgressBar(
-              doneness: hud.doneness,
-              targetMin: hud.targetMin,
-              targetMax: hud.targetMax,
-              inWindow: hud.inWindow,
-              overheating: hud.overheating,
-              windowPulseHz: b.motion.windowPulseHz,
-              dangerPulseHz: b.motion.dangerPulseHz,
-            ),
-            soundOn: soundOn,
-            onSoundToggle: b.onSoundToggle,
-            controls: menu.activeInput == InputKind.virtual
-                ? TouchControlsOverlay(_controls)
-                : null,
+        builder: (context, menu, _) => BottomPanel(
+          cookBar: CookProgressBar(
+            doneness: hud.doneness,
+            targetMin: hud.targetMin,
+            targetMax: hud.targetMax,
+            inWindow: hud.inWindow,
+            overheating: hud.overheating,
+            windowPulseHz: b.motion.windowPulseHz,
+            dangerPulseHz: b.motion.dangerPulseHz,
           ),
+          controls: menu.activeInput == InputKind.virtual
+              ? TouchControlsOverlay(_controls)
+              : null,
         ),
       ),
     );

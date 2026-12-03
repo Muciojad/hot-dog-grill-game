@@ -31,6 +31,7 @@ import '../infrastructure/input/keyboard_touch_input.dart';
 import '../infrastructure/input/phone_gyro_input.dart';
 import '../infrastructure/persistence/local_score_repository.dart';
 import '../infrastructure/persistence/local_sound_settings_store.dart';
+import '../infrastructure/platform/screen_wake_keeper.dart';
 import '../ui/presenters/app_flow_presenter.dart';
 import '../ui/presenters/controller_feedback_presenter.dart';
 import '../ui/presenters/hud_presenter.dart';
@@ -56,6 +57,7 @@ final class AppBootstrap {
     required this._httpClient,
     required this._router,
     required this._sources,
+    required this._screenAwake,
     required BleTrikiSimulatorInput? ble,
     required InputSourceSelector selector,
   }) : _bleStatusSub = ble?.statusChanges.listen(
@@ -96,6 +98,7 @@ final class AppBootstrap {
   );
 
   final FlameAudioOutput _audio;
+  final ScreenWakeKeeper _screenAwake;
   final UiMotion _motion;
 
   // Kept open after loading: a late live response is still cached (D-011).
@@ -142,9 +145,16 @@ final class AppBootstrap {
       final session = RunSession.fromGameConfig(config, math.Random());
       final policy = FeedbackPolicy.fromGameConfig(config);
       final hud = HudPresenter(session, policy: policy);
-      // Leaving the menu locks the input choice (D-021).
+      final screenAwake = ScreenWakeKeeper.forPlatform(
+        onError: (error) => debugPrint('Screen wake lock failed: $error'),
+      );
+      // Leaving the menu locks the input choice (D-021) and keeps the screen
+      // on until the app goes away (R-038).
       final flow = AppFlowPresenter(
-        onPlay: selector.lock,
+        onPlay: () {
+          selector.lock();
+          screenAwake.keepOn();
+        },
         // The HUD shows the fresh run at once, not after the first tick.
         onRetry: () {
           session.restart();
@@ -199,6 +209,7 @@ final class AppBootstrap {
         sources: sources.values.toList(),
         ble: ble,
         selector: selector,
+        screenAwake: screenAwake,
       );
     } on Object {
       final audio = loadedAudio;
@@ -295,6 +306,7 @@ final class AppBootstrap {
     await _guard('input router', _router.dispose);
     await _release(_sources, _httpClient);
     await _guard('audio', _audio.dispose);
+    await _guard('screen wake lock', _screenAwake.dispose);
     sound.dispose();
     summary.dispose();
     hud.dispose();

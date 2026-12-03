@@ -26,6 +26,7 @@ abstract interface class RunObserver {
 abstract interface class RunHost {
   bool get isRunning;
 
-  /// `Push` arrived while the run is not advancing (menu, summary).
-  void onIdlePush();
+  /// The confirm key (Enter) was pressed: PLAY in the menu, retry on the
+  /// summary. Push is not a confirm — it only reaches a running run.
+  void onConfirmKey();
 }

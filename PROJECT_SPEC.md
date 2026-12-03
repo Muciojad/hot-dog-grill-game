@@ -44,22 +44,22 @@ Każda parówka ma wartość `doneness ∈ [0.0, 1.2+]` (gdzie `1.0` = 100%):
    - Poniżej `targetMin`: natychmiastowy Fail (`FailReason.undercooked`).
 
 ### 2.5. Skalowanie trudności (Difficulty Curve)
-Czystodartowa klasa `DifficultyCurve` (interpolowane keyframes + lekka fala sinusoidalna „oddechu” co ~5 parówek, z trendem rosnącym aż do poziomu mistrzowskiego przy **30+ parówkach**).
+Czystodartowa klasa `DifficultyCurve` (interpolowane keyframes + lekka fala sinusoidalna „oddechu” co ~5 parówek, z trendem rosnącym aż do poziomu mistrzowskiego przy **15+ parówkach**; D-042).
 
 Parametr `difficulty ∈ [0.0, 1.0]` steruje wartościami z konfiguracji JSON. Złote okno jest losowane per parówka (wstrzyknięty `Random`, seed runu → odtwarzalne): szerokość z pasma `[windowWidthMinRange.lerp(d), windowWidthMaxRange.lerp(d)]`, pozycja dowolna w stałych granicach `windowBounds` (D-034):
-| Parametr | Parówka #1 (`d=0.0`) | Parówka #15 (`d=0.5`) | Parówka #30+ (`d=1.0`) |
+| Parametr | Parówka #1 (`d=0.0`) | Parówka #8 (`d=0.5`) | Parówka #15+ (`d=1.0`) |
 | :--- | :---: | :---: | :---: |
-| Szerokość okna sukcesu `[targetMin, targetMax]` (losowa pozycja w `windowBounds` `[0.65, 0.90]`) | `21–25%` | `~12.5–17%` | `4–9%` |
-| Czas na parówkę (`roundTimeLimit`) | `11.0 s` | `8.0 s` | `5.5 s` |
+| Szerokość okna sukcesu `[targetMin, targetMax]` (losowa pozycja w `windowBounds` `[0.65, 0.90]`) | `17–21%` | `~10.5–15%` | `4–9%` |
+| Czas na parówkę (`roundTimeLimit`) | `9.5 s` | `7.5 s` | `5.5 s` |
 | Prędkość dryfu ognia (`noiseSpeed`) | `0.35` | `0.85` | `1.50` |
 | Interwał / telegraph Flare-Upów | brak do #3 / `0.90 s` | co `3.2 s` / `0.60 s` | co `1.6 s` / `0.35 s` |
 | Tłumienie na ruszcie (`linearDamping`) | `4.5` (pewna kontrola) | `3.2` | `2.2` (śliski tłuszcz!) |
 | Tłuszcz: zapłon po postoju / mnożnik ognia (`grease.dripScaleRange`, `grease.heatMultiplierRange`) | `1.25 s` / `×3.0` | `~1.1 s` / `×3.25` | `1.0 s` / `×3.5` (cap) |
 
 ### 2.6. Przepływ ekranów (Minimal UI — zero ustawień i zbędnych ekranów)
-1. **Start Menu:** Tytuł gry, Best Score, przycisk połączenia **BLE** (Triki / Triki-mimic, Web Bluetooth), dyskretny status wejścia oraz źródła configu (`LIVE • RuntimeDeck` / `LOCAL`), przycisk **PLAY** (lub gest `Push`).
+1. **Start Menu:** Tytuł gry, Best Score, przycisk połączenia **BLE** (Triki / Triki-mimic, Web Bluetooth), dyskretny status wejścia oraz źródła configu (`LIVE • RuntimeDeck` / `LOCAL`), przycisk **PLAY** (na klawiaturze też Enter). Gest `Push` działa tylko w trakcie rundy — w menu i na podsumowaniu jest ignorowany (D-042).
 2. **Gameplay (HUD):** Licznik `Streak`, pasek wysmażenia z dynamicznie zwężającym się złotym oknem `[targetMin, targetMax]`, cienki pasek czasu zamówienia, widok grilla/parówki.
-3. **Run Summary (po porażce):** Powód porażki (Spalona / Surowa / Czas minął), wynik bieżący, badge **NEW RECORD!**, dyskretny badge weryfikacji Anti-Cheat, przycisk **TAP / PUSH TO RETRY** (instant restart < 0.3 s).
+3. **Run Summary (po porażce):** Powód porażki (Spalona / Surowa / Czas minął), wynik bieżący, badge **NEW RECORD!**, dyskretny badge weryfikacji Anti-Cheat, przycisk **TAP TO RETRY** (dotyk albo Enter; instant restart < 0.3 s). `Push` nie robi retry, żeby gest z ostatniej parówki nie przeskakiwał podsumowania.
 
 ---
 
@@ -117,13 +117,13 @@ Konfiguracja gry nie jest hardkodowana w logice. Wszystkie parametry pochodzą z
     "maxFrameDtSec": 0.05
   },
   "difficulty": {
-    "maxRoundForFullScale": 30,
+    "maxRoundForFullScale": 15,
     "breathWavePeriod": 5,
     "breathWaveAmplitude": 0.08,
     "windowBounds": [0.65, 0.90],
-    "windowWidthMinRange": [0.21, 0.04],
-    "windowWidthMaxRange": [0.25, 0.09],
-    "roundTimeLimitRangeSec": [11.0, 5.5],
+    "windowWidthMinRange": [0.17, 0.04],
+    "windowWidthMaxRange": [0.21, 0.09],
+    "roundTimeLimitRangeSec": [9.5, 5.5],
     "noiseSpeedRange": [0.35, 1.50],
     "flareUpIntervalRangeSec": [4.2, 1.6],
     "flareUpTelegraphRangeSec": [0.90, 0.35],

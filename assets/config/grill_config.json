@@ -27,13 +27,13 @@
     "maxFrameDtSec": 0.05
   },
   "difficulty": {
-    "maxRoundForFullScale": 30,
+    "maxRoundForFullScale": 15,
     "breathWavePeriod": 5,
     "breathWaveAmplitude": 0.08,
     "windowBounds": [0.65, 0.90],
-    "windowWidthMinRange": [0.21, 0.04],
-    "windowWidthMaxRange": [0.25, 0.09],
-    "roundTimeLimitRangeSec": [11.0, 5.5],
+    "windowWidthMinRange": [0.17, 0.04],
+    "windowWidthMaxRange": [0.21, 0.09],
+    "roundTimeLimitRangeSec": [9.5, 5.5],
     "noiseSpeedRange": [0.35, 1.50],
     "flareUpIntervalRangeSec": [4.2, 1.6],
     "flareUpTelegraphRangeSec": [0.90, 0.35],

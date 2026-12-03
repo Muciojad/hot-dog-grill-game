@@ -10,8 +10,8 @@ import '../widgets/highlighted_text.dart';
 import '../widgets/stroked_text.dart';
 
 /// Full-screen start menu: title, how to play, PLAY and the BLE connect
-/// button. It hides the touch controls; a controller or key Push still
-/// starts the run.
+/// button. It hides the touch controls; only PLAY (or Enter) starts the run,
+/// Push does not.
 class StartMenuOverlay extends StatelessWidget {
   const StartMenuOverlay({
     required this.state,

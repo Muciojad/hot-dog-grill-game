@@ -337,7 +337,7 @@
 
 ## Etap S9 — Poprawki z playtestu na telefonie (2026-12-02)
 
-### R-038 [ ] Playtest: ekran nie gaśnie, szybsza trudność, Push bez menu/retry, układ dolnego panelu — Etap S9
+### R-038 [x] Playtest: ekran nie gaśnie, szybsza trudność, Push bez menu/retry, układ dolnego panelu — Etap S9
 - **Cel:** poprawki z testu wersji Web na telefonie z kontrolerem Triki-mimic (przez tunel cloudflared).
 - **Spec:** §2.5 (krzywa trudności), §2.6 (przepływ ekranów: dziś PLAY „lub gest Push” i „TAP / PUSH TO RETRY” — do zmiany)
 - **Pliki:** lib/app/, lib/infrastructure/ (wake lock), assets/config/grill_config.json (`difficulty`), lib/ui/overlays/ (menu, podsumowanie, HUD/dolny panel), lib/ui/presenters/, lib/core/ (jeśli Push jest mapowany na intencje UI), ich testy, PROJECT_SPEC.md §2.5/§2.6
@@ -362,6 +362,7 @@
 
 ### R-037 [ ] (opcjonalne) Optymalizacja VFX: pula cząsteczek + tańszy żar — Etap opcjonalny
 - **Cel:** zapas wydajności na słabszym sprzęcie (telefon, przeglądarka mobilna). Na desktopie w release stałe 60 FPS (2026-12-02), więc **nie robić bez potwierdzonych spadków** (pomiar: release + F3 przy wyłączonym F4).
+- **Pomiar 2026-12-03 (spadek potwierdzony):** telefon, Chrome, build release przez tunel, licznik „frame rendering stats” z DevTools: w grze 45–52 FPS, przy wejściu ekranu porażki (płomienie spalenia + dym + nakładka) spadek do 39 FPS, max 53. Najpierw nagranie Performance (CPU vs GPU) i próba z mniejszym `juice.maxParticles`/`burnFlamesPerSec`/`burntSmokeCount` przez live config.
 - **Spec:** —
 - **Pliki:** lib/game/components/vfx_manager.dart, spark_particles.dart, vfx_particles.dart, budgeted_particles.dart, lib/game/juice/particle_budget.dart, shaders/coal_bed.frag
 - **Zależy od:** —

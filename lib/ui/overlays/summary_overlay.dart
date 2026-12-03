@@ -11,8 +11,8 @@ import '../widgets/grill_button.dart';
 import '../widgets/stroked_text.dart';
 
 /// Full-screen run summary over the burning grill; a tap anywhere retries
-/// (§2.6). It hides the HUD and touch controls; a controller or key Push
-/// still retries.
+/// (§2.6), as does Enter. It hides the HUD and touch controls; Push does not
+/// retry.
 ///
 /// Lines pop in one after another over [intro]; taps are passed on from the
 /// first frame, so the entrance never delays a retry — only the presenter's

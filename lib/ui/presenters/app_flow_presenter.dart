@@ -64,7 +64,7 @@ final class AppFlowPresenter implements RunHost, RunObserver, LoopDriven {
   /// PLAY tapped in the start menu.
   void play() => _apply(const PlayRequested(), _onPlay);
 
-  /// TAP TO RETRY on the summary screen.
+  /// Retry tapped on the summary screen.
   void retry() {
     if (_retryLockLeftSec > 0) return;
     _apply(const RetryRequested(), _onRetry);
@@ -84,7 +84,7 @@ final class AppFlowPresenter implements RunHost, RunObserver, LoopDriven {
   }
 
   @override
-  void onIdlePush() => switch (_state.value) {
+  void onConfirmKey() => switch (_state.value) {
     StartMenu() => play(),
     RunSummary() => retry(),
     Playing() || RunEnding() => null,

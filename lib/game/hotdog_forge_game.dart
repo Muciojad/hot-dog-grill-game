@@ -13,6 +13,7 @@ import '../core/input/controller_input_source.dart';
 import '../core/input/virtual_input_sink.dart';
 import '../core/simulation/frame_dt.dart';
 import '../core/simulation/round_rules.dart';
+import '../core/simulation/run_input_gate.dart';
 import '../core/simulation/run_session.dart';
 import '../core/state/round_state.dart';
 import '../ui/art/ui_art.dart';
@@ -57,6 +58,10 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
 
   static const LogicalKeyboardKey _readoutToggleKey = LogicalKeyboardKey.f3;
   static const LogicalKeyboardKey _debugDrawToggleKey = LogicalKeyboardKey.f4;
+  static final Set<LogicalKeyboardKey> _confirmKeys = {
+    LogicalKeyboardKey.enter,
+    LogicalKeyboardKey.numpadEnter,
+  };
   static const SausageLook _sausageLook = SausageLook();
 
   /// Every sausage lands in the middle of the grill.
@@ -163,11 +168,8 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
       _vfx.hitstop.advance(dtc);
       final timeScale = _vfx.hitstop.timeScale;
       _grillWorld.timeScale = timeScale;
-      if (_host.isRunning) {
-        _tickRun(dtc * timeScale, input, sausage);
-      } else if (input.push) {
-        _host.onIdlePush();
-      }
+      final admitted = RunInputGate.admit(_host, input);
+      if (admitted != null) _tickRun(dtc * timeScale, admitted, sausage);
     } else {
       _grillWorld.timeScale = 1;
     }
@@ -265,6 +267,10 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
       }
       if (event.logicalKey == _debugDrawToggleKey) {
         _toggleDebugDraw();
+        return KeyEventResult.handled;
+      }
+      if (_confirmKeys.contains(event.logicalKey)) {
+        _host.onConfirmKey();
         return KeyEventResult.handled;
       }
     }

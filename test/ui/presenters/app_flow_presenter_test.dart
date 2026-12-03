@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hot_dog_grill/core/input/controller_input_source.dart';
 import 'package:hot_dog_grill/core/persistence/best_score_book.dart';
 import 'package:hot_dog_grill/core/simulation/game_event.dart';
 import 'package:hot_dog_grill/core/simulation/round_rules.dart';
+import 'package:hot_dog_grill/core/simulation/run_input_gate.dart';
 import 'package:hot_dog_grill/core/state/app_state.dart';
 import 'package:hot_dog_grill/ui/presenters/app_flow_presenter.dart';
 
@@ -49,8 +51,8 @@ void main() {
     expect(flow.retryReady.value, isTrue);
   });
 
-  test('Push in the menu plays and locks the input choice once', () {
-    flow.onIdlePush();
+  test('Enter in the menu plays and locks the input choice once', () {
+    flow.onConfirmKey();
 
     expect(flow.state.value, const Playing());
     expect(flow.isRunning, isTrue);
@@ -58,11 +60,38 @@ void main() {
     expect(retries, 0);
   });
 
+  group('Push outside the run (§2.6)', () {
+    const push = InputSnapshot(tilt: 0, push: true);
+
+    test('Push in the menu does not start the run', () {
+      expect(RunInputGate.admit(flow, push), isNull);
+
+      expect(flow.state.value, const StartMenu());
+      expect(plays, 0);
+    });
+
+    test('Push on the summary does not retry', () {
+      flow.play();
+      fail(FailReason.burnt);
+
+      expect(RunInputGate.admit(flow, push), isNull);
+
+      expect(flow.state.value, isA<RunSummary>());
+      expect(retries, 0);
+    });
+
+    test('Push while playing reaches the run', () {
+      flow.play();
+
+      expect(RunInputGate.admit(flow, push), push);
+    });
+  });
+
   test('PLAY while already playing changes nothing', () {
     flow
       ..play()
       ..play()
-      ..onIdlePush();
+      ..onConfirmKey();
 
     expect(plays, 1);
     expect(flow.state.value, const Playing());
@@ -88,10 +117,10 @@ void main() {
     }
   });
 
-  test('Push on the summary retries and restarts the run once', () {
+  test('Enter on the summary retries and restarts the run once', () {
     flow.play();
     fail(FailReason.timeout);
-    flow.onIdlePush();
+    flow.onConfirmKey();
 
     expect(flow.state.value, const Playing());
     expect(retries, 1);
@@ -241,19 +270,19 @@ void main() {
     });
 
     test('PLAY in the menu is never locked', () {
-      locked.onIdlePush();
+      locked.onConfirmKey();
 
       expect(locked.state.value, const Playing());
       expect(plays, 1);
     });
 
-    test('Push spam right after a failure keeps the summary', () {
+    test('retry spam right after a failure keeps the summary', () {
       locked.play();
       failLocked();
       locked
-        ..onIdlePush()
+        ..onConfirmKey()
         ..advance(0.1)
-        ..onIdlePush()
+        ..onConfirmKey()
         ..retry();
 
       expect(locked.state.value, isA<RunSummary>());
@@ -266,7 +295,7 @@ void main() {
       locked
         ..advance(0.125)
         ..advance(0.125)
-        ..onIdlePush();
+        ..onConfirmKey();
 
       expect(locked.state.value, const Playing());
       expect(retries, 1);
@@ -363,11 +392,11 @@ void main() {
       expect(revealing.isRunning, isFalse);
     });
 
-    test('Push and retry during the reveal are ignored', () {
+    test('Enter and retry during the reveal are ignored', () {
       failRevealing();
       revealing
         ..advance(0.3)
-        ..onIdlePush()
+        ..onConfirmKey()
         ..retry();
 
       expect(revealing.state.value, isA<RunEnding>());

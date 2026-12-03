@@ -23,7 +23,7 @@ a quick upward flick packs it into the bun, and the Atom's LEDs mirror the game 
 
 ## Highlights
 - **Pure-Dart simulation core** - heat field, Flare-Ups, grease fires, doneness model, difficulty curve and app/round
-  state machines (`sealed` classes) have no Flutter or Flame imports and are unit-tested in isolation (1000+ tests).
+  state machines (`sealed` classes) have no Flutter or Flame imports and are unit-tested in isolation.
 - **Data-driven** - every gameplay parameter lives in `assets/config/grill_config.json`. At startup the game fetches a
   live config from **RuntimeDeck** (JSON API), validates it, caches it, and falls back to the bundled asset on any error.
 - **BLE controller over Web Bluetooth** - binary GATT protocol (Nordic UART Service, 14-byte IMU frames at ~100 Hz),

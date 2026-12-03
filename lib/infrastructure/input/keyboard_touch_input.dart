@@ -9,7 +9,7 @@ import '../../core/input/virtual_input_sink.dart';
 /// Tilt approaches its target at a constant `virtualTiltRampPerSec` rate (also
 /// when returning to 0, without overshoot). Push is held until the next
 /// frame; presses during `pushCooldownMs` are dropped, just like in
-/// `ImuGestureDetector` — cadence complies with the Anti-Cheat rule (D-018).
+/// `ImuGestureDetector` (D-018).
 /// Frame IMU fields are zero.
 final class KeyboardTouchInput
     implements ControllerInputSource, VirtualInputSink, FrameDrivenInput {

@@ -73,15 +73,4 @@ final class InputConfig {
 
   /// Flips the sign of [bleTiltAxis], for a controller held the other way.
   final bool bleTiltInverted;
-
-  /// A cooldown shorter than the Anti-Cheat minimum interval would let an
-  /// honest player exceed `maxPushCadenceHz` and get flagged.
-  void _checkAgainst(AntiCheatConfig antiCheat, JsonSection s) {
-    s.requireThat(
-      pushCooldownMs >= 1000 / antiCheat.maxPushCadenceHz,
-      'pushCooldownMs',
-      pushCooldownMs,
-      '>= 1000 / antiCheat.maxPushCadenceHz',
-    );
-  }
 }

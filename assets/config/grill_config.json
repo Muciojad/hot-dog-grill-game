@@ -39,12 +39,6 @@
     "flareUpTelegraphRangeSec": [0.90, 0.35],
     "linearDampingRange": [4.5, 2.2]
   },
-  "antiCheat": {
-    "maxPushCadenceHz": 8.0,
-    "minRoundDurationMs": 900,
-    "cookIntegrityTolerance": 0.12,
-    "minHardwareGyroVariance": 0.00001
-  },
   "feedback": {
     "dangerHeatRatio": 2.5,
     "dangerTimeLeftSec": 1.5,

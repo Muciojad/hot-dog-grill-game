@@ -7,7 +7,6 @@ Projekt demonstruje:
 - czystą architekturę (SOLID, Constructor DI, State Machine, idiomatyczne MVP dla Fluttera, separacja czystego Darta od silnika gry i UI),
 - pełne podejście **data-driven** z live-konfiguracją pobieraną z zewnętrznego serwisu **RuntimeDeck** (Redis-backed JSON API) i deterministycznym fallbackiem lokalnym,
 - komunikację **BLE** przez binarny protokół GATT (`universal_ble` — działanie na Mobile i Web Bluetooth),
-- deterministyczny, przetestowany jednostkowo moduł **Anti-Cheat** oparty na telemetrii sesji,
 - krótką pętlę *fail-retry* nastawioną na bicie własnego rekordu (High Score) oraz pipeline CI/CD.
 
 ---
@@ -59,7 +58,7 @@ Parametr `difficulty ∈ [0.0, 1.0]` steruje wartościami z konfiguracji JSON. Z
 ### 2.6. Przepływ ekranów (Minimal UI — zero ustawień i zbędnych ekranów)
 1. **Start Menu:** Tytuł gry, Best Score, przycisk połączenia **BLE** (Triki / Triki-mimic, Web Bluetooth), dyskretny status wejścia oraz źródła configu (`LIVE • RuntimeDeck` / `LOCAL`), przycisk **PLAY** (na klawiaturze też Enter). Gest `Push` działa tylko w trakcie rundy — w menu i na podsumowaniu jest ignorowany (D-042).
 2. **Gameplay (HUD):** Licznik `Streak`, pasek wysmażenia z dynamicznie zwężającym się złotym oknem `[targetMin, targetMax]`, cienki pasek czasu zamówienia, widok grilla/parówki.
-3. **Run Summary (po porażce):** Powód porażki (Spalona / Surowa / Czas minął), wynik bieżący, badge **NEW RECORD!**, dyskretny badge weryfikacji Anti-Cheat, przycisk **TAP TO RETRY** (dotyk albo Enter; instant restart < 0.3 s). `Push` nie robi retry, żeby gest z ostatniej parówki nie przeskakiwał podsumowania.
+3. **Run Summary (po porażce):** Powód porażki (Spalona / Surowa / Czas minął), wynik bieżący, badge **NEW RECORD!**, przycisk **TAP TO RETRY** (dotyk albo Enter; instant restart < 0.3 s). `Push` nie robi retry, żeby gest z ostatniej parówki nie przeskakiwał podsumowania.
 
 ---
 
@@ -128,12 +127,6 @@ Konfiguracja gry nie jest hardkodowana w logice. Wszystkie parametry pochodzą z
     "flareUpIntervalRangeSec": [4.2, 1.6],
     "flareUpTelegraphRangeSec": [0.90, 0.35],
     "linearDampingRange": [4.5, 2.2]
-  },
-  "antiCheat": {
-    "maxPushCadenceHz": 8.0,
-    "minRoundDurationMs": 900,
-    "cookIntegrityTolerance": 0.12,
-    "minHardwareGyroVariance": 0.00001
   },
   "feedback": {
     "dangerHeatRatio": 2.5,
@@ -242,9 +235,6 @@ lib/
 │   │   ├── controller_input_source.dart # abstract interface class + ControllerFrame
 │   │   ├── ble_imu_packet_parser.dart # Czysty parser 14-bajtowych ramek BLE
 │   │   └── gesture_detector.dart      # Filtracja IMU + detekcja Push (debounce)
-│   ├── anticheat/
-│   │   ├── telemetry.dart
-│   │   └── anticheat_validator.dart
 │   └── persistence/
 │       └── score_repository.dart      # Interfejs na Best Score
 ├── infrastructure/                    # Implementacje BLE, HTTP, Storage
@@ -284,6 +274,5 @@ test/
     ├── sausage_cook_model_test.dart
     ├── state_machine_test.dart
     ├── ble_imu_packet_parser_test.dart
-    ├── gesture_detector_test.dart
-    └── anticheat_validator_test.dart
+    └── gesture_detector_test.dart
 ```

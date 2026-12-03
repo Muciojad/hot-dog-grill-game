@@ -169,7 +169,7 @@ void main() {
     });
   });
 
-  group('push cadence under uneven dt (anti-cheat)', () {
+  group('push cadence under uneven dt', () {
     List<int> pushTimes(_Harness h) => [
       for (final f in h.frames)
         if (f.isPushTriggered) f.timestampMs,

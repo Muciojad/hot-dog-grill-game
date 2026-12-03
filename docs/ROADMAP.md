@@ -321,7 +321,7 @@
   - Ręczny test w Chrome na Triki-mimic, a jeśli się da, na oryginalnym Triki.
 - **Decyzje:** D-039
 
-### R-035 [ ] Usunięcie Anti-Cheat z configu i specu — Etap S8
+### R-035 [x] Usunięcie Anti-Cheat z configu i specu — Etap S8
 - **Cel:** zero martwego kodu po porzuceniu R-026.
 - **Spec:** §1, §2.6, §4.1 (`antiCheat`)
 - **Pliki:** lib/config/{anti_cheat_config.dart, game_config.dart, input_config.dart}, assets/config/grill_config.json, test/config/game_config_test.dart, PROJECT_SPEC.md

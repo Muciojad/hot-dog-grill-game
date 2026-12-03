@@ -7,7 +7,6 @@ import 'range.dart';
 export 'config_error.dart';
 export 'range.dart';
 
-part 'anti_cheat_config.dart';
 part 'audio_config.dart';
 part 'difficulty_config.dart';
 part 'feedback_config.dart';
@@ -48,7 +47,6 @@ final class GameConfig {
     required this.heat,
     required this.physics,
     required this.difficulty,
-    required this.antiCheat,
     required this.round,
     required this.input,
     required this.juice,
@@ -62,7 +60,6 @@ final class GameConfig {
   final HeatConfig heat;
   final PhysicsConfig physics;
   final DifficultyConfig difficulty;
-  final AntiCheatConfig antiCheat;
   final RoundConfig round;
   final InputConfig input;
   final JuiceConfig juice;
@@ -83,8 +80,8 @@ final class GameConfig {
 
   /// Parses decoded JSON (maps must be `Map<String, Object?>`, as produced by
   /// `jsonDecode`); stops at the first error, checking in order:
-  /// `schemaVersion`, `heat`, `physics`, `difficulty`, `antiCheat`, `round`,
-  /// `input`, `juice`, `grease`, `feedback`, `audio`, cross-section rules.
+  /// `schemaVersion`, `heat`, `physics`, `difficulty`, `round`, `input`,
+  /// `juice`, `grease`, `feedback`, `audio`, cross-section rules.
   static ConfigParseResult fromJson(Object? json) {
     try {
       final root = JsonSection.root(json);
@@ -93,7 +90,6 @@ final class GameConfig {
         heat: HeatConfig._read(root.section('heat')),
         physics: PhysicsConfig._read(root.section('physics')),
         difficulty: DifficultyConfig._read(root.section('difficulty')),
-        antiCheat: AntiCheatConfig._read(root.section('antiCheat')),
         round: RoundConfig._read(root.section('round')),
         input: InputConfig._read(root.section('input')),
         juice: JuiceConfig._read(root.section('juice')),
@@ -101,11 +97,6 @@ final class GameConfig {
         feedback: FeedbackConfig._read(root.section('feedback')),
         audio: AudioConfig._read(root.section('audio')),
       );
-      config.antiCheat._checkAgainst(
-        config.difficulty,
-        root.section('antiCheat'),
-      );
-      config.input._checkAgainst(config.antiCheat, root.section('input'));
       config.grease._checkAgainst(config.heat, root.section('grease'));
       return ConfigParsed(config);
     } on ConfigReadFailure catch (failure) {

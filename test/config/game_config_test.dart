@@ -58,8 +58,6 @@ void main() {
       expect(config.difficulty.windowWidthMinRange, const Range(0.17, 0.04));
       expect(config.difficulty.windowWidthMaxRange, const Range(0.21, 0.09));
       expect(config.difficulty.roundTimeLimitRangeSec, const Range(9.5, 5.5));
-      expect(config.antiCheat.minRoundDurationMs, 900);
-      expect(config.antiCheat.minHardwareGyroVariance, 0.00001);
       expect(config.round.spawnDurationSec, 0.5);
       expect(config.round.packAnimationSec, 0.35);
       expect(config.round.retryLockSec, 0.25);
@@ -452,7 +450,7 @@ void main() {
     test('first error wins, in section order', () {
       final json = _validJson();
       _section(json, 'heat').remove('cellCount');
-      _section(json, 'antiCheat').remove('maxPushCadenceHz');
+      _section(json, 'round').remove('spawnDurationSec');
 
       expect(
         _errorOf(GameConfig.fromJson(json)),
@@ -465,6 +463,20 @@ void main() {
       _section(json, 'heat')['futureKnob'] = 1;
 
       expect(GameConfig.fromJson(json), isA<ConfigParsed>());
+    });
+
+    test('legacy antiCheat section from an older live config is ignored', () {
+      final json = _validJson()
+        ..['antiCheat'] = {'maxPushCadenceHz': 0, 'minRoundDurationMs': -1};
+
+      expect(GameConfig.fromJson(json), isA<ConfigParsed>());
+    });
+
+    test('pushCooldownMs of 0 is accepted', () {
+      expect(
+        GameConfig.fromJson(_jsonWith('input', 'pushCooldownMs', 0)),
+        isA<ConfigParsed>(),
+      );
     });
   });
 
@@ -530,9 +542,6 @@ void main() {
       ('difficulty', 'windowBounds', <Object?>[0, 1]),
       ('difficulty', 'windowWidthMinRange', <Object?>[0.21, 0.09]),
       ('difficulty', 'windowWidthMaxRange', <Object?>[0.25, 0.25]),
-      ('antiCheat', 'minRoundDurationMs', 0),
-      ('antiCheat', 'cookIntegrityTolerance', 0.99),
-      ('antiCheat', 'minHardwareGyroVariance', 0),
       ('input', 'tiltDeadZone', 0.0),
       ('input', 'tiltDeadZone', 0.99),
       ('input', 'tiltFilterTimeConstantMs', 0),
@@ -668,27 +677,6 @@ void main() {
         <Object?>[4.2, 0],
         'difficulty.flareUpIntervalRangeSec[1]',
       ),
-      ('antiCheat', 'maxPushCadenceHz', 0, 'antiCheat.maxPushCadenceHz'),
-      ('antiCheat', 'maxPushCadenceHz', -8, 'antiCheat.maxPushCadenceHz'),
-      ('antiCheat', 'minRoundDurationMs', -1, 'antiCheat.minRoundDurationMs'),
-      (
-        'antiCheat',
-        'cookIntegrityTolerance',
-        0,
-        'antiCheat.cookIntegrityTolerance',
-      ),
-      (
-        'antiCheat',
-        'cookIntegrityTolerance',
-        1.0,
-        'antiCheat.cookIntegrityTolerance',
-      ),
-      (
-        'antiCheat',
-        'minHardwareGyroVariance',
-        -1e-9,
-        'antiCheat.minHardwareGyroVariance',
-      ),
       ('input', 'tiltFullScaleG', 0, 'input.tiltFullScaleG'),
       ('input', 'tiltDeadZone', -0.01, 'input.tiltDeadZone'),
       ('input', 'tiltDeadZone', 1.0, 'input.tiltDeadZone'),
@@ -808,65 +796,6 @@ void main() {
         _errorAt<OutOfDomain>(telegraphPath),
       );
     });
-
-    test(
-      'minRoundDurationMs just below the shortest round limit is accepted',
-      () {
-        // Shortest limit in the asset: 5.5 s (d=1).
-        expect(
-          GameConfig.fromJson(
-            _jsonWith('antiCheat', 'minRoundDurationMs', 5499),
-          ),
-          isA<ConfigParsed>(),
-        );
-      },
-    );
-
-    test('pushCooldownMs equal to anti-cheat min interval is accepted', () {
-      // maxPushCadenceHz = 8 → minimum interval 125 ms.
-      expect(
-        GameConfig.fromJson(_jsonWith('input', 'pushCooldownMs', 125)),
-        isA<ConfigParsed>(),
-      );
-    });
-
-    test('pushCooldownMs below anti-cheat min interval → OutOfDomain', () {
-      expect(
-        _errorWith('input', 'pushCooldownMs', 124),
-        _errorAt<OutOfDomain>('input.pushCooldownMs'),
-      );
-    });
-
-    test(
-      'cadence limit lowered below cooldown rate → OutOfDomain on input',
-      () {
-        // 3 Hz → 333 ms > the asset's 250 ms cooldown.
-        expect(
-          _errorWith('antiCheat', 'maxPushCadenceHz', 3),
-          _errorAt<OutOfDomain>('input.pushCooldownMs'),
-        );
-      },
-    );
-
-    test('minRoundDurationMs equal to the round limit → OutOfDomain', () {
-      expect(
-        _errorWith('antiCheat', 'minRoundDurationMs', 5500),
-        _errorAt<OutOfDomain>('antiCheat.minRoundDurationMs'),
-      );
-    });
-
-    test(
-      'round limit shrunk below minRoundDurationMs → OutOfDomain on antiCheat',
-      () {
-        expect(
-          _errorWith('difficulty', 'roundTimeLimitRangeSec', <Object?>[
-            11.0,
-            0.5,
-          ]),
-          _errorAt<OutOfDomain>('antiCheat.minRoundDurationMs'),
-        );
-      },
-    );
   });
 
   group('grease section', () {

@@ -54,6 +54,7 @@
 | D-044 | 2026-12-03 | [arch] [ui] [gotcha] | Podsumowanie zatrzymuje pętlę gry (`pauseEngine`) po blokadzie retry i dogaśnięciu VFX; snapshot nakładki nie pomaga na Web |
 | D-045 | 2026-12-03 | [arch] [ui] [gotcha] | Ekran ładowania od `runApp`: kroki z wagami (`LoadingPresenter`), gra zgłasza `warmedUp`, rozgrzewki pod zasłoną, fokus gry dopiero po fade |
 | D-046 | 2026-12-03 | [assets] [gotcha] | Despill zielonej obwódki parówek w `tool/postprocess_assets.py` (`--only food`), ruszt z `grill_grate_9-16.png` |
+| D-047 | 2026-12-03 | [config] [spec-change] | `antiCheat` usunięte z `GameConfig`/§4.1; stara sekcja w live configu ignorowana; `pushCooldownMs` tylko `>= 0` |
 
 ## Wpisy
 
@@ -300,3 +301,8 @@
 - **Decyzja:** krok `despill()` w `tool/postprocess_assets.py` (Pillow, offline): alfa < 96 i G − max(R,B) ≥ 48 → piksel wycięty; w pasie 2 px od krawędzi G := max(R,B). Progi jako stałe na górze skryptu. `--only food` przebudowuje tylko jedzenie.
 - **Gotcha:** `food()` brał stary ruszt `art_src/raw/grill_grate.png` (1024²), a gra używa kopii 1:1 `grill_grate_9-16.png` — poprawione. Pillow koduje PNG inaczej przy identycznych pikselach → niezmienione pliki przywracaj z gita.
 - **Konsekwencje:** źródłem prawdy dla sprite'ów jest `art_src/raw/` + skrypt; nie edytuj `assets/images/sausage_*.png` ręcznie.
+
+### D-047 · 2026-12-03 · [config] [spec-change] Usunięcie `antiCheat` z configu (R-035)
+- **Kontekst:** D-039 porzuciło Anti-Cheat; w `GameConfig` zostały `AntiCheatConfig` i reguły krzyżowe (`minRoundDurationMs` < limit rundy, `pushCooldownMs >= 1000 / maxPushCadenceHz`).
+- **Decyzja:** sekcja usunięta z JSON, §4.1, §1, §2.6 (badge weryfikacji) i §5; `pushCooldownMs` waliduje już tylko `>= 0`. Live config ze starą sekcją `antiCheat` jest akceptowany (nieznane sekcje są ignorowane) — test regresyjny.
+- **Konsekwencje:** w RuntimeDeck można zostawić stary JSON, ale docelowo wklej nowy `grill_config.json`. Wzmianki o Anti-Cheat w `.claude/agents` i skillach zostały (poza zakresem).

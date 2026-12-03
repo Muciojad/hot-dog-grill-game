@@ -18,9 +18,8 @@ abstract final class UiStrings {
     ('\nżeby poruszać kiełbaskę po ruszcie', false),
   ];
   static const List<TextSegment> howToPack = [
-    ('Użyj gestu ', false),
-    ('push', true),
-    (' lub środkowego\nprzycisku, by wydać hot doga', false),
+    ('Szarpnij w górę', true),
+    (' albo wciśnij\nśrodkowy przycisk, by wydać hot doga', false),
   ];
   static const String warning =
       'Nie spal kiełbaski ani nie podawaj\njej surowej!';

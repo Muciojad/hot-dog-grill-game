@@ -78,6 +78,21 @@ void main() {
     expect(keeper.isHeld, isTrue);
   });
 
+  test('a refused request is retried by the next keepOn (gesture)', () async {
+    api.refuseWith = StateError('needs user activation');
+    keeper.keepOn();
+    await pumpEventQueue();
+    expect(keeper.isHeld, isFalse);
+
+    api.refuseWith = null;
+    keeper.keepOn();
+    await pumpEventQueue();
+
+    expect(keeper.isHeld, isTrue);
+    expect(api.requests, 2);
+    expect(errors, [isA<StateError>()]);
+  });
+
   test(
     'a refused request is reported and retried on the next visibility',
     () async {

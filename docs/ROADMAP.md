@@ -351,7 +351,7 @@
   - Testy: Push nie zmienia stanu na ekranie menu i porażki (presenter/flow), wake lock: pobranie/zwolnienie przez fake API.
 - **Decyzje:** nowy wpis D-0xx (zmiana §2.6: Push tylko w rozgrywce).
 
-### R-039 [ ] Sprite'y parówek: usunięcie zielonej poświaty z wycięcia (kodowo) — Etap S9
+### R-039 [x] Sprite'y parówek: usunięcie zielonej poświaty z wycięcia (kodowo) — Etap S9
 - **Cel:** usunąć zielone obwódki (halo po kluczowaniu zieleni w GIMP-ie) z krawędzi sprite'ów parówki.
 - **Spec:** —
 - **Pliki:** assets/images/sausage_raw.png, sausage_cooked.png, sausage_burnt.png (sprawdzić też hotdog_bun_open.png), nowe narzędzie w `tool/` (np. skrypt Dart z pakietem `image` jako dev_dependency albo Python/Pillow — do uzgodnienia), oryginały w `art_src/` jako backup

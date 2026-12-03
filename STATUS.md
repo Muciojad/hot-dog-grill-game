@@ -4,23 +4,22 @@
 _Ostatnia aktualizacja: 2026-12-03_
 
 ## ▶ Następny krok
-- **Task:** `R-039` — Sprite'y parówek: usunięcie zielonej poświaty kodowo (skrypt w `tool/`)
-- **Szczegóły:** `docs/ROADMAP.md` → `### R-039`
+- **Task:** `R-035` — Usunięcie Anti-Cheat z configu i specu
+- **Szczegóły:** `docs/ROADMAP.md` → `### R-035`
 - **W toku / przerwane:** —
-- **Otwarte pytania do użytkownika (PRZYPOMNIJ na starcie sesji):** źródła/licencje dźwięków do `assets/audio/CREDITS.md` (TODO); odsłuch R-025 (balans dripa, głośność flary, przerwa między utworami) i audio na Androidzie niesprawdzone; playtest ostrego tłuszczu (R-033: zapłon 1.25 → 1.0 s, ×3.0 → ×3.5, cap 6.5) — czy panika jest właściwa; ewentualne `required` dla `RoundParams.grease` (sugestia review, D-036); playtest R-024 — czy pulsowanie paska/timera, wejście podsumowania i progi danger (2.5× ciepła, 1.5 s) dobrze się czują; wibracje Android niesprawdzone na sprzęcie; playtest R-038 na telefonie (wake lock, mute pod timerem, trudność: mistrz przy #15, start 17–21% / 9.5 s); R-041 na sprzęcie: powrót do karty z tła i zmiana rozmiaru w trakcie pauzy na podsumowaniu. Playtest R-040 na telefonie: czy 12 klatek rozgrzewki VFX/tekstur wystarcza i czy zniknęło szarpnięcie przy „Spalona”.
+- **Otwarte pytania do użytkownika (PRZYPOMNIJ na starcie sesji):** źródła/licencje dźwięków do `assets/audio/CREDITS.md` (TODO); odsłuch R-025 (balans dripa, głośność flary, przerwa między utworami) i audio na Androidzie niesprawdzone; playtest ostrego tłuszczu (R-033: zapłon 1.25 → 1.0 s, ×3.0 → ×3.5, cap 6.5) — czy panika jest właściwa; ewentualne `required` dla `RoundParams.grease` (sugestia review, D-036); playtest R-024 — czy pulsowanie paska/timera, wejście podsumowania i progi danger (2.5× ciepła, 1.5 s) dobrze się czują; wibracje Android niesprawdzone na sprzęcie; playtest R-038 na telefonie (wake lock, mute pod timerem, trudność: mistrz przy #15, start 17–21% / 9.5 s); R-041 na sprzęcie: powrót do karty z tła i zmiana rozmiaru w trakcie pauzy na podsumowaniu. Playtest R-040 na telefonie: czy 12 klatek rozgrzewki VFX/tekstur wystarcza i czy zniknęło szarpnięcie przy „Spalona”. R-039: czy parówki na ruszcie w grze nie mają już zielonej obwódki.
 - **Kierunek wyglądu:** mockup `art_src/look-reference.png` (9:16); żar = shader `coal_bed.frag` z wypieczoną poświatą i szumem (strojenie w `CoalShaderTuning`); cząsteczki = `ParticlePool` + `VfxLayer` (strojenie w `juice`, wygląd w `VfxLook`); fioletowy glif współrzędnych sprite'ów parówki w F3 — do decyzji (`debugCoordinatesPrecision = null`).
 
 ## ⏭ Kolejka (max 5, kolejność = priorytet)
-- `R-039` — Sprite'y parówek: usunięcie zielonej poświaty kodowo (skrypt w `tool/`)
 - `R-035` — Usunięcie Anti-Cheat z configu i specu
 - `R-027` — CI/CD: Web → GitHub Pages (+ APK opcjonalnie) + README
 
 ## ✅ Ostatnio zrobione (max 5, najnowsze na górze; starsze → `git log`)
+- 2026-12-03 · `R-039` · despill zielonej obwódki `sausage_raw/cooked/burnt.png` krokiem `despill()` w `tool/postprocess_assets.py` (wycięcie słabej zieleni + clamp G w pasie 2 px), `--only food`, ruszt ze źródła `grill_grate_9-16.png`; rozmiary i pivot bez zmian, 0 zielonych pikseli; porównanie przed/po na ciemnym i jasnym tle · decyzje: D-046
 - 2026-12-03 · `R-040` · ekran ładowania od `runApp` (tytuł, pasek 9-slice z %, fade 0.4 s, czerwony błąd + log), blokuje tapy i fokus; gotowość z kroków bootstrapu, precache UI, `game.loaded`/`game.warmedUp` (VFX + tekstury, 12 klatek, Future zamiast licznika) i rozgrzewki podsumowania „Spalona” · bez nowych testów (decyzja użytkownika) · decyzje: D-045
 - 2026-12-03 · `R-041` · podsumowanie: pętla gry staje po upływie blokady retry i dogaśnięciu cząsteczek (`SummaryRest` w `lib/app`, `restWhenSettled`, `VfxManager.isSettled`), retry wznawia; `SnapshotWidget` nakładki odrzucony (bez zysku, czarny pas na przycisku) · 4 nowe testy · decyzje: D-044
 - 2026-12-03 · `R-037` · żar: poświata i szum wypiekane przy ładowaniu (`CoalHaloBaker`/`CoalNoiseBaker`, 4 próbki zamiast 14 + 8× sin); cząsteczki: `ParticlePool` + `VfxLayer` (`drawRawAtlas`/`drawVertices`, atlas `VfxSprites`), bez `juice.maxEmitters`; rozgrzewka 30 klatek; `?fps` w URL · telefon: gra 41→59–60 FPS, porażka 39→52 (→ R-041) · decyzje: D-043
 - 2026-12-03 · `R-038` · Push tylko w rundzie (`RunInputGate`), Enter = PLAY/retry (`RunHost.onConfirmKey`); trudność: mistrz przy #15, okno startowe 17–21%, czas 9.5 s (§2.5/§4.1); wake lock Web od PLAY z ponowieniem przy `visibilitychange` (`ScreenWakeKeeper`, `dart:js_interop`); mute w HUD pod timerem, pasek na pełną szerokość panelu · ~12 nowych testów, 3 wartości configu w testach za zgodą · decyzje: D-042
-- 2026-12-02 · `R-034` · gra na protokole Triki: parser `22 00` (2048 LSB/g, 131 LSB/°/s, cięcie po 14 B), czas z przyjścia + lokalny `seqNum` (bez `BleSeqTracker`), oś tiltu `input.bleTiltAxis`/`bleTiltInverted`, skan po prefiksie `Triki` z NUS w optionalServices, komenda startowa z odpowiedzią, LED `F0` tylko `Triki-M5`; przycisk Connect na Web po samym `navigator.bluetooth`; spec §3/§4.1; sprawdzone w Chrome i na telefonie z Triki-mimic · decyzje: D-041
 
 ## ⚠ Aktywne pułapki (max 3 jednolinijkowe; pełny kontekst → DECISIONS)
 - Material importuj z `package:material_ui/material_ui.dart` (Flutter 3.50), nie z `flutter/material.dart` — D-008; `dart format` przeformatowuje też niezmienione fragmenty starszych plików — formatuj tylko nowe pliki, resztę sprawdzaj w diffie — D-029.

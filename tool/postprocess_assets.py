@@ -1,7 +1,7 @@
 """Postprocess AI-generated assets (docs/ASSET_PROMPTS.md §5).
 
 Usage (from repo root, requires Pillow):
-    python tool/postprocess_assets.py art_src/raw assets/images
+    python tool/postprocess_assets.py art_src/raw assets/images [--only food ...]
 
 SRC holds raw cut-out originals (spark_sheet as 5 raw frames in one row),
 DST receives game-ready PNGs.
@@ -25,6 +25,30 @@ def fill_alpha_holes(im: Image.Image) -> Image.Image:
     return out
 
 
+SPILL_CUT_ALPHA = 96   # spill pixels below this alpha are dropped entirely
+SPILL_CUT_EXCESS = 48  # ...when G - max(R, B) is at least this
+SPILL_BAND_PX = 2      # despill band width inward from the translucent rim
+
+
+def despill(im: Image.Image) -> Image.Image:
+    """Remove green-screen fringe: cut faint green pixels, clamp G near the edge."""
+    translucent = im.getchannel('A').point(lambda v: 255 if v < 255 else 0)
+    band = translucent.filter(ImageFilter.MaxFilter(2 * SPILL_BAND_PX + 1)).load()
+    out = im.copy()
+    px = out.load()
+    for y in range(out.height):
+        for x in range(out.width):
+            r, g, b, a = px[x, y]
+            if a == 0:
+                continue
+            excess = g - max(r, b)
+            if a < SPILL_CUT_ALPHA and excess >= SPILL_CUT_EXCESS:
+                px[x, y] = (0, 0, 0, 0)
+            elif excess > 0 and band[x, y]:
+                px[x, y] = (r, max(r, b), b, a)
+    return out
+
+
 def intensity(im: Image.Image) -> Image.Image:
     """alpha * luminance -> single channel."""
     lum = im.convert('RGB').convert('L')
@@ -42,12 +66,15 @@ def save(im, name):
 
 
 def food():
-    for src, dst in [('sausage_raw.png', 'sausage_raw.png'),
-                     ('sausage-cooked.png', 'sausage_cooked.png'),
-                     ('sausage_burnt.png', 'sausage_burnt.png'),
-                     ('hotdog_bun_open.png', 'hotdog_bun_open.png'),
-                     ('grill_grate.png', 'grill_grate.png')]:
-        save(fill_alpha_holes(Image.open(SRC / src).convert('RGBA')), dst)
+    def keyed(im):
+        return despill(fill_alpha_holes(im))
+
+    for src, dst, process in [('sausage_raw.png', 'sausage_raw.png', keyed),
+                              ('sausage-cooked.png', 'sausage_cooked.png', keyed),
+                              ('sausage_burnt.png', 'sausage_burnt.png', keyed),
+                              ('hotdog_bun_open.png', 'hotdog_bun_open.png', fill_alpha_holes),
+                              ('grill_grate_9-16.png', 'grill_grate.png', lambda im: im)]:
+        save(process(Image.open(SRC / src).convert('RGBA')), dst)
     old = DST / 'sausage-cooked.png'
     if old.exists():
         old.unlink()
@@ -131,9 +158,10 @@ def spark_sheet(cell=64, frames=6, margin_ratio=0.08):
     save(white_with_alpha(sheet), 'spark_sheet.png')
 
 
+STEPS = {'food': food, 'coals': coals, 'glow_fx': glow_fx, 'spark_sheet': spark_sheet}
+
 if __name__ == '__main__':
-    food()
-    coals()
-    glow_fx()
-    spark_sheet()
+    only = sys.argv[sys.argv.index('--only') + 1:] if '--only' in sys.argv else list(STEPS)
+    for step in only:
+        STEPS[step]()
     print('done')

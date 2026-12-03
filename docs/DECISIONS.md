@@ -53,6 +53,7 @@
 | D-043 | 2026-12-03 | [arch] [ui] [config] [spec-change] [gotcha] | Wydajność mobile Web: pula cząsteczek + `drawRawAtlas`/`drawVertices` zamiast `ParticleSystemComponent`, poświata i szum żaru wypiekane, bez `maxEmitters`, `?fps` |
 | D-044 | 2026-12-03 | [arch] [ui] [gotcha] | Podsumowanie zatrzymuje pętlę gry (`pauseEngine`) po blokadzie retry i dogaśnięciu VFX; snapshot nakładki nie pomaga na Web |
 | D-045 | 2026-12-03 | [arch] [ui] [gotcha] | Ekran ładowania od `runApp`: kroki z wagami (`LoadingPresenter`), gra zgłasza `warmedUp`, rozgrzewki pod zasłoną, fokus gry dopiero po fade |
+| D-046 | 2026-12-03 | [assets] [gotcha] | Despill zielonej obwódki parówek w `tool/postprocess_assets.py` (`--only food`), ruszt z `grill_grate_9-16.png` |
 
 ## Wpisy
 
@@ -293,3 +294,9 @@
 - **Decyzja:** `runApp` od razu; `HotdogApp` (main) pokazuje `LoadingOverlay` (kryjący, `AbsorbPointer`), bootstrap raportuje kroki (`onStep`), `GameScreen` montuje się pod zasłoną. Gotowość = `LoadStep` z wagami: config, audio, wejścia, precache UI (przeniesiony z `GameScreen`), `game.loaded`, `game.warmedUp` (VfxLayer.warmUp + `TextureWarmUpComponent`, 12 klatek, Future zamiast licznika), `UiWarmUp` (próbne podsumowanie „Spalona” przez 6 klatek). 100% → fade 0.4 s → menu; błąd = czerwony komunikat + log. Stałe czasu/klatek w kodzie (config nie jest jeszcze wczytany).
 - **Gotcha:** `FlameGame.ready()` już istnieje — getter nazwany `warmedUp`. Wejście: `GameWidget(autofocus: false)` + `ExcludeFocus` pod zasłoną (Tab+Enter wcisnąłby GRAJ); `requestFocus` dopiero po klatce, bo w tym samym `setState` węzeł jest jeszcze wykluczony. Ukryta karta wstrzymuje rozgrzewkę (brak klatek) — ładowanie kończy się po powrocie.
 - **Konsekwencje:** nowe rozgrzewki dopinać jako `LoadStep`. Liczby klatek do weryfikacji na telefonie.
+
+### D-046 · 2026-12-03 · [assets] [gotcha] Despill sprite'ów parówki w pipeline assetów (R-039)
+- **Kontekst:** po kluczowaniu zieleni krawędzie `sausage_*.png` miały zieloną obwódkę (półprzezroczyste piksele z G ≫ R,B), najmocniej na surowej i spalonej.
+- **Decyzja:** krok `despill()` w `tool/postprocess_assets.py` (Pillow, offline): alfa < 96 i G − max(R,B) ≥ 48 → piksel wycięty; w pasie 2 px od krawędzi G := max(R,B). Progi jako stałe na górze skryptu. `--only food` przebudowuje tylko jedzenie.
+- **Gotcha:** `food()` brał stary ruszt `art_src/raw/grill_grate.png` (1024²), a gra używa kopii 1:1 `grill_grate_9-16.png` — poprawione. Pillow koduje PNG inaczej przy identycznych pikselach → niezmienione pliki przywracaj z gita.
+- **Konsekwencje:** źródłem prawdy dla sprite'ów jest `art_src/raw/` + skrypt; nie edytuj `assets/images/sausage_*.png` ręcznie.

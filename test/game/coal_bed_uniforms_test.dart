@@ -86,13 +86,9 @@ void main() {
       expect(v[CoalBedUniforms.flareIndex], 0.5);
       expect(v[CoalBedUniforms.flareIndex + 2], 1);
       expect(CoalBedUniforms.glowIndex, CoalBedUniforms.tuningIndex + 4);
-      expect(CoalBedUniforms.glowIndex + 2, CoalBedUniforms.length);
+      expect(CoalBedUniforms.glowIndex + 1, CoalBedUniforms.length);
       const tuning = CoalShaderTuning();
       expect(v[CoalBedUniforms.glowIndex], closeTo(tuning.glowStrength, 1e-6));
-      expect(
-        v[CoalBedUniforms.glowIndex + 1],
-        closeTo(tuning.glowRadius, 1e-6),
-      );
     });
 
     test('cold grill gives zero intensity in every cell', () {

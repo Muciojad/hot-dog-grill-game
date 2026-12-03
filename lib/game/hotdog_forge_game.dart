@@ -48,6 +48,7 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
     required this._observers,
     required VirtualInputSink virtualInput,
     required SfxPort sfx,
+    this._showReadout = false,
   }) : _keyboard = KeyboardControls(virtualInput),
        _sfx = SfxCuer(
          port: sfx,
@@ -75,6 +76,9 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
   final List<RunObserver> _observers;
   final KeyboardControls _keyboard;
   final SfxCuer _sfx;
+
+  /// The F3 readout from the start (`?fps`), to measure on a phone.
+  final bool _showReadout;
   final FpsComponent _fps = FpsComponent();
   final ValueNotifier<String?> _debugReadout = ValueNotifier(null);
   SausageBodyComponent? _sausage;
@@ -152,6 +156,7 @@ final class HotdogForgeGame extends Forge2DGame with KeyboardEvents {
       _vfx,
     ]);
     _sausage = sausage;
+    if (_showReadout) _toggleReadout();
   }
 
   /// Input and hitstop run on real time; the run and the world on time

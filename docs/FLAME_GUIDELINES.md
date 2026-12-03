@@ -24,7 +24,7 @@
 
 ## 3. Assety i animacje
 - `await images.loadAll([...])` w `onLoad` gry; w komponentach `game.images.fromCache(...)` → `SpriteComponent`.
-- Animacje klatkowe: `SpriteAnimationComponent` + `SpriteAnimation.fromFrameData`. Iskry są proceduralne (`ComputedParticle`, D-033), nie z arkusza.
+- Animacje klatkowe: `SpriteAnimationComponent` + `SpriteAnimation.fromFrameData`. Iskry są proceduralne (smugi w `VfxLayer`, D-033/D-043), nie z arkusza.
 - Cross-fade stanów parówki: kilka `SpriteComponent` z `opacity` (`HasPaint`) liczoną z `doneness` co klatkę — stan ciągły, nie efekt.
 - Blend żaru: `paint.blendMode = BlendMode.plus` na `SpriteComponent`.
 
@@ -36,7 +36,7 @@
 
 ## 5. Efekty, cząsteczki, kamera
 - Tweeny = efekty Flame: `MoveEffect`, `ScaleEffect`, `OpacityEffect`, `RotateEffect`, `SequenceEffect` + `EffectController(duration:, curve:)`. Squash & stretch = `ScaleEffect` z `alternate: true`.
-- Cząsteczki: `ParticleSystemComponent` + `Particle.generate`, `AcceleratedParticle`, `SpriteParticle`. Limit liczby cząsteczek/emiterów z `GameConfig.juice` (Flame nie ma wbudowanych pul).
+- Cząsteczki (R-037, D-043): jedna `ParticlePool` (tablice typowane, limit `juice.maxParticles`, bez alokacji w grze) + `VfxLayer` rysujący wsadowo (`drawRawAtlas` dla dymu/ognia/błysków, `drawVertices` dla iskier). Nie wracać do `ParticleSystemComponent` per emisja — na telefonie kosztowało 8–15 FPS.
 - Screen shake: efekt na `camera.viewfinder` (`MoveEffect.by` z `NoiseEffectController` / `SineEffectController`).
 - Hitstop: `timeScale` (mixin `HasTimeScale`) na `GrillWorld`, nie na grze (D-033) — `dt` podawane do `RunSession` jest wtedy też przeskalowane (świadomie: symulacja zamarza razem z obrazem).
 - `TimerComponent` tylko dla wizualiów; reguły czasowe gry są w `core`.

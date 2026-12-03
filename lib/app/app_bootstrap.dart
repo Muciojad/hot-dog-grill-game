@@ -190,6 +190,7 @@ final class AppBootstrap {
           observers: [hud, flow, feedback],
           virtualInput: virtualControls.channel(),
           sfx: audio,
+          showReadout: Uri.base.queryParameters.containsKey('fps'),
         ),
         touchInput: virtualControls.channel(),
         flow: flow,

@@ -161,7 +161,6 @@ Konfiguracja gry nie jest hardkodowana w logice. Wszystkie parametry pochodzą z
   },
   "juice": {
     "maxParticles": 220,
-    "maxEmitters": 24,
     "trailBudgetShare": 0.6,
     "flareSparkCount": 40,
     "greaseSparkCount": 14,

@@ -5,7 +5,6 @@ part of 'game_config.dart';
 final class JuiceConfig {
   const JuiceConfig({
     required this.maxParticles,
-    required this.maxEmitters,
     required this.trailBudgetShare,
     required this.flareSparkCount,
     required this.greaseSparkCount,
@@ -46,7 +45,6 @@ final class JuiceConfig {
 
   factory JuiceConfig._read(JsonSection s) => JuiceConfig(
     maxParticles: s.intWhere('maxParticles', _positive, '> 0'),
-    maxEmitters: s.intWhere('maxEmitters', _positive, '> 0'),
     trailBudgetShare: s.doubleWhere(
       'trailBudgetShare',
       (v) => v > 0 && v <= 1,
@@ -153,13 +151,10 @@ final class JuiceConfig {
   // A longer freeze stalls the run instead of punctuating a pack.
   static const double _hitstopLimitSec = 0.5;
 
-  /// Live particles across all emitters; bursts are trimmed to what is left.
+  /// Size of the particle pool; bursts are trimmed to what is left.
   final int maxParticles;
 
-  /// Live particle systems at once; further emissions are skipped.
-  final int maxEmitters;
-
-  /// Part of both limits steam and warning smoke may use; the rest stays
+  /// Part of the pool steam and warning smoke may use; the rest stays
   /// free for Flare-Up sparks and pack bursts.
   final double trailBudgetShare;
 

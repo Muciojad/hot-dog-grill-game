@@ -73,7 +73,6 @@ void main() {
       expect(config.input.bleTiltAxis, ImuAxis.x);
       expect(config.input.bleTiltInverted, isFalse);
       expect(config.juice.maxParticles, 220);
-      expect(config.juice.maxEmitters, 24);
       expect(config.juice.flareSparkCount, 40);
       expect(config.juice.sparkLifetimeSec, 0.45);
       expect(config.juice.burnFlamesPerSec, 30.0);
@@ -708,7 +707,6 @@ void main() {
       ('round', 'failRevealSec', -0.01, 'round.failRevealSec'),
       ('round', 'failRevealSec', 3.01, 'round.failRevealSec'),
       ('juice', 'maxParticles', 0, 'juice.maxParticles'),
-      ('juice', 'maxEmitters', 0, 'juice.maxEmitters'),
       ('juice', 'trailBudgetShare', 0, 'juice.trailBudgetShare'),
       ('juice', 'trailBudgetShare', 1.01, 'juice.trailBudgetShare'),
       ('juice', 'sparkLifetimeSec', 0, 'juice.sparkLifetimeSec'),

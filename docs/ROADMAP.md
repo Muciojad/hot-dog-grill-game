@@ -358,9 +358,23 @@
 - **Zależy od:** —
 - **DoD:** jednorazowe przetworzenie offline, nie w runtime: despill (kanał G ograniczony do max(R, B) przy krawędzi), odcięcie/erozja półprzezroczystych pikseli z dominującą zielenią, ewentualnie 1 px wygładzenia alfy. Skrypt powtarzalny (`tool/…`), oryginały zachowane. Porównanie przed/po na ciemnym i jasnym tle oraz w grze na ruszcie; rozmiar i pivot sprite'ów bez zmian.
 
+### R-041 [ ] Wydajność wejścia ekranu porażki (UI) — Etap S9
+- **Cel:** po R-037 gra trzyma 59–60 FPS na telefonie, ale wejście ekranu porażki zbija do ~52 FPS (`?fps`, release, Chrome Android).
+- **Spec:** —
+- **Pliki:** lib/ui/widgets/stroked_text.dart, lib/ui/overlays/summary_overlay.dart, lib/ui/widgets/framed_screen.dart, lib/ui/art/ui_palette.dart
+- **Zależy od:** R-037
+- **DoD:** najpierw pomiar tymczasowymi przełącznikami URL (jak `?nocoals` w R-037), który element kosztuje; podejrzani: `ShaderMask` + rozmyty cień `glow` w `StrokedText` (co klatkę, bo gra pod spodem się rusza), `FadeTransition`/`ScaleTransition` per linia wjazdu, pełnoekranowy gradient scrimu. Poprawka bez zmiany wyglądu (np. wypieczony gradient/cień, `RepaintBoundary`), cel ≥ 58 FPS na ekranie porażki; spalona parówka dalej przebija przez scrim.
+
+### R-040 [ ] Ekran ładowania z sygnałem gotowości — Etap S9
+- **Cel:** gra wchodzi skokowo (elementy UI pojawiają się po kolei); start ma być zakryty do pełnej gotowości.
+- **Spec:** —
+- **Pliki:** lib/app/, lib/ui/overlays/, lib/game/hotdog_forge_game.dart, lib/game/components/vfx_layer.dart, coal_bed_component.dart
+- **Zależy od:** —
+- **DoD:** ekran ładowania (styl UI kitu) do momentu, gdy gra zgłosi gotowość: assety, wypiekanie poświaty/szumu żaru, rozgrzewka VFX z jawnym sygnałem końca zamiast licznika 30 klatek (`VfxLayer._warmUpFrames`, rozwiązanie tymczasowe z R-037); ewentualnie rozgrzewka tekstur parówki, jeśli pierwsze spalenie nadal zacina. Bez zmiany czasu do PLAY ponad potrzebę.
+
 ## Opcjonalne — tylko gdy zajdzie potrzeba
 
-### R-037 [ ] (opcjonalne) Optymalizacja VFX: pula cząsteczek + tańszy żar — Etap opcjonalny
+### R-037 [x] (opcjonalne) Optymalizacja VFX: pula cząsteczek + tańszy żar — Etap opcjonalny
 - **Cel:** zapas wydajności na słabszym sprzęcie (telefon, przeglądarka mobilna). Na desktopie w release stałe 60 FPS (2026-12-02), więc **nie robić bez potwierdzonych spadków** (pomiar: release + F3 przy wyłączonym F4).
 - **Pomiar 2026-12-03 (spadek potwierdzony):** telefon, Chrome, build release przez tunel, licznik „frame rendering stats” z DevTools: w grze 45–52 FPS, przy wejściu ekranu porażki (płomienie spalenia + dym + nakładka) spadek do 39 FPS, max 53. Najpierw nagranie Performance (CPU vs GPU) i próba z mniejszym `juice.maxParticles`/`burnFlamesPerSec`/`burntSmokeCount` przez live config.
 - **Spec:** —

@@ -1,55 +1,63 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
-import 'package:flame/particles.dart';
-
 import '../../config/game_config.dart';
+import '../juice/particle_pool.dart';
 import '../juice/spark_motion.dart';
 
 /// Colours of a hot spark from birth to death; drawn additively.
-typedef SparkPalette = ({Color core, Color hot, Color cool});
-
-/// Procedural sparks (D-033): additive streaks with a white-hot core, no
-/// sprite. Each spark is one [ComputedParticle] following [SparkMotion].
-final class SparkParticles {
-  SparkParticles({required this._juice, required this._random});
-
-  static const SparkPalette fire = (
+enum SparkTone {
+  fire(
     core: Color(0xFFFFFBE6),
     hot: Color(0xFFFFC53D),
     cool: Color(0xFFFF4A12),
-  );
-  static const SparkPalette gold = (
+  ),
+  gold(
     core: Color(0xFFFFFFFF),
     hot: Color(0xFFFFE07A),
     cool: Color(0xFFFFA000),
   );
 
+  const SparkTone({required this.core, required this.hot, required this.cool});
+
+  final Color core;
+  final Color hot;
+  final Color cool;
+}
+
+/// Procedural sparks (D-033): additive streaks with a white-hot core
+/// following [SparkMotion], spawned into the [ParticlePool] (R-037).
+final class SparkParticles {
+  SparkParticles({required this._juice, required this._random});
+
   /// Speed decay per second; sparks travel about `speed / drag` metres.
-  static const double _drag = 4.5;
+  static const double drag = 4.5;
 
   /// The slowest spark flies at this share of the configured top speed.
   static const double _minSpeedShare = 0.45;
 
-  /// Outer glow is this many times wider than the core.
-  static const double _glowWidth = 3.2;
+  /// Flashes fade in this share of the spark lifetime.
+  static const double _flashLifeShare = 0.5;
 
   final JuiceConfig _juice;
   final math.Random _random;
 
-  /// [count] streaks from a box `±halfWidth × ±halfHeight`, fired sideways
-  /// (left/right cones) or in all directions, the fastest at [topSpeedMps].
-  Particle burst({
+  /// Up to [count] streaks from a box `±halfWidth × ±halfHeight` around
+  /// ([x], [y]), fired sideways (left/right cones) or in all directions,
+  /// the fastest at [topSpeedMps].
+  void burst(
+    ParticlePool pool, {
+    required double x,
+    required double y,
     required int count,
     required double halfWidth,
     required double halfHeight,
     required double topSpeedMps,
     required bool sideways,
-    SparkPalette palette = fire,
-  }) => Particle.generate(
-    count: count,
-    lifespan: _juice.sparkLifetimeSec,
-    generator: (_) {
+    SparkTone tone = SparkTone.fire,
+    int layer = 0,
+  }) {
+    for (var n = 0; n < count && pool.hasRoom(); n++) {
       final unit = _random.nextDouble();
       final angle = sideways
           ? SparkAim.sideways(
@@ -61,75 +69,36 @@ final class SparkParticles {
       final speed =
           topSpeedMps *
           (_minSpeedShare + (1 - _minSpeedShare) * _random.nextDouble());
-      return _streak(
-        SparkMotion.launch(angle, speed, _drag),
-        Offset(_signed(halfWidth), _signed(halfHeight)),
-        palette,
+      pool.spawn(
+        kind: ParticleKind.spark,
+        x: x + _signed(halfWidth),
+        y: y + _signed(halfHeight),
+        vx: math.cos(angle) * speed,
+        vy: math.sin(angle) * speed,
+        lifeSec: _juice.sparkLifetimeSec,
+        size: _juice.sparkWidthM,
+        drag: drag,
+        style: tone.index,
+        layer: layer,
       );
-    },
-  );
-
-  /// One soft additive flash of [size] metres, gone in a fraction of the
-  /// spark lifetime.
-  Particle flash(double size) {
-    final paint = Paint()
-      ..blendMode = BlendMode.plus
-      ..shader = _flashShader;
-    return ComputedParticle(
-      lifespan: _juice.sparkLifetimeSec * 0.5,
-      renderer: (canvas, particle) {
-        final t = particle.progress;
-        final radius = size / 2 * (0.6 + 0.6 * t);
-        paint.color = Color.from(
-          alpha: 0.9 * (1 - t),
-          red: 1,
-          green: 1,
-          blue: 1,
-        );
-        canvas
-          ..save()
-          ..scale(radius)
-          ..drawCircle(Offset.zero, 1, paint)
-          ..restore();
-      },
-    );
+    }
   }
 
-  /// Unit-radius flash gradient, built once (alpha comes from the paint).
-  static final Shader _flashShader = Gradient.radial(Offset.zero, 1, const [
-    Color(0xFFFFD27A),
-    Color(0x00FFD27A),
-  ]);
-
-  ComputedParticle _streak(SparkMotion m, Offset from, SparkPalette p) {
-    final glow = Paint()
-      ..blendMode = BlendMode.plus
-      ..strokeCap = StrokeCap.round;
-    final core = Paint()
-      ..blendMode = BlendMode.plus
-      ..strokeCap = StrokeCap.round;
-    final life = _juice.sparkLifetimeSec;
-    final width = _juice.sparkWidthM;
-    return ComputedParticle(
-      renderer: (canvas, particle) {
-        final t = particle.progress;
-        final sec = t * life;
-        final (hx, hy) = m.offsetAt(sec);
-        final (tx, ty) = m.tailAt(sec, _juice.sparkStreakSec);
-        final head = from.translate(hx, hy);
-        final tail = from.translate(tx, ty);
-        final fade = 1 - t * t;
-        final shrink = 1 - 0.6 * t;
-        glow
-          ..color = Color.lerp(p.hot, p.cool, t)!.withValues(alpha: 0.45 * fade)
-          ..strokeWidth = width * _glowWidth * shrink;
-        core
-          ..color = Color.lerp(p.core, p.hot, t)!.withValues(alpha: fade)
-          ..strokeWidth = width * shrink;
-        canvas
-          ..drawLine(tail, head, glow)
-          ..drawLine(tail, head, core);
-      },
+  /// One soft additive flash of [size] metres at ([x], [y]).
+  void flash(
+    ParticlePool pool, {
+    required double x,
+    required double y,
+    required double size,
+  }) {
+    pool.spawn(
+      kind: ParticleKind.flash,
+      x: x,
+      y: y,
+      vx: 0,
+      vy: 0,
+      lifeSec: _juice.sparkLifetimeSec * _flashLifeShare,
+      size: size,
     );
   }
 

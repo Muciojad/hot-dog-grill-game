@@ -17,9 +17,12 @@ uniform vec4 uCells3;
 uniform vec3 uFlare;
 // flicker depth, yellow threshold, cold brightness, flare boost
 uniform vec4 uTuning;
-// glow strength, glow radius (fraction of the width)
-uniform vec2 uGlow;
+uniform float uGlowStrength;
 uniform sampler2D uCoals;
+// Share of hot pixels around each pixel, baked at load (CoalHaloBaker).
+uniform sampler2D uHalo;
+// One tile of the flicker noise, baked at load (CoalNoiseBaker).
+uniform sampler2D uNoise;
 
 out vec4 fragColor;
 
@@ -30,20 +33,9 @@ const float KERNEL = 1.6;
 const vec3 GLOW_COLOR = vec3(1.0, 0.32, 0.06);
 const vec3 WARN_COLOR = vec3(0.25, 0.08, 0.0);
 
-float hash(vec2 p) {
-  p = mod(p, FLICKER_PERIOD);
-  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-}
-
+// Value noise repeating every FLICKER_PERIOD lattice cells.
 float valueNoise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  vec2 u = f * f * (3.0 - 2.0 * f);
-  float a = hash(i);
-  float b = hash(i + vec2(1.0, 0.0));
-  float c = hash(i + vec2(0.0, 1.0));
-  float d = hash(i + vec2(1.0, 1.0));
-  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+  return texture(uNoise, fract(p / FLICKER_PERIOD)).r;
 }
 
 vec4 kernel(vec4 centers, float cellPos) {
@@ -66,30 +58,6 @@ float intensityAt(float cellPos) {
 
 float hotMask(vec3 c) {
   return smoothstep(0.2, 0.6, c.r - c.b);
-}
-
-float hotAt(vec2 uv) {
-  return hotMask(texture(uCoals, uv).rgb);
-}
-
-// Share of hot pixels around uv: two rings of six taps.
-float haloAt(vec2 uv) {
-  vec2 r = vec2(uGlow.y, uGlow.y * uSize.x / uSize.y);
-  float sum = 0.0;
-  sum += hotAt(uv + r * vec2(1.0, 0.0));
-  sum += hotAt(uv + r * vec2(0.5, 0.866));
-  sum += hotAt(uv + r * vec2(-0.5, 0.866));
-  sum += hotAt(uv + r * vec2(-1.0, 0.0));
-  sum += hotAt(uv + r * vec2(-0.5, -0.866));
-  sum += hotAt(uv + r * vec2(0.5, -0.866));
-  vec2 r2 = r * 2.0;
-  sum += hotAt(uv + r2 * vec2(0.866, 0.5));
-  sum += hotAt(uv + r2 * vec2(0.0, 1.0));
-  sum += hotAt(uv + r2 * vec2(-0.866, 0.5));
-  sum += hotAt(uv + r2 * vec2(-0.866, -0.5));
-  sum += hotAt(uv + r2 * vec2(0.0, -1.0));
-  sum += hotAt(uv + r2 * vec2(0.866, -0.5));
-  return sum / 12.0;
 }
 
 void main() {
@@ -138,7 +106,8 @@ void main() {
 
   vec3 color = mix(cold, lit, redReveal * hot);
   // Glow spills from the cracks onto the stones around them.
-  color += GLOW_COLOR * haloAt(uv) * glowLevel * breath * uGlow.x;
+  color += GLOW_COLOR * texture(uHalo, uv).r * glowLevel * breath *
+      uGlowStrength;
   color += c * hot * zone * uFlare.z * uTuning.w;
   color += WARN_COLOR * hot * zone * uFlare.y;
 

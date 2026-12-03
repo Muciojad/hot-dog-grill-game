@@ -71,7 +71,6 @@
   },
   "juice": {
     "maxParticles": 220,
-    "maxEmitters": 24,
     "trailBudgetShare": 0.6,
     "flareSparkCount": 40,
     "greaseSparkCount": 14,

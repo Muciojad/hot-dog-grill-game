@@ -34,7 +34,8 @@ final class CoalShaderTuning {
   /// Brightness of the glow spilling from hot cracks onto nearby stones.
   final double glowStrength;
 
-  /// Reach of that glow, as a fraction of the coal bed width.
+  /// Reach of that glow, as a fraction of the coal bed width; baked into
+  /// the halo texture at load (`CoalHaloBaker`), not a uniform.
   final double glowRadius;
 }
 
@@ -56,8 +57,7 @@ final class CoalBedUniforms {
       ..[tuningIndex + 1] = _tuning.yellowThreshold
       ..[tuningIndex + 2] = _tuning.coldBrightness
       ..[tuningIndex + 3] = _tuning.flareBoost
-      ..[glowIndex] = _tuning.glowStrength
-      ..[glowIndex + 1] = _tuning.glowRadius;
+      ..[glowIndex] = _tuning.glowStrength;
   }
 
   static const int shaderCellCount = 16;
@@ -74,10 +74,12 @@ final class CoalBedUniforms {
   /// Uniforms from here on are look constants, set once.
   static const int staticIndex = tuningIndex;
   static const int glowIndex = tuningIndex + 4;
-  static const int length = glowIndex + 2;
+  static const int length = glowIndex + 1;
 
   final CoalGlowLook _look;
   final CoalShaderTuning _tuning;
+
+  CoalShaderTuning get tuning => _tuning;
   final List<double> _levels;
   final Float32List values = Float32List(length);
   final Float32List _cells = Float32List(shaderCellCount);

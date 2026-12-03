@@ -62,8 +62,8 @@ final class BleTrikiSimulatorInput implements ControllerInputSource {
 
   /// Concurrent calls share one attempt; resolves to [BleConnected] or
   /// [BleFailed].
-  Future<BleLinkStatus> connect() => _pendingConnect ??= _connect()
-      .whenComplete(() => _pendingConnect = null);
+  Future<BleLinkStatus> connect() =>
+      _pendingConnect ??= _connect().whenComplete(() => _pendingConnect = null);
 
   Future<BleLinkStatus> _connect() async {
     if (_disposed || _status is BleConnected) return _status;

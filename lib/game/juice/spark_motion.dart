@@ -3,11 +3,8 @@ import 'dart:math' as math;
 /// Flight of one spark with linear drag: the speed decays as
 /// `v0 · e^(−drag · t)`, so sparks shoot out fast and settle in place.
 final class SparkMotion {
-  const SparkMotion({
-    required this.vx,
-    required this.vy,
-    required this.drag,
-  }) : assert(drag > 0);
+  const SparkMotion({required this.vx, required this.vy, required this.drag})
+    : assert(drag > 0);
 
   /// Launch at [angle] (radians, 0 = right, Flame's y down) and [speed].
   factory SparkMotion.launch(double angle, double speed, double drag) =>

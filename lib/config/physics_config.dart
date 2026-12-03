@@ -33,6 +33,7 @@ final class PhysicsConfig {
   /// Acceleration (m/s²) at full tilt — the sausage body has a mass of 1 kg.
   final double tiltForce;
   final double wallRestitution;
+
   /// Sausage half-width as a fraction of the full grill width.
   final double sausageHalfWidthNorm;
 

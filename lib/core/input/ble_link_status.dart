@@ -28,7 +28,8 @@ final class BleFailed extends BleLinkStatus {
   final BleFailure reason;
 
   @override
-  bool operator ==(Object other) => other is BleFailed && other.reason == reason;
+  bool operator ==(Object other) =>
+      other is BleFailed && other.reason == reason;
 
   @override
   int get hashCode => reason.hashCode;

@@ -20,7 +20,10 @@ void main() {
     });
 
     test('flare telegraph plays nothing (the coal shader shows it)', () {
-      expect(JuiceDirector.cuesFor([const FlareTelegraphStarted(-0.3)]), isEmpty);
+      expect(
+        JuiceDirector.cuesFor([const FlareTelegraphStarted(-0.3)]),
+        isEmpty,
+      );
     });
 
     test('pack → shimmer off + hitstop, without the landing burst', () {

@@ -73,6 +73,7 @@ final class DifficultyConfig {
   final int maxRoundForFullScale;
   final int breathWavePeriod;
   final double breathWaveAmplitude;
+
   /// Fixed `[lowest targetMin, highest targetMax]` of every golden window —
   /// not driven by `d`, so never `lerp` it.
   final Range<double> windowBounds;

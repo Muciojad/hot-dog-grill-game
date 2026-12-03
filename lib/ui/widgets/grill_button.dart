@@ -119,10 +119,7 @@ class _GrillButtonState extends State<GrillButton> {
             ),
             child: Stack(
               fit: StackFit.expand,
-              children: [
-                _highlight(h, radius),
-                _label(UiPalette.text),
-              ],
+              children: [_highlight(h, radius), _label(UiPalette.text)],
             ),
           ),
         ),

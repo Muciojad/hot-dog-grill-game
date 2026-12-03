@@ -37,8 +37,7 @@ final class _Harness {
   final frames = <ControllerFrame>[];
   int _tMs = 0;
 
-  DateTime _nextTime() =>
-      DateTime.fromMillisecondsSinceEpoch(_tMs += _frameMs);
+  DateTime _nextTime() => DateTime.fromMillisecondsSinceEpoch(_tMs += _frameMs);
 
   /// Phone flat on its back at rest unless overridden (m/s²).
   Future<void> accelSample({double x = 0, double y = 0, double z = _g}) async {
@@ -47,7 +46,9 @@ final class _Harness {
   }
 
   Future<void> gyroSample({double x = 0, double y = 0, double z = 0}) async {
-    gyro.add(GyroscopeEvent(x, y, z, DateTime.fromMillisecondsSinceEpoch(_tMs)));
+    gyro.add(
+      GyroscopeEvent(x, y, z, DateTime.fromMillisecondsSinceEpoch(_tMs)),
+    );
     await pumpEventQueue();
   }
 }
@@ -93,14 +94,17 @@ void main() {
   });
 
   for (final bad in [double.nan, double.infinity]) {
-    test('gyro reading $bad is skipped and does not poison later frames', () async {
-      final h = _Harness();
-      await h.gyroSample(y: 0.3);
-      await h.gyroSample(y: bad);
-      await h.accelSample();
-      await h.accelSample();
-      expect(h.frames.map((f) => f.gx), [0.3, 0.3]);
-    });
+    test(
+      'gyro reading $bad is skipped and does not poison later frames',
+      () async {
+        final h = _Harness();
+        await h.gyroSample(y: 0.3);
+        await h.gyroSample(y: bad);
+        await h.accelSample();
+        await h.accelSample();
+        expect(h.frames.map((f) => f.gx), [0.3, 0.3]);
+      },
+    );
   }
 
   test('non-finite accelerometer y or z emits no frame', () async {
@@ -117,13 +121,16 @@ void main() {
     expect(h.frames.map((f) => f.timestampMs), [_frameMs, 2 * _frameMs]);
   });
 
-  test('gx carries the latest tilt-axis rotation rate; 0 before any gyro event', () async {
-    final h = _Harness();
-    await h.accelSample();
-    await h.gyroSample(x: 9, y: 0.7, z: 9);
-    await h.accelSample();
-    expect(h.frames.map((f) => f.gx), [0.0, 0.7]);
-  });
+  test(
+    'gx carries the latest tilt-axis rotation rate; 0 before any gyro event',
+    () async {
+      final h = _Harness();
+      await h.accelSample();
+      await h.gyroSample(x: 9, y: 0.7, z: 9);
+      await h.accelSample();
+      expect(h.frames.map((f) => f.gx), [0.0, 0.7]);
+    },
+  );
 
   test('gyro events alone emit no frames', () async {
     final h = _Harness();
@@ -155,26 +162,32 @@ void main() {
     expect(h.frames.map((f) => f.isPushTriggered), [false, true]);
   });
 
-  test('sensor stream errors are swallowed and later samples still work', () async {
-    final h = _Harness();
-    h.accel.addError(StateError('no sensor'));
-    await pumpEventQueue();
-    await h.accelSample();
-    expect(h.frames, hasLength(1));
-  });
+  test(
+    'sensor stream errors are swallowed and later samples still work',
+    () async {
+      final h = _Harness();
+      h.accel.addError(StateError('no sensor'));
+      await pumpEventQueue();
+      await h.accelSample();
+      expect(h.frames, hasLength(1));
+    },
+  );
 
-  test('dispose closes the frame stream and cancels sensor subscriptions', () async {
-    final h = _Harness();
-    var done = false;
-    h.input.frames.listen(null, onDone: () => done = true);
+  test(
+    'dispose closes the frame stream and cancels sensor subscriptions',
+    () async {
+      final h = _Harness();
+      var done = false;
+      h.input.frames.listen(null, onDone: () => done = true);
 
-    await h.input.dispose();
-    await pumpEventQueue();
+      await h.input.dispose();
+      await pumpEventQueue();
 
-    expect(done, isTrue);
-    expect(h.accel.hasListener, isFalse);
-    expect(h.gyro.hasListener, isFalse);
-  });
+      expect(done, isTrue);
+      expect(h.accel.hasListener, isFalse);
+      expect(h.gyro.hasListener, isFalse);
+    },
+  );
 
   test('concurrent and repeated dispose calls are safe', () async {
     final h = _Harness();

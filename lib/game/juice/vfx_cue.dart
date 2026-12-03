@@ -27,7 +27,8 @@ final class FlareSparks extends VfxCue {
   final double normX;
 
   @override
-  bool operator ==(Object other) => other is FlareSparks && other.normX == normX;
+  bool operator ==(Object other) =>
+      other is FlareSparks && other.normX == normX;
 
   @override
   int get hashCode => Object.hash(FlareSparks, normX);

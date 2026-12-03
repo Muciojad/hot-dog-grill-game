@@ -222,14 +222,17 @@ void main() {
     expect(errors, hasLength(1));
   });
 
-  test('a failing play is reported, not thrown, and the loop goes on', () async {
-    player.failPlay = true;
-    playlist().start();
-    await pumpEventQueue();
-    player.complete();
-    await pumpEventQueue();
+  test(
+    'a failing play is reported, not thrown, and the loop goes on',
+    () async {
+      player.failPlay = true;
+      playlist().start();
+      await pumpEventQueue();
+      player.complete();
+      await pumpEventQueue();
 
-    expect(errors, hasLength(2));
-    expect(player.plays.map((p) => p.$1), ['a.mp3', 'b.mp3']);
-  });
+      expect(errors, hasLength(2));
+      expect(player.plays.map((p) => p.$1), ['a.mp3', 'b.mp3']);
+    },
+  );
 }

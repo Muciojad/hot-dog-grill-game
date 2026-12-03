@@ -13,7 +13,7 @@ final class PlayRequested extends AppEvent {
 /// Run ended in failure; [streak] = number of packed sausages.
 final class RunEnded extends AppEvent {
   const RunEnded({required this.streak, required this.reason})
-      : assert(streak >= 0, 'streak must be >= 0');
+    : assert(streak >= 0, 'streak must be >= 0');
 
   final int streak;
   final FailReason reason;
@@ -25,14 +25,13 @@ final class RunEnded extends AppEvent {
 /// Run failed, but the failure plays out on the grill before the summary.
 final class FailRevealStarted extends AppEvent {
   const FailRevealStarted({required this.streak, required this.reason})
-      : assert(streak >= 0, 'streak must be >= 0');
+    : assert(streak >= 0, 'streak must be >= 0');
 
   final int streak;
   final FailReason reason;
 
   @override
-  String toString() =>
-      'FailRevealStarted(streak: $streak, reason: $reason)';
+  String toString() => 'FailRevealStarted(streak: $streak, reason: $reason)';
 }
 
 /// The failure reveal is over; the summary shows its result.
@@ -55,39 +54,39 @@ sealed class AppState {
   const AppState();
 
   AppState on(AppEvent event) => switch (this) {
-        StartMenu() => switch (event) {
-            PlayRequested() => const Playing(),
-            RunEnded() ||
-            FailRevealStarted() ||
-            FailRevealFinished() ||
-            RetryRequested() =>
-              this,
-          },
-        Playing() => switch (event) {
-            RunEnded(:final streak, :final reason) =>
-              RunSummary(streak: streak, reason: reason),
-            FailRevealStarted(:final streak, :final reason) =>
-              RunEnding(streak: streak, reason: reason),
-            PlayRequested() || FailRevealFinished() || RetryRequested() =>
-              this,
-          },
-        RunEnding(:final streak, :final reason) => switch (event) {
-            FailRevealFinished() => RunSummary(streak: streak, reason: reason),
-            PlayRequested() ||
-            RunEnded() ||
-            FailRevealStarted() ||
-            RetryRequested() =>
-              this,
-          },
-        RunSummary() => switch (event) {
-            RetryRequested() => const Playing(),
-            PlayRequested() ||
-            RunEnded() ||
-            FailRevealStarted() ||
-            FailRevealFinished() =>
-              this,
-          },
-      };
+    StartMenu() => switch (event) {
+      PlayRequested() => const Playing(),
+      RunEnded() ||
+      FailRevealStarted() ||
+      FailRevealFinished() ||
+      RetryRequested() => this,
+    },
+    Playing() => switch (event) {
+      RunEnded(:final streak, :final reason) => RunSummary(
+        streak: streak,
+        reason: reason,
+      ),
+      FailRevealStarted(:final streak, :final reason) => RunEnding(
+        streak: streak,
+        reason: reason,
+      ),
+      PlayRequested() || FailRevealFinished() || RetryRequested() => this,
+    },
+    RunEnding(:final streak, :final reason) => switch (event) {
+      FailRevealFinished() => RunSummary(streak: streak, reason: reason),
+      PlayRequested() ||
+      RunEnded() ||
+      FailRevealStarted() ||
+      RetryRequested() => this,
+    },
+    RunSummary() => switch (event) {
+      RetryRequested() => const Playing(),
+      PlayRequested() ||
+      RunEnded() ||
+      FailRevealStarted() ||
+      FailRevealFinished() => this,
+    },
+  };
 }
 
 final class StartMenu extends AppState {

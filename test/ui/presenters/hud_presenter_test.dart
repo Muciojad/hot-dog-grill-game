@@ -10,14 +10,11 @@ import 'fake_run.dart';
 
 const _policy = FeedbackPolicy(dangerHeat: 2.5, dangerTimeLeftSec: 1.5);
 
-HudPresenter _hud(RunReadout initial) =>
-    HudPresenter(initial, policy: _policy);
+HudPresenter _hud(RunReadout initial) => HudPresenter(initial, policy: _policy);
 
 void main() {
   test('before the first tick the HUD shows the initial run', () {
-    final hud = _hud(
-      FakeRun(roundState: const Spawning(), remainingSec: 9),
-    );
+    final hud = _hud(FakeRun(roundState: const Spawning(), remainingSec: 9));
     addTearDown(hud.dispose);
 
     expect(

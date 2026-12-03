@@ -7,9 +7,8 @@ import 'package:hot_dog_grill/game/game_assets.dart';
 void main() {
   test('ArtMetrics grate aspect matches the shipped PNG size', () {
     // PNG IHDR: big-endian width and height at bytes 16 and 20.
-    final bytes = File(
-      'assets/images/${GameAssets.grillGrate}',
-    ).readAsBytesSync();
+    final bytes = File('assets/images/${GameAssets.grillGrate}')
+        .readAsBytesSync();
     final header = ByteData.sublistView(bytes, 0, 24);
     final width = header.getUint32(16);
     final height = header.getUint32(20);

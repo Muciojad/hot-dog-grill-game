@@ -22,7 +22,11 @@ final class _FakeOutput implements AudioOutput {
 }
 
 final class _FakeStore implements SoundSettingsStore {
-  _FakeStore({this.stored = true, this.failLoad = false, this.failSave = false});
+  _FakeStore({
+    this.stored = true,
+    this.failLoad = false,
+    this.failSave = false,
+  });
 
   bool stored;
   final bool failLoad;

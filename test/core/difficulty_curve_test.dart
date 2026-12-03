@@ -209,19 +209,22 @@ void main() {
       }
     });
 
-    test('degenerate band (min == max) → fixed width, position still varies', () {
-      final curve = _curve(
-        breathWaveAmplitude: 0,
-        windowWidthMinRange: const Range(0.10, 0.10),
-        windowWidthMaxRange: const Range(0.10, 0.10),
-      );
-      final windows = List.generate(20, (_) => curve.paramsFor(1));
+    test(
+      'degenerate band (min == max) → fixed width, position still varies',
+      () {
+        final curve = _curve(
+          breathWaveAmplitude: 0,
+          windowWidthMinRange: const Range(0.10, 0.10),
+          windowWidthMaxRange: const Range(0.10, 0.10),
+        );
+        final windows = List.generate(20, (_) => curve.paramsFor(1));
 
-      for (final p in windows) {
-        expect(_width(p), closeTo(0.10, 1e-9));
-      }
-      expect(windows.map((p) => p.targetMin).toSet().length, greaterThan(1));
-    });
+        for (final p in windows) {
+          expect(_width(p), closeTo(0.10, 1e-9));
+        }
+        expect(windows.map((p) => p.targetMin).toSet().length, greaterThan(1));
+      },
+    );
 
     test('band narrows with d: mid-band width strictly falls until #30', () {
       final curve = _curve(
@@ -240,11 +243,11 @@ void main() {
 
     test('width is drawn first, position second', () {
       // Width 0 → 0.21, position ~1 → top of the 0.04 slack.
-      final narrowHigh = _curve(
-        random: _ScriptedRandom([0, 1 - 1e-12]),
-      ).paramsFor(1);
+      final narrowHigh = _curve(random: _ScriptedRandom([0, 1 - 1e-12]))
+          .paramsFor(1);
       // Width ~1 → 0.25 (whole bounds), position 0.
-      final wideLow = _curve(random: _ScriptedRandom([1 - 1e-12, 0])).paramsFor(1);
+      final wideLow = _curve(random: _ScriptedRandom([1 - 1e-12, 0]))
+          .paramsFor(1);
 
       expect(narrowHigh.targetMin, closeTo(0.69, 1e-9));
       expect(narrowHigh.targetMax, closeTo(0.90, 1e-9));
@@ -357,7 +360,10 @@ void main() {
         expect(p.targetMin, greaterThanOrEqualTo(bounds.start), reason: '#$r');
         expect(p.targetMax, lessThanOrEqualTo(bounds.end), reason: '#$r');
         expect(p.timeLimitSec, greaterThan(0), reason: 'time #$r');
-        if (p.flare case FlaresEnabled(:final intervalSec, :final telegraphSec)) {
+        if (p.flare case FlaresEnabled(
+          :final intervalSec,
+          :final telegraphSec,
+        )) {
           expect(telegraphSec, lessThan(intervalSec), reason: 'flare #$r');
         }
       }

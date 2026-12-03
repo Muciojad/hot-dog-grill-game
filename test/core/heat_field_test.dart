@@ -442,15 +442,16 @@ void main() {
       sausageHalfWidth: 0.09,
     );
 
-    HeatField greasyField({HeatConfig? config}) => HeatField(
-      config: config ?? _config(noiseAmplitude: 0),
-      random: math.Random(7),
-      grease: grease(),
-    )..startRound(
-      noiseSpeed: 0,
-      flare: const FlaresDisabled(),
-      grease: strength,
-    );
+    HeatField greasyField({HeatConfig? config}) =>
+        HeatField(
+          config: config ?? _config(noiseAmplitude: 0),
+          random: math.Random(7),
+          grease: grease(),
+        )..startRound(
+          noiseSpeed: 0,
+          flare: const FlaresDisabled(),
+          grease: strength,
+        );
 
     /// Ignition after 1.0 s, full fire 0.4 s later.
     void standOnCell8(HeatField field) {

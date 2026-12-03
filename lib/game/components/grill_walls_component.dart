@@ -21,10 +21,7 @@ final class GrillWallsComponent extends BodyComponent {
     // an end even on very tall screens.
     final halfLength = physics.grillWidthM;
     return ShapeSpec(
-      Segment(
-        point1: Vector2(x, -halfLength),
-        point2: Vector2(x, halfLength),
-      ),
+      Segment(point1: Vector2(x, -halfLength), point2: Vector2(x, halfLength)),
       ShapeDef(
         material: SurfaceMaterial(
           friction: 0,

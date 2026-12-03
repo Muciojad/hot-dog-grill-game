@@ -27,14 +27,15 @@ final class LayeredConfigRepository implements GameConfigRepository {
     final live = _live;
     if (live == null) return _loadBundled();
 
-    final liveConfig = await _fetchLive(
-      live,
-    ).timeout(_liveTimeout, onTimeout: () => null);
+    final liveConfig = await _fetchLive(live)
+        .timeout(_liveTimeout, onTimeout: () => null);
     if (liveConfig != null) {
       return ConfigLoadResult(liveConfig, ConfigSource.live);
     }
     final cached = await _loadCached();
-    if (cached != null) return ConfigLoadResult(cached, ConfigSource.cachedLive);
+    if (cached != null) {
+      return ConfigLoadResult(cached, ConfigSource.cachedLive);
+    }
     return _loadBundled();
   }
 
@@ -84,8 +85,9 @@ final class LayeredConfigRepository implements GameConfigRepository {
     };
   }
 
-  static GameConfig? _parseOrNull(String raw) => switch (GameConfig.parse(raw)) {
-    ConfigParsed(:final config) => config,
-    ConfigInvalid() => null,
-  };
+  static GameConfig? _parseOrNull(String raw) =>
+      switch (GameConfig.parse(raw)) {
+        ConfigParsed(:final config) => config,
+        ConfigInvalid() => null,
+      };
 }

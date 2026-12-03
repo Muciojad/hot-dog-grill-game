@@ -75,7 +75,9 @@ final class FlameAudioOutput implements AudioOutput {
     unawaited(
       player
           .stop()
-          .then((_) => player.play(AssetSource(file), volume: _config.sfxVolume))
+          .then(
+            (_) => player.play(AssetSource(file), volume: _config.sfxVolume),
+          )
           .catchError(_log),
     );
   }

@@ -20,7 +20,12 @@ void main() {
     expect(clampFrameDt(0, max), 0);
   });
 
-  for (final bad in [-0.01, double.nan, double.infinity, double.negativeInfinity]) {
+  for (final bad in [
+    -0.01,
+    double.nan,
+    double.infinity,
+    double.negativeInfinity,
+  ]) {
     test('$bad → 0 (no simulation step)', () {
       expect(clampFrameDt(bad, max), 0);
     });

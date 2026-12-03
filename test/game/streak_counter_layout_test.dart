@@ -97,7 +97,10 @@ void main() {
     });
 
     test('bar holds the icon and a 3-digit count', () {
-      expect(layout.barRight, greaterThan(layout.iconCenterX + layout.iconWidth / 2));
+      expect(
+        layout.barRight,
+        greaterThan(layout.iconCenterX + layout.iconWidth / 2),
+      );
       expect(layout.barHeight, greaterThan(layout.iconHeight));
       final threeDigits = 3 * 0.5 * layout.labelHeight;
       expect(layout.barLeft, lessThan(layout.labelRight - threeDigits));

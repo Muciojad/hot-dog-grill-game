@@ -71,6 +71,7 @@ final class CoalBedUniforms {
   static const int cellsIndex = 6;
   static const int flareIndex = cellsIndex + shaderCellCount;
   static const int tuningIndex = flareIndex + 3;
+
   /// Uniforms from here on are look constants, set once.
   static const int staticIndex = tuningIndex;
   static const int glowIndex = tuningIndex + 4;

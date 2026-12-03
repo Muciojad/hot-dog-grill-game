@@ -31,7 +31,9 @@ final class PhoneGyroInput implements ControllerInputSource {
     accelerometer: accelerometerEventStream(
       samplingPeriod: SensorInterval.gameInterval,
     ),
-    gyroscope: gyroscopeEventStream(samplingPeriod: SensorInterval.gameInterval),
+    gyroscope: gyroscopeEventStream(
+      samplingPeriod: SensorInterval.gameInterval,
+    ),
   );
 
   static const double standardGravity = 9.80665;

@@ -204,9 +204,7 @@ class _BurnSnapState extends State<_BurnSnap>
       final bar = widget.bar;
       final t = _controller.value;
       if (!bar.burnt || t >= 1) return widget.builder(context, bar.fill, 0);
-      final grow = Curves.easeOutCubic.transform(
-        (t / _fillShare).clamp(0, 1),
-      );
+      final grow = Curves.easeOutCubic.transform((t / _fillShare).clamp(0, 1));
       final flash = t < _fillShare
           ? Curves.easeOut.transform(t / _fillShare)
           : 1 - Curves.easeIn.transform((t - _fillShare) / (1 - _fillShare));
@@ -282,7 +280,8 @@ class _CookTrackPainter extends CustomPainter {
     if (dangerGlow > 0 && _bar.windowEnd < 1) {
       canvas.drawRect(
         Rect.fromLTRB(window.right, inner.top, inner.right, inner.bottom),
-        Paint()..color = _danger.withValues(alpha: _dangerMaxAlpha * dangerGlow),
+        Paint()
+          ..color = _danger.withValues(alpha: _dangerMaxAlpha * dangerGlow),
       );
     }
 

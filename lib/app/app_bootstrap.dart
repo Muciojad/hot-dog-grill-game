@@ -287,8 +287,8 @@ final class AppBootstrap {
     windowPulseHz: feedback.windowPulseHz,
     dangerPulseHz: feedback.dangerPulseHz,
     summaryIntro: Duration(
-      microseconds:
-          (feedback.summaryIntroSec * Duration.microsecondsPerSecond).round(),
+      microseconds: (feedback.summaryIntroSec * Duration.microsecondsPerSecond)
+          .round(),
     ),
   );
 

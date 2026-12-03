@@ -35,8 +35,12 @@ final class CameraShaker {
     // by float noise, so each axis snaps the camera back to rest at the end.
     void settle() => viewfinder.position = rest.clone();
     _running.addAll([
-      _axis(Vector2(_juice.shakeAmplitudeM, 0), duration / cycles, cycles,
-          settle),
+      _axis(
+        Vector2(_juice.shakeAmplitudeM, 0),
+        duration / cycles,
+        cycles,
+        settle,
+      ),
       _axis(
         Vector2(0, _juice.shakeAmplitudeM * _yAmplitudeShare),
         duration / yCycles,

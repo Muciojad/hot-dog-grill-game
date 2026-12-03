@@ -45,12 +45,7 @@ final class RuntimeDeckConfigReader implements ConfigSourceReader {
     final base = Uri.parse(baseUrl.trim());
     final basePath = base.pathSegments.where((s) => s.isNotEmpty);
     return base.replace(
-      pathSegments: [
-        ...basePath,
-        'runtime',
-        'configuration',
-        configKey.trim(),
-      ],
+      pathSegments: [...basePath, 'runtime', 'configuration', configKey.trim()],
     );
   }
 }

@@ -149,15 +149,17 @@ void main() {
       );
     });
 
-    test('Playing + RunEnded carries every fail reason, also with streak 0',
-        () {
-      for (final reason in FailReason.values) {
-        expect(
-          const Playing().on(RunEnded(streak: 0, reason: reason)),
-          RunSummary(streak: 0, reason: reason),
-        );
-      }
-    });
+    test(
+      'Playing + RunEnded carries every fail reason, also with streak 0',
+      () {
+        for (final reason in FailReason.values) {
+          expect(
+            const Playing().on(RunEnded(streak: 0, reason: reason)),
+            RunSummary(streak: 0, reason: reason),
+          );
+        }
+      },
+    );
 
     test('RunEnded rejects a negative streak', () {
       expect(

@@ -39,28 +39,38 @@ void main() {
       (hasGyro: false, isMobile: false, expected: InputKind.virtual),
     ];
     for (final c in cases) {
-      test('hasGyro: ${c.hasGyro}, isMobile: ${c.isMobile} → ${c.expected}', () {
-        expect(
-          _selector(hasGyro: c.hasGyro, isMobile: c.isMobile).active,
-          c.expected,
-        );
-      });
+      test(
+        'hasGyro: ${c.hasGyro}, isMobile: ${c.isMobile} → ${c.expected}',
+        () {
+          expect(
+            _selector(hasGyro: c.hasGyro, isMobile: c.isMobile).active,
+            c.expected,
+          );
+        },
+      );
     }
   });
 
   group('BLE', () {
-    for (final (hasGyro, isMobile) in [(true, true), (false, true), (true, false)]) {
-      test('connected overrides default (hasGyro: $hasGyro, isMobile: $isMobile), '
-          'disconnect restores it', () {
-        final s = _selector(hasGyro: hasGyro, isMobile: isMobile);
-        final initial = s.active;
+    for (final (hasGyro, isMobile) in [
+      (true, true),
+      (false, true),
+      (true, false),
+    ]) {
+      test(
+        'connected overrides default (hasGyro: $hasGyro, isMobile: $isMobile), '
+        'disconnect restores it',
+        () {
+          final s = _selector(hasGyro: hasGyro, isMobile: isMobile);
+          final initial = s.active;
 
-        s.onBleConnected();
-        expect(s.active, InputKind.bleController);
+          s.onBleConnected();
+          expect(s.active, InputKind.bleController);
 
-        s.onBleDisconnected();
-        expect(s.active, initial);
-      });
+          s.onBleDisconnected();
+          expect(s.active, initial);
+        },
+      );
     }
 
     test('connect is ignored when platform has no BLE', () {
@@ -85,13 +95,16 @@ void main() {
       expect(s.active, InputKind.phoneGyro);
     });
 
-    test('canOfferBle follows platform availability, regardless of active source', () {
-      expect(_selector(bleAvailable: false).canOfferBle, isFalse);
-      final s = _selector();
-      expect(s.canOfferBle, isTrue);
-      s.onBleConnected();
-      expect(s.canOfferBle, isTrue);
-    });
+    test(
+      'canOfferBle follows platform availability, regardless of active source',
+      () {
+        expect(_selector(bleAvailable: false).canOfferBle, isFalse);
+        final s = _selector();
+        expect(s.canOfferBle, isTrue);
+        s.onBleConnected();
+        expect(s.canOfferBle, isTrue);
+      },
+    );
   });
 
   group('lock (leaving the start menu)', () {

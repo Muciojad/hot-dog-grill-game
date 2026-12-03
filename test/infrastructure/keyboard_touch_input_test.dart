@@ -58,12 +58,15 @@ void main() {
   });
 
   group('tilt ramp', () {
-    test('approaches target at constant rate and stops exactly on it', () async {
-      final h = _Harness()..input.setTiltTarget(1);
-      expect((await h.step(0.1)).tiltX, closeTo(0.6, 1e-9));
-      expect((await h.step(0.1)).tiltX, 1.0);
-      expect((await h.step(0.1)).tiltX, 1.0);
-    });
+    test(
+      'approaches target at constant rate and stops exactly on it',
+      () async {
+        final h = _Harness()..input.setTiltTarget(1);
+        expect((await h.step(0.1)).tiltX, closeTo(0.6, 1e-9));
+        expect((await h.step(0.1)).tiltX, 1.0);
+        expect((await h.step(0.1)).tiltX, 1.0);
+      },
+    );
 
     test('release returns smoothly to 0 without overshoot', () async {
       final h = _Harness()..input.setTiltTarget(1);
@@ -102,12 +105,15 @@ void main() {
       });
     }
 
-    test('NaN target after full tilt returns to 0 instead of poisoning', () async {
-      final h = _Harness()..input.setTiltTarget(1);
-      await h.step(1);
-      h.input.setTiltTarget(double.nan);
-      expect((await h.step(1)).tiltX, 0.0);
-    });
+    test(
+      'NaN target after full tilt returns to 0 instead of poisoning',
+      () async {
+        final h = _Harness()..input.setTiltTarget(1);
+        await h.step(1);
+        h.input.setTiltTarget(double.nan);
+        expect((await h.step(1)).tiltX, 0.0);
+      },
+    );
   });
 
   group('push', () {
@@ -117,13 +123,16 @@ void main() {
       expect((await h.step(_frame)).isPushTriggered, isFalse);
     });
 
-    test('two presses between frames → single push even without cooldown', () async {
-      final h = _Harness(_config(pushCooldownMs: 0))
-        ..input.pressPush()
-        ..input.pressPush();
-      expect((await h.step(_frame)).isPushTriggered, isTrue);
-      expect((await h.step(_frame)).isPushTriggered, isFalse);
-    });
+    test(
+      'two presses between frames → single push even without cooldown',
+      () async {
+        final h = _Harness(_config(pushCooldownMs: 0))
+          ..input.pressPush()
+          ..input.pressPush();
+        expect((await h.step(_frame)).isPushTriggered, isTrue);
+        expect((await h.step(_frame)).isPushTriggered, isFalse);
+      },
+    );
 
     test('press during cooldown is dropped, not buffered', () async {
       final h = _Harness()..input.pressPush();
@@ -206,13 +215,16 @@ void main() {
       expectCadence(pushTimes(h));
     });
 
-    test('cooldown counts from the emitted push frame, not the press', () async {
-      final h = _Harness()..input.pressPush();
-      await h.step(0.1); // press 100 ms before the Push frame
-      await h.step(0.2); // 200 ms since the Push frame
-      h.input.pressPush();
-      expect((await h.step(_frame)).isPushTriggered, isFalse);
-    });
+    test(
+      'cooldown counts from the emitted push frame, not the press',
+      () async {
+        final h = _Harness()..input.pressPush();
+        await h.step(0.1); // press 100 ms before the Push frame
+        await h.step(0.2); // 200 ms since the Push frame
+        h.input.pressPush();
+        expect((await h.step(_frame)).isPushTriggered, isFalse);
+      },
+    );
 
     test('non-binary dt sums reaching the cooldown re-enable push', () async {
       final h = _Harness()..input.pressPush();

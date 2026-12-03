@@ -28,18 +28,18 @@ final class HeatField {
     GreaseField? grease,
   }) : _config = config,
        _grease = grease,
-      _cells = List<double>.filled(config.cellCount, 0),
-      _wavePhases = List<double>.generate(
-        _waves.length,
-        (_) => random.nextDouble() * 2 * math.pi,
-        growable: false,
-      ),
-      _flare = FlareCycle(
-        activeDurationSec: config.flareUpDurationSec,
-        heatMultiplier: config.flareUpHeatMultiplier,
-        zoneHalfWidth: config.flareUpZoneHalfWidthNorm,
-        random: random,
-      ) {
+       _cells = List<double>.filled(config.cellCount, 0),
+       _wavePhases = List<double>.generate(
+         _waves.length,
+         (_) => random.nextDouble() * 2 * math.pi,
+         growable: false,
+       ),
+       _flare = FlareCycle(
+         activeDurationSec: config.flareUpDurationSec,
+         heatMultiplier: config.flareUpHeatMultiplier,
+         zoneHalfWidth: config.flareUpZoneHalfWidthNorm,
+         random: random,
+       ) {
     if (grease != null && grease.cellCount != config.cellCount) {
       throw ArgumentError.value(
         grease.cellCount,

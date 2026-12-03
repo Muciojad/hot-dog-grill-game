@@ -143,7 +143,10 @@ void main() {
       showSummary(FailReason.timeout, streak: 12);
       await tester.pump();
 
-      expect(find.text(UiStrings.failReason(FailReason.timeout)), findsOneWidget);
+      expect(
+        find.text(UiStrings.failReason(FailReason.timeout)),
+        findsOneWidget,
+      );
       expect(find.text('12'), findsOneWidget);
       await tester.tapAt(
         tester.getTopLeft(find.byType(SummaryOverlay)) + const Offset(5, 5),
@@ -200,10 +203,7 @@ void main() {
     });
 
     test('fail reasons are told apart', () {
-      expect(
-        FailReason.values.map(UiStrings.failReason).toSet(),
-        hasLength(3),
-      );
+      expect(FailReason.values.map(UiStrings.failReason).toSet(), hasLength(3));
     });
   });
 

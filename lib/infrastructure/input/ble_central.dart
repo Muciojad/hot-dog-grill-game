@@ -138,6 +138,5 @@ final class UniversalBleCentral implements BleCentral {
   );
 
   @override
-  Future<void> disconnect(String deviceId) =>
-      UniversalBle.disconnect(deviceId);
+  Future<void> disconnect(String deviceId) => UniversalBle.disconnect(deviceId);
 }

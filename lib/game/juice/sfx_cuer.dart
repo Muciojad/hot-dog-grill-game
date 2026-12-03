@@ -7,11 +7,7 @@ import 'emission_accumulator.dart';
 /// `audio.fireMinGapSec`) and grease drips at a rate that follows the heat
 /// under a grilling sausage.
 final class SfxCuer {
-  SfxCuer({
-    required this._port,
-    required this._audio,
-    required this._baseHeat,
-  });
+  SfxCuer({required this._port, required this._audio, required this._baseHeat});
 
   final SfxPort _port;
   final AudioConfig _audio;

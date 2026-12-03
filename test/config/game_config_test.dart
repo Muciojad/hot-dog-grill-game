@@ -86,11 +86,12 @@ void main() {
 
   group('sausage half-width units', () {
     final physics = _configOf(
-      _validJson()..['physics'] = {
-        ...(_validJson()['physics']! as Map<String, Object?>),
-        'sausageHalfWidthNorm': 0.1,
-        'grillWidthM': 8.0,
-      },
+      _validJson()
+        ..['physics'] = {
+          ...(_validJson()['physics']! as Map<String, Object?>),
+          'sausageHalfWidthNorm': 0.1,
+          'grillWidthM': 8.0,
+        },
     ).physics;
 
     test('fraction of the full grill width → metres', () {
@@ -213,14 +214,17 @@ void main() {
       );
     });
 
-    test('missing input.virtualTiltRampPerSec → MissingField (old live rejected)', () {
-      final json = _validJson();
-      _section(json, 'input').remove('virtualTiltRampPerSec');
-      expect(
-        _errorOf(GameConfig.fromJson(json)),
-        _errorAt<MissingField>('input.virtualTiltRampPerSec'),
-      );
-    });
+    test(
+      'missing input.virtualTiltRampPerSec → MissingField (old live rejected)',
+      () {
+        final json = _validJson();
+        _section(json, 'input').remove('virtualTiltRampPerSec');
+        expect(
+          _errorOf(GameConfig.fromJson(json)),
+          _errorAt<MissingField>('input.virtualTiltRampPerSec'),
+        );
+      },
+    );
 
     test('missing round.retryLockSec → MissingField (old live rejected)', () {
       final json = _validJson();
@@ -237,14 +241,17 @@ void main() {
       expect(_configOf(json).round.retryLockSec, 0);
     });
 
-    test('missing input.gyroSampleTimeoutMs → MissingField (old live rejected)', () {
-      final json = _validJson();
-      _section(json, 'input').remove('gyroSampleTimeoutMs');
-      expect(
-        _errorOf(GameConfig.fromJson(json)),
-        _errorAt<MissingField>('input.gyroSampleTimeoutMs'),
-      );
-    });
+    test(
+      'missing input.gyroSampleTimeoutMs → MissingField (old live rejected)',
+      () {
+        final json = _validJson();
+        _section(json, 'input').remove('gyroSampleTimeoutMs');
+        expect(
+          _errorOf(GameConfig.fromJson(json)),
+          _errorAt<MissingField>('input.gyroSampleTimeoutMs'),
+        );
+      },
+    );
 
     for (final key in ['bleTiltAxis', 'bleTiltInverted']) {
       test('missing input.$key → MissingField (old live rejected)', () {

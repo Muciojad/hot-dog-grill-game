@@ -42,32 +42,31 @@ sealed class RoundState {
 
   /// Whether tilt may move the sausage (landing and grilling only).
   bool get allowsRolling => switch (this) {
-        Spawning() || Grilling() => true,
-        Packing() || Failed() => false,
-      };
+    Spawning() || Grilling() => true,
+    Packing() || Failed() => false,
+  };
 
   RoundState on(RoundEvent event) => switch (this) {
-        Spawning() => switch (event) {
-            SpawnCompleted() => const Grilling(),
-            PackAccepted() || RoundLost() || PackAnimationCompleted() => this,
-          },
-        Grilling() => switch (event) {
-            PackAccepted() => const Packing(),
-            RoundLost(:final reason) => Failed(reason),
-            SpawnCompleted() || PackAnimationCompleted() => this,
-          },
-        Packing() => switch (event) {
-            PackAnimationCompleted() => const Spawning(),
-            SpawnCompleted() || PackAccepted() || RoundLost() => this,
-          },
-        Failed() => switch (event) {
-            SpawnCompleted() ||
-            PackAccepted() ||
-            RoundLost() ||
-            PackAnimationCompleted() =>
-              this,
-          },
-      };
+    Spawning() => switch (event) {
+      SpawnCompleted() => const Grilling(),
+      PackAccepted() || RoundLost() || PackAnimationCompleted() => this,
+    },
+    Grilling() => switch (event) {
+      PackAccepted() => const Packing(),
+      RoundLost(:final reason) => Failed(reason),
+      SpawnCompleted() || PackAnimationCompleted() => this,
+    },
+    Packing() => switch (event) {
+      PackAnimationCompleted() => const Spawning(),
+      SpawnCompleted() || PackAccepted() || RoundLost() => this,
+    },
+    Failed() => switch (event) {
+      SpawnCompleted() ||
+      PackAccepted() ||
+      RoundLost() ||
+      PackAnimationCompleted() => this,
+    },
+  };
 }
 
 final class Spawning extends RoundState {

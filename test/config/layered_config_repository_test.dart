@@ -157,14 +157,17 @@ void main() {
       });
     }
 
-    test('reader throwing an Error (not Exception) falls back to cache', () async {
-      final result = await _repo(
-        live: _FakeReader.error(StateError('reader bug')),
-        cache: _FakeCache(_cachedText),
-      ).load();
+    test(
+      'reader throwing an Error (not Exception) falls back to cache',
+      () async {
+        final result = await _repo(
+          live: _FakeReader.error(StateError('reader bug')),
+          cache: _FakeCache(_cachedText),
+        ).load();
 
-      expect(result.source, ConfigSource.cachedLive);
-    });
+        expect(result.source, ConfigSource.cachedLive);
+      },
+    );
 
     test('malformed live JSON does not overwrite cache', () async {
       final cache = _FakeCache(_cachedText);
@@ -215,8 +218,10 @@ void main() {
       final late = Completer<String>();
       final cache = _FakeCache(_cachedText);
 
-      await _repo(live: _FakeReader.future(() => late.future), cache: cache)
-          .load();
+      await _repo(
+        live: _FakeReader.future(() => late.future),
+        cache: cache,
+      ).load();
       late.complete(_invalidSchemaConfig());
       await pumpEventQueue();
 

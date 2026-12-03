@@ -9,12 +9,8 @@ import '../../core/audio/sound_settings_store.dart';
 /// output must hear about: the first user gesture (Web only lets audio start
 /// after one) and the app going to or back from the background.
 final class SoundPresenter {
-  SoundPresenter._(
-    this._output,
-    this._store,
-    this._onSaveError,
-    bool soundOn,
-  ) : _soundOn = ValueNotifier(soundOn) {
+  SoundPresenter._(this._output, this._store, this._onSaveError, bool soundOn)
+    : _soundOn = ValueNotifier(soundOn) {
     _output.setMuted(!soundOn);
   }
 

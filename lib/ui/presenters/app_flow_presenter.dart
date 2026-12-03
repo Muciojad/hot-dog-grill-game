@@ -25,10 +25,7 @@ final class AppFlowPresenter implements RunHost, RunObserver, LoopDriven {
     required this._retryLockSec,
     required this._failRevealSec,
     required this._bestScores,
-  }) : _lastRecord = RecordResult(
-         best: _bestScores.best,
-         isNewRecord: false,
-       );
+  }) : _lastRecord = RecordResult(best: _bestScores.best, isNewRecord: false);
 
   // Float leftovers like 1.0 − 0.99 − 0.01 must not cost an extra frame.
   static const double _roundingSlackSec = 1e-9;

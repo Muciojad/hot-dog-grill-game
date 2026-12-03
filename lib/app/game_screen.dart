@@ -75,8 +75,7 @@ class _GameScreenState extends State<GameScreen> {
       onActiveChanged: b.onAppActiveChanged,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final panelHeight =
-              constraints.maxHeight * FieldLayout.panelFraction;
+          final panelHeight = constraints.maxHeight * FieldLayout.panelFraction;
           return DefaultTextStyle(
             style: GameScreen.textStyle,
             child: Stack(
